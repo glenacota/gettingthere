@@ -99,7 +99,7 @@ Class-based Town objects were considered but add runtime coupling and ceremony w
    Suggested commit message: `feat: compute deterministic simplest routes`
 3. **Counting and simulation** — Add the shared side-street counter and execute the closed instruction set. Preserve walker state and report structured failures. (done)
    Suggested commit message: `feat: simulate core direction instructions`
-4. **M1 integration tests** — Cover instruction sequences, route ties, landmark endpoints, counting boundaries, invalid Towns, and failed execution. Run `npm test`.
+4. **M1 integration tests** — Cover instruction sequences, route ties, landmark endpoints, counting boundaries, invalid Towns, and failed execution. Run `npm test`. (done)
    Suggested commit message: `test: cover M1 edge cases and failures`
 
 Commit messages are suggestions only. Do not commit or push.

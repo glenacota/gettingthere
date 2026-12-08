@@ -237,6 +237,9 @@ export function simulateInstructions(town, start, destination, startHeading, ins
           failure = 'no_such_street';
           break;
         }
+        for (const traversal of result.straightTraversals.slice(0, branch.approachCount)) {
+          appendTraversal(traversal);
+        }
         appendTraversal(branch.traversal);
         state.heading = branch.traversal.heading;
         break;

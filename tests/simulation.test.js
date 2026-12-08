@@ -30,9 +30,36 @@ test('TAKE_NTH counts along the straight run and enters selected branch', () => 
   );
 
   assert.equal(result.status, 'arrived');
-  assert.deepEqual(result.path, ['s', 'b-north']);
-  assert.deepEqual(result.traversedSegments.map(({ segmentId }) => segmentId), ['bn-street']);
+  assert.deepEqual(result.path, ['s', 'a', 'b', 'b-north']);
+  assert.deepEqual(
+    result.traversedSegments.map(({ segmentId }) => segmentId),
+    ['sa', 'ab', 'bn-street'],
+  );
   assert.equal(result.state.heading, 'north');
+});
+
+test('TAKE_NTH from a segment position traverses to the selected branch', () => {
+  const result = simulateInstructions(
+    makeCoreTown(),
+    { type: 'segment', segmentId: 'sa', position: 0.5 },
+    junction('a-north'),
+    'east',
+    [{ type: 'TAKE_NTH', n: 1, side: 'left' }],
+  );
+
+  assert.equal(result.status, 'arrived');
+  assert.deepEqual(result.path, ['a', 'a-north']);
+  assert.deepEqual(
+    result.traversedSegments.map(({ segmentId, fromPosition, toPosition }) => ({
+      segmentId,
+      fromPosition,
+      toPosition,
+    })),
+    [
+      { segmentId: 'sa', fromPosition: 0.5, toPosition: 1 },
+      { segmentId: 'an-bridge', fromPosition: 0, toPosition: 1 },
+    ],
+  );
 });
 
 test('TURN_AT changes heading only at its junction landmark', () => {
