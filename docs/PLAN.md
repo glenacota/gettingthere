@@ -44,6 +44,64 @@ tests/          node --test
 - **M5 Polish**: hints, vocabulary panel, responsive design, accessibility, localStorage.
 - **M6 Second language** (Italian or English): exit gate for v1, proving the architecture.
 
+## M1 design and work plan
+
+### Intent
+
+Build the tested engine that represents hand-authored Towns, finds simplest routes, and simulates abstract direction instructions. This gives later language packs and gameplay a stable core without adding UI or language parsing to M1.
+
+### Goals
+
+- Represent and validate Town graphs, junctions, street segments, landmarks, and walker positions.
+- Find deterministic simplest routes between junctions or landmark locations.
+- Count side streets with one shared rule.
+- Simulate the closed instruction set and return explicit, structured results.
+- Cover graph, routing, counting, and simulation behavior with `node:test`.
+
+### Non-goals
+
+- Canvas rendering, production Towns, task selection, UI, language parsing, or language rendering.
+- One-way streets, diagonal segments, curved segments, or user-authored maps.
+- Adding instructions to the closed instruction set.
+
+### Constraints and domain rules
+
+- Use plain JavaScript data and ES modules. Keep graph helpers in `src/core/graph.js` and Town validation in `src/maps/validate.js`; do not add dependencies or a build step.
+- Junctions have stable IDs and 2D coordinates. Segments connect junction IDs and have positive finite authored lengths. Length controls route distance and stays independent of drawing scale.
+- Town data uses `junctions`, `segments`, and `landmarks` arrays. A segment has `id`, `from`, `to`, `length`, and `kind`; `riverAdjacent` is an optional boolean. Landmark anchors use either `{ type: "junction", junctionId }` or `{ type: "segment", segmentId, position, side }`.
+- M1 Towns use bidirectional, cardinal segments. Keep those restrictions in validation, not in the general graph operations, so later map rules can change without replacing the graph model.
+- A segment is either an ordinary street or a bridge. Bridges count as side streets for `TAKE_NTH`. A bridge may cross another segment without a shared junction; other geometric crossings need a shared junction. For `CROSS`, `street` means ordinary non-bridge segment.
+- Landmarks attach to a junction or to a point strictly inside a segment. A segment landmark has a normalized position between its endpoints and a side relative to the segment's stored endpoint order.
+- Each segment may be marked river-adjacent. `ALONG river` follows only river-adjacent segments in the current heading; it does not turn and stops at the first junction without one matching continuation.
+- Reject duplicate IDs, invalid references, nonpositive or nonfinite segment lengths, disconnected graphs, non-cardinal segments, multiple exits in one cardinal direction, invalid landmark positions, geometric crossings without a junction or bridge, and Towns with ambiguous side-street counts. Allow dead ends.
+- Walker position is a junction or a position along a segment, plus heading. A street-side start must face along its segment and initially move in that heading; a route may reverse only at a junction. A junction start may face any cardinal direction.
+- A route minimizes turn count, then distance, then stable segment-ID sequence. Count a left, right, or around turn as one, including a turn at the start; straight travel and final facing add no turns. Return segment traversal with exact start and end positions. Matching endpoints produce a zero-distance route.
+- `TAKE_NTH` counts branches on the requested side at each junction encountered while continuing straight, including bridge branches. Exclude the starting junction; include the terminal junction. Require a positive integer `n`.
+- Simulation executes abstract instructions directly; language packs remain out of scope. `TURN` changes heading at a junction without moving. `STRAIGHT` moves to the next junction. `TAKE_NTH` enters the selected branch and continues to its next junction. `TURN_AT` changes heading at a landmark junction without moving.
+- `TURN_AT` uses left/right relative to the current heading and only works when the requested exit exists at the landmark's junction. `UNTIL` stops at its landmark or junction, including when already there. `PASS` passes its landmark and continues to the next junction. `CROSS bridge/street` traverses the matching next segment along the current heading from a junction.
+- `ALONG river` cannot loop in a valid M1 Town: it keeps the same cardinal heading, and each junction permits at most one exit in that direction.
+- `ARRIVE` is optional. If present, it must be final and at the destination. Preserve [ADR 0001](./adr/0001-parse-and-simulate.md): a walk that ends at the destination is correct even without `ARRIVE`.
+- Simulation returns success or failure, final or partial walker state, traversed segments, and a machine-readable failure code. Impossible instructions must not silently do nothing.
+
+### Approach
+
+Use plain Town data with pure graph and validation functions. This matches the existing vanilla JavaScript and `node:test` setup, keeps Town data easy to author and test, and separates reusable graph behavior from map-specific validation.
+
+Class-based Town objects were considered but add runtime coupling and ceremony without a current need. A graph library was also unnecessary for this small, dependency-free graph model.
+
+### Work steps
+
+1. **Graph model and validation** — Add graph data helpers, Town validation, and synthetic test fixtures. Cover valid Towns and each structural rejection.
+   Suggested commit message: `feat: add Town graph model and validation`
+2. **Simplest-route finder** — Route between junctions and landmark positions; compare turns, distance, then stable segment IDs. Return exact partial-segment endpoints.
+   Suggested commit message: `feat: compute deterministic simplest routes`
+3. **Counting and simulation** — Add the shared side-street counter and execute the closed instruction set. Preserve walker state and report structured failures.
+   Suggested commit message: `feat: simulate core direction instructions`
+4. **M1 integration tests** — Cover instruction sequences, route ties, landmark endpoints, counting boundaries, invalid Towns, and failed execution. Run `npm test`.
+   Suggested commit message: `test: cover M1 edge cases and failures`
+
+Commit messages are suggestions only. Do not commit or push.
+
 ## Commands
 
 - Run: `python3 -m http.server 8000`, then open http://localhost:8000

@@ -7,22 +7,25 @@ A hand-authored map: streets, a river, bridges and landmarks. "Map view" refers 
 A point where street segments meet or end.
 
 **Street segment**
-A stretch of street between two junctions. Bridges are a special kind of street segment.
+A stretch of street between two junctions. Bridges are a special kind of street segment and count as side streets. In `CROSS`, `street` means an ordinary, non-bridge segment.
 
 **Landmark**
-A building of a recognizable kind (post, theater, station, cafe, cinema, police, townhall, ...) attached to a junction or to one side of a street segment. May have a proper name (e.g. "Café Sonnenschein") that is never translated.
+A building of a recognizable kind (post, theater, station, cafe, cinema, police, townhall, ...) attached to a junction or to one side of a street segment. A segment-side landmark has a position along that segment. May have a proper name (e.g. "Café Sonnenschein") that is never translated.
 
 **Task**
-One exercise: a start, a destination and a start heading.
+One exercise: a start location, a destination location and a start heading. Locations may be junctions or landmarks.
 
 **Route**
-The sequence of street segments a walker follows.
+The ordered street segments a walker follows. The route may start or end partway along a segment.
 
 **Simplest route**
 The route with the fewest turns; shortest distance breaks ties.
 
 **Instruction**
 One abstract, language-independent step of directions (turn, go straight, take the Nth street, pass a landmark, cross a bridge, ...).
+
+**ARRIVE**
+An optional final instruction that confirms the walker reached the destination.
 
 **Directions**
 The player's answer, as text in the target language.
