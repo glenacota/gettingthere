@@ -79,10 +79,11 @@ Build the tested engine that represents hand-authored Towns, finds simplest rout
 - `findSimplestRoute(town, start, destination, startHeading)` accepts `{ type: "junction", junctionId }` or `{ type: "segment", segmentId, position }` locations. It returns turn count, distance, and traversals with normalized segment positions. It rejects invalid Towns and invalid locations explicitly.
 - `TAKE_NTH` counts branches on the requested side at each junction encountered while continuing straight, including bridge branches. Exclude the starting junction; include the terminal junction. Require a positive integer `n`.
 - Simulation executes abstract instructions directly; language packs remain out of scope. `TURN` changes heading at a junction without moving. `STRAIGHT` moves to the next junction. `TAKE_NTH` enters the selected branch and continues to its next junction. `TURN_AT` changes heading at a landmark junction without moving.
-- `TURN_AT` uses left/right relative to the current heading and only works when the requested exit exists at the landmark's junction. `UNTIL` stops at its landmark or junction, including when already there. `PASS` passes its landmark and continues to the next junction. `CROSS bridge/street` traverses the matching next segment along the current heading from a junction.
+- `TURN_AT` uses left/right relative to the current heading and only works when the requested exit exists at the landmark's junction. `UNTIL` stops at a landmark, including when already there, or at the next junction. `PASS` passes its landmark and continues to the next junction. `CROSS bridge/street` traverses the matching next segment along the current heading from a junction.
 - `ALONG river` cannot loop in a valid M1 Town: it keeps the same cardinal heading, and each junction permits at most one exit in that direction.
 - `ARRIVE` is optional. If present, it must be final and at the destination. Preserve [ADR 0001](./adr/0001-parse-and-simulate.md): a walk that ends at the destination is correct even without `ARRIVE`.
-- Simulation returns success or failure, final or partial walker state, traversed segments, and a machine-readable failure code. Impossible instructions must not silently do nothing.
+- `simulateInstructions(town, start, destination, startHeading, instructions)` accepts a junction or segment location for `start`, and a location or landmark ID for `destination`. Instruction objects use `type`; `TURN` uses `turn`, `TAKE_NTH` uses `n` and `side`, `TURN_AT` and `PASS` use `landmark`, `UNTIL` uses `landmark` or `target: "junction"`, `CROSS` uses `kind`, and `ALONG` uses `feature: "river"`.
+- Simulation returns `success`, `status`, final or partial `state`, visited-junction `path`, `traversedSegments`, `failedAt`, and machine-readable `reason`. A valid sequence that stops short returns `stopped_short`; impossible instructions return `blocked` and never silently do nothing.
 
 ### Approach
 
@@ -96,7 +97,7 @@ Class-based Town objects were considered but add runtime coupling and ceremony w
    Suggested commit message: `feat: add Town graph model and validation`
 2. **Simplest-route finder** — Route between junctions and landmark positions; compare turns, distance, then stable segment IDs. Return exact partial-segment endpoints. (done)
    Suggested commit message: `feat: compute deterministic simplest routes`
-3. **Counting and simulation** — Add the shared side-street counter and execute the closed instruction set. Preserve walker state and report structured failures.
+3. **Counting and simulation** — Add the shared side-street counter and execute the closed instruction set. Preserve walker state and report structured failures. (done)
    Suggested commit message: `feat: simulate core direction instructions`
 4. **M1 integration tests** — Cover instruction sequences, route ties, landmark endpoints, counting boundaries, invalid Towns, and failed execution. Run `npm test`.
    Suggested commit message: `test: cover M1 edge cases and failures`

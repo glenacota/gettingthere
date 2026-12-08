@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getSegmentDirection } from '../src/core/graph.js';
+import {
+  getSegmentAtJunction,
+  getSegmentDirection,
+  getTraversalToNextJunction,
+  turnHeading,
+} from '../src/core/graph.js';
 import { validateTown } from '../src/maps/validate.js';
 
 function makeTown() {
@@ -59,6 +64,80 @@ test('segment direction follows north-up Town coordinates', () => {
   assert.equal(getSegmentDirection(origin, { x: 0, y: 1 }), 'south');
   assert.equal(getSegmentDirection(origin, { x: -1, y: 0 }), 'west');
   assert.equal(getSegmentDirection(origin, { x: 1, y: 1 }), null);
+});
+
+test('turns headings relative to cardinal direction', () => {
+  assert.equal(turnHeading('north', 'left'), 'west');
+  assert.equal(turnHeading('north', 'right'), 'east');
+  assert.equal(turnHeading('north', 'around'), 'south');
+  assert.equal(turnHeading('north', 'straight'), null);
+});
+
+test('gets traversals from junctions in either segment orientation', () => {
+  const town = makeTown();
+
+  assert.equal(getSegmentAtJunction(town, 'b', 'north').id, 'bc');
+  assert.deepEqual(
+    getTraversalToNextJunction(town, { type: 'junction', junctionId: 'a' }, 'east'),
+    {
+      segmentId: 'ab',
+      fromPosition: 0,
+      toPosition: 1,
+      nextJunctionId: 'b',
+      heading: 'east',
+      distance: 5,
+      kind: 'street',
+      riverAdjacent: false,
+    },
+  );
+  assert.deepEqual(
+    getTraversalToNextJunction(town, { type: 'junction', junctionId: 'b' }, 'west'),
+    {
+      segmentId: 'ab',
+      fromPosition: 1,
+      toPosition: 0,
+      nextJunctionId: 'a',
+      heading: 'west',
+      distance: 5,
+      kind: 'street',
+      riverAdjacent: false,
+    },
+  );
+});
+
+test('traverses from segment positions and reports blocked directions', () => {
+  const town = makeTown();
+
+  assert.equal(
+    getTraversalToNextJunction(town, { type: 'junction', junctionId: 'a' }, 'north'),
+    null,
+  );
+  assert.deepEqual(
+    getTraversalToNextJunction(
+      town,
+      { type: 'segment', segmentId: 'ab', position: 0.5 },
+      'east',
+    ),
+    {
+      segmentId: 'ab',
+      fromPosition: 0.5,
+      toPosition: 1,
+      nextJunctionId: 'b',
+      heading: 'east',
+      distance: 2.5,
+      kind: 'street',
+      riverAdjacent: false,
+    },
+  );
+  assert.throws(
+    () =>
+      getTraversalToNextJunction(
+        town,
+        { type: 'segment', segmentId: 'ab', position: 0.5 },
+        'north',
+      ),
+    /Heading must follow the current segment/,
+  );
 });
 
 test('validates a connected Town with junction and segment landmarks', () => {
