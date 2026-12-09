@@ -104,6 +104,27 @@ Class-based Town objects were considered but add runtime coupling and ceremony w
 
 Commit messages are suggestions only. Do not commit or push.
 
+## M2 design and work plan
+
+### Intent
+
+Render the first playable Town as a readable, soft-atlas riverside grid, using the existing Canvas and keeping map presentation separate from M1 routing and simulation.
+
+### Work steps
+
+1. **Playable-map contracts** — Keep `validateTown` focused on the M1 graph. Add `validatePlayableTown` for the 20-landmark minimum, unique mixed landmark anchors, repeated-kind proper names, named-street membership/continuity/non-forking, and explicit open river geometry. Use `Town.streets` (`{ id }` entries), `segment.streetId`, `Town.river` (coordinate points), and optional `landmark.name` for repeated kinds. Cover the checks while preserving small synthetic fixtures. (done)
+   Suggested commit message: `feat: validate playable Town map data`
+2. **Riverside-grid data and German labels** — Add the first hand-authored playable Town with at least 20 usable landmarks, junction and roadside anchors, a river-crossing bridge, named streets, and German landmark/street labels. Verify it with the playable-map validator.
+   Suggested commit message: `feat: add Riverside grid Town data`
+3. **Canvas renderer** — Add a renderer entry point and private layered drawing helpers for background, river, roads, bridges, junctions, landmarks, and street labels. Preserve north-up aspect ratio, support HiDPI backing resolution, and test coordinate fitting and layer output with a mock Canvas context.
+   Suggested commit message: `feat: render Town maps on canvas`
+4. **UI integration and accessibility** — Replace the setup placeholder with the Riverside grid, keep the canvas responsive, handle resize without distorting the map, and expose an accessible map description/label. Add focused integration coverage.
+   Suggested commit message: `feat: show accessible Riverside grid map`
+5. **M2 verification** — Run `npm test`; open the static app and inspect the map at desktop and narrow viewport widths, fixing only issues introduced by M2.
+   Suggested commit message: `test: verify M2 Town rendering`
+
+Commit messages are suggestions only. Do not commit or push.
+
 ## Commands
 
 - Run: `python3 -m http.server 8000`, then open http://localhost:8000

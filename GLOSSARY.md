@@ -9,6 +9,9 @@ A point where street segments meet or end.
 **Street segment**
 A stretch of street between two junctions. Bridges are a special kind of street segment and count as side streets. In `CROSS`, `street` means an ordinary, non-bridge segment.
 
+**Named street**
+A continuous street made of one or more connected street segments. It may bend but does not fork. Its name is a learning-language map label.
+
 **Landmark**
 A building of a recognizable kind (post, theater, station, cafe, cinema, police, townhall, ...) attached to a junction or to one side of a street segment. A segment-side landmark has a position along that segment. May have a proper name (e.g. "Café Sonnenschein") that is never translated.
 
