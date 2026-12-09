@@ -65,7 +65,7 @@ export const riversideGridTown = {
     {
       id: 'bridge-cafe',
       kind: 'cafe',
-      name: 'Brückencafé',
+      name: 'Brückenkante',
       anchor: { type: 'junction', junctionId: 'nw15' },
     },
     {
@@ -80,7 +80,7 @@ export const riversideGridTown = {
     {
       id: 'river-cafe',
       kind: 'cafe',
-      name: 'Ufercafé',
+      name: 'Mühlenblick',
       anchor: { type: 'junction', junctionId: 'me25' },
     },
     { id: 'east-pharmacy', kind: 'pharmacy', anchor: { type: 'junction', junctionId: 'me35' } },
