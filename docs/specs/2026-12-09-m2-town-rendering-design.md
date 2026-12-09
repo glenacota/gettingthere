@@ -57,7 +57,7 @@ SVG could provide crisp scaling and inspectable elements, but conflicts with the
 - Fit graph coordinates into the available canvas area while preserving aspect ratio and north-up orientation. Scale the backing canvas for device pixel ratio.
 - Draw background, river, ordinary roads, bridges, then landmarks and street labels. Place junction landmarks at their junction and segment-side landmarks outside the road edge, using the anchor side.
 - Draw one name label per named street on a suitable segment. Align the label with that segment and use enough contrast to remain readable over the road. Avoid covering junction and landmark markers.
-- Use hand-authored Riverside-grid data with at least 20 unique landmark anchors and multiple named streets. Include at least one bridge over the river.
+- Use hand-authored Riverside-grid data with at least 20 unique landmark anchors and multiple named streets. Include at least one bridge over the river. The completed Town data is in `src/maps/riverside-grid.js`; German map labels are in `src/languages/de/map-labels.js`.
 - Keep `validateTown` focused on graph structure. Add playable-map checks for the landmark minimum and named-street/river data so synthetic fixtures remain small.
 
 ## Verification
@@ -78,6 +78,4 @@ SVG could provide crisp scaling and inspectable elements, but conflicts with the
 
 ## Remaining for implementation
 
-- Choose exact schema property names for named streets and river geometry.
-- Author the first playable Town and its German display labels.
 - Implement the Canvas layers, resize behavior, accessible map label, and focused tests.

@@ -37,7 +37,7 @@ tests/          node --test
 ## Milestones
 
 - **M0 Setup**: repo, glossary, ADRs, plan, static server, test runner. (done)
-- **M1 Core**: graph, simplest route, simulator, counting rule, with tests.
+- **M1 Core**: graph, simplest route, simulator, counting rule, with tests. (done)
 - **M2 Rendering**: Town on canvas with streets, river, bridges, landmark drawing functions.
 - **M3 German pack**: render, parse, round-trip contract tests.
 - **M4 Gameplay**: gap-fill, then free text, scoring, simpler-route feedback.
@@ -114,7 +114,7 @@ Render the first playable Town as a readable, soft-atlas riverside grid, using t
 
 1. **Playable-map contracts** — Keep `validateTown` focused on the M1 graph. Add `validatePlayableTown` for the 20-landmark minimum, unique mixed landmark anchors, repeated-kind proper names, named-street membership/continuity/non-forking, and explicit open river geometry. Use `Town.streets` (`{ id }` entries), `segment.streetId`, `Town.river` (coordinate points), and optional `landmark.name` for repeated kinds. Cover the checks while preserving small synthetic fixtures. (done)
    Suggested commit message: `feat: validate playable Town map data`
-2. **Riverside-grid data and German labels** — Add the first hand-authored playable Town with at least 20 usable landmarks, junction and roadside anchors, a river-crossing bridge, named streets, and German landmark/street labels. Verify it with the playable-map validator.
+2. **Riverside-grid data and German labels** — Add the first hand-authored playable Town with at least 20 usable landmarks, junction and roadside anchors, a river-crossing bridge, named streets, and German landmark/street labels. Verify it with the playable-map validator. (done)
    Suggested commit message: `feat: add Riverside grid Town data`
 3. **Canvas renderer** — Add a renderer entry point and private layered drawing helpers for background, river, roads, bridges, junctions, landmarks, and street labels. Preserve north-up aspect ratio, support HiDPI backing resolution, and test coordinate fitting and layer output with a mock Canvas context.
    Suggested commit message: `feat: render Town maps on canvas`
