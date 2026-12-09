@@ -10,7 +10,20 @@
   <main>
     <h1>Getting There</h1>
     <p id="task" aria-live="polite"></p>
-    <canvas id="map" width="800" height="600" role="img" aria-label="Town map"></canvas>
+    <figure class="map-figure">
+      <div class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
+        <canvas
+          id="map"
+          width="800"
+          height="600"
+          role="img"
+          aria-labelledby="map-caption"
+          aria-describedby="map-description"
+        ></canvas>
+      </div>
+      <figcaption id="map-caption">Riverside Grid</figcaption>
+      <p id="map-description" class="visually-hidden"></p>
+    </figure>
   </main>
   <script type="module" src="src/ui/main.js"></script>
 </body>

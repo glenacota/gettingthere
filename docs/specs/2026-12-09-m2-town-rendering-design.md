@@ -77,6 +77,8 @@ SVG could provide crisp scaling and inspectable elements, but conflicts with the
 - Treat explicit river points as a single open path. Rendering may smooth the line visually without changing its authored points.
 - Use `Town.streets: [{ id }]`, `segment.streetId`, `Town.river: [{ x, y }]`, and optional `landmark.name` values to distinguish repeated kinds. Keep playable-map validation separate from `validateTown`.
 
-## Remaining for implementation
+## Completion
 
-- Integrate the Canvas renderer with responsive resizing and an accessible map description; complete browser checks at desktop and narrow widths.
+- Integrated the Canvas renderer with responsive resizing and an accessible map description.
+- Narrow viewports use a keyboard-scrollable map region so the labels remain legible.
+- Verified desktop and narrow layouts in the browser; `npm test` passes 58/58.

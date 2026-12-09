@@ -118,9 +118,9 @@ Render the first playable Town as a readable, soft-atlas riverside grid, using t
    Suggested commit message: `feat: add Riverside grid Town data`
 3. **Canvas renderer** — Add a renderer entry point and private layered drawing helpers for background, river, roads, bridges, junctions, landmarks, and street labels. Preserve north-up aspect ratio, support HiDPI backing resolution, and test coordinate fitting and layer output with a mock Canvas context. (done)
    Suggested commit message: `feat: render Town maps on canvas`
-4. **UI integration and accessibility** — Replace the setup placeholder with the Riverside grid, keep the canvas responsive, handle resize without distorting the map, and expose an accessible map description/label. Add focused integration coverage.
+4. **UI integration and accessibility** — Replace the setup placeholder with the Riverside grid, keep the canvas responsive, handle resize without distorting the map, and expose an accessible map description/label. Add focused integration coverage. (done)
    Suggested commit message: `feat: show accessible Riverside grid map`
-5. **M2 verification** — Run `npm test`; open the static app and inspect the map at desktop and narrow viewport widths, fixing only issues introduced by M2.
+5. **M2 verification** — Run `npm test`; open the static app and inspect the map at desktop and narrow viewport widths, fixing only issues introduced by M2. (done)
    Suggested commit message: `test: verify M2 Town rendering`
 
 Commit messages are suggestions only. Do not commit or push.
