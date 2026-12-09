@@ -1,0 +1,199 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  germanLanguagePack,
+  labels,
+  landmarkGenders,
+} from '../src/languages/de/index.js';
+import { riversideGridTown } from '../src/maps/riverside-grid.js';
+
+const languagePacks = [germanLanguagePack];
+
+const cafe = riversideGridTown.landmarks.find(({ name }) => name === 'Brückenkante');
+const station = riversideGridTown.landmarks.find(({ kind }) => kind === 'station');
+const school = riversideGridTown.landmarks.find(({ kind }) => kind === 'school');
+const market = riversideGridTown.landmarks.find(({ kind }) => kind === 'market');
+
+const roundTripInstructions = [
+  { type: 'TURN', turn: 'left' },
+  { type: 'TURN', turn: 'right' },
+  { type: 'TURN', turn: 'around' },
+  { type: 'STRAIGHT' },
+  { type: 'TAKE_NTH', n: 12, side: 'right' },
+  { type: 'TURN_AT', landmark: market.id, side: 'left' },
+  { type: 'UNTIL', landmark: station.id },
+  { type: 'UNTIL', target: 'junction' },
+  { type: 'PASS', landmark: cafe.id },
+  { type: 'CROSS', kind: 'bridge' },
+  { type: 'CROSS', kind: 'street' },
+  { type: 'ALONG', feature: 'river' },
+  { type: 'ARRIVE' },
+];
+
+for (const pack of languagePacks) {
+  test('language pack exports the shared contract', () => {
+    assert.deepEqual(
+      Object.keys(pack).sort(),
+      ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render'].sort(),
+    );
+    assert.ok(Object.values(pack.labels.streets).every((label) => typeof label === 'string'));
+    assert.ok(Object.values(pack.labels.landmarks).every((label) => typeof label === 'string'));
+  });
+
+  test('render and parse round-trip every instruction form', () => {
+    const directions = pack.render(roundTripInstructions, riversideGridTown);
+    const result = pack.parse(directions, riversideGridTown);
+
+    assert.equal(result.success, true);
+    assert.deepEqual(result.instructions, roundTripInstructions);
+    assert.deepEqual(result.diagnostics, []);
+  });
+}
+
+test('German labels retain string shape and every landmark kind has gender metadata', () => {
+  assert.ok(Object.values(labels.landmarks).every((label) => typeof label === 'string'));
+  assert.deepEqual(
+    Object.keys(landmarkGenders).sort(),
+    Object.keys(labels.landmarks).sort(),
+  );
+});
+
+test('German renderer uses landmark gender and preserves proper names', () => {
+  const { render } = germanLanguagePack;
+
+  assert.equal(
+    render([{ type: 'UNTIL', landmark: station.id }], riversideGridTown),
+    'Gehen Sie bis zum Bahnhof.',
+  );
+  assert.equal(
+    render([{ type: 'UNTIL', landmark: school.id }], riversideGridTown),
+    'Gehen Sie bis zur Schule.',
+  );
+  assert.equal(
+    render([{ type: 'UNTIL', landmark: cafe.id }], riversideGridTown),
+    'Gehen Sie bis zum Café Brückenkante.',
+  );
+  assert.equal(
+    render([{ type: 'TURN_AT', landmark: school.id, side: 'right' }], riversideGridTown),
+    'Biegen Sie an der Schule rechts ab.',
+  );
+  assert.equal(
+    render([{ type: 'UNTIL', target: 'junction' }], riversideGridTown),
+    'Gehen Sie bis zum nächsten Knotenpunkt.',
+  );
+});
+
+test('normalization handles only agreed spelling variants', () => {
+  assert.equal(germanLanguagePack.normalize('  STRASSE Ä Ö Ü ß  '), 'strasse ae ö ü ss');
+});
+
+test('parser accepts approved separators and clause-start bitte', () => {
+  const result = germanLanguagePack.parse(
+    'Bitte gehen Sie geradeaus, dann biegen Sie links ab und danach kehren Sie um;',
+    riversideGridTown,
+  );
+
+  assert.equal(result.success, true);
+  assert.deepEqual(
+    result.instructions,
+    [
+      { type: 'STRAIGHT' },
+      { type: 'TURN', turn: 'left' },
+      { type: 'TURN', turn: 'around' },
+    ],
+  );
+  assert.equal(
+    germanLanguagePack.parse('Gehen Sie bitte geradeaus.', riversideGridTown).success,
+    false,
+  );
+});
+
+test('parser accepts wrong article or case with a language note', () => {
+  const result = germanLanguagePack.parse('Gehen Sie bis zur Bahnhof.', riversideGridTown);
+
+  assert.equal(result.success, true);
+  assert.deepEqual(result.instructions, [{ type: 'UNTIL', landmark: station.id }]);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, severity }) => ({ code, severity })),
+    [{ code: 'WRONG_ARTICLE_OR_CASE', severity: 'note' }],
+  );
+});
+
+test('parser suggests one unique edit-distance-one word correction', () => {
+  const result = germanLanguagePack.parse('Nehmen Sie die 2. Strase links.', riversideGridTown);
+
+  assert.equal(result.success, false);
+  assert.deepEqual(result.instructions, []);
+  assert.equal(result.diagnostics[0].code, 'TYPO_SUGGESTION');
+  assert.equal(result.diagnostics[0].suggestion, 'Nehmen Sie die 2. Straße links.');
+});
+
+test('parser does not guess when typo has multiple valid corrections', () => {
+  const result = germanLanguagePack.parse('Biegen Sie a Markt links ab.', riversideGridTown);
+
+  assert.equal(result.success, false);
+  assert.equal(result.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+  assert.equal('suggestion' in result.diagnostics[0], false);
+});
+
+test('parser rejects ambiguous repeated landmark labels and partial sequences', () => {
+  const ambiguous = germanLanguagePack.parse('Gehen Sie bis zum Café.', riversideGridTown);
+  const partial = germanLanguagePack.parse('Gehen Sie geradeaus. Irgendwas.', riversideGridTown);
+
+  assert.equal(ambiguous.success, false);
+  assert.equal(ambiguous.diagnostics[0].code, 'AMBIGUOUS_LANDMARK');
+  assert.equal(partial.success, false);
+  assert.deepEqual(partial.instructions, []);
+});
+
+test('parser rejects informal forms and non-final ARRIVE', () => {
+  const informal = germanLanguagePack.parse('Nimm die 1. Straße links.', riversideGridTown);
+  const arrive = germanLanguagePack.parse('Sie sind angekommen. Gehen Sie geradeaus.', riversideGridTown);
+
+  assert.equal(informal.success, false);
+  assert.equal(informal.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+  assert.equal(arrive.success, false);
+  assert.ok(arrive.diagnostics.some(({ code }) => code === 'ARRIVE_NOT_FINAL'));
+});
+
+test('gap-fill templates expose complete grammatical slots per instruction', () => {
+  const { gapFillTemplates, render } = germanLanguagePack;
+  const instructions = [
+    { type: 'TURN', turn: 'left' },
+    { type: 'STRAIGHT' },
+    { type: 'TAKE_NTH', n: 2, side: 'left' },
+    { type: 'TURN_AT', landmark: market.id, side: 'right' },
+    { type: 'UNTIL', landmark: school.id },
+    { type: 'UNTIL', target: 'junction' },
+    { type: 'PASS', landmark: cafe.id },
+    { type: 'CROSS', kind: 'bridge' },
+    { type: 'ALONG', feature: 'river' },
+    { type: 'ARRIVE' },
+  ];
+  const templates = gapFillTemplates(instructions, riversideGridTown);
+
+  assert.equal(templates.length, instructions.length);
+  templates.forEach((template, index) => {
+    const filled = template.parts
+      .map((part) => (part.type === 'text' ? part.text : part.renderValue(part.value)))
+      .join('');
+    assert.equal(filled, render([instructions[index]], riversideGridTown));
+  });
+  assert.deepEqual(
+    templates.find(({ instructionType }) => instructionType === 'TAKE_NTH').parts
+      .filter(({ type }) => type === 'slot')
+      .map(({ slotType }) => slotType),
+    ['ordinal', 'side'],
+  );
+  assert.deepEqual(
+    templates.find(({ instructionType }) => instructionType === 'TURN_AT').parts
+      .filter(({ type }) => type === 'slot')
+      .map(({ slotType }) => slotType),
+    ['landmark', 'side'],
+  );
+  assert.ok(
+    templates
+      .find(({ instructionType }) => instructionType === 'STRAIGHT')
+      .parts.some(({ slotType }) => slotType === 'command'),
+  );
+});

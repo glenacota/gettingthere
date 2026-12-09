@@ -39,7 +39,7 @@ tests/          node --test
 - **M0 Setup**: repo, glossary, ADRs, plan, static server, test runner. (done)
 - **M1 Core**: graph, simplest route, simulator, counting rule, with tests. (done)
 - **M2 Rendering**: Town on canvas with streets, river, bridges, landmark drawing functions.
-- **M3 German pack**: render, parse, round-trip contract tests.
+- **M3 German pack**: complete the language-pack contract, German parsing/rendering, gap-fill templates, and contract tests. (done)
 - **M4 Gameplay**: gap-fill, then free text, scoring, simpler-route feedback.
 - **M5 Polish**: hints, vocabulary panel, responsive design, accessibility, localStorage.
 - **M6 Second language** (Italian or English): exit gate for v1, proving the architecture.
@@ -124,6 +124,32 @@ Render the first playable Town as a readable, soft-atlas riverside grid, using t
    Suggested commit message: `test: verify M2 Town rendering`
 
 Commit messages are suggestions only. Do not commit or push.
+
+   ## M3 German pack design and work plan
+
+   ### Intent
+
+   Implement the first language pack behind the shared contract without adding gameplay UI. This makes German directions usable by later gap-fill and free-text gameplay.
+
+   ### Constraints and domain rules
+
+   - Export `labels`, `normalize`, `parse`, `render`, and `gapFillTemplates` from `src/languages/de/`.
+   - Preserve map labels as strings for the existing renderer and UI. Store landmark gender separately by kind; keep proper names unchanged.
+   - `parse(text, town)`, `render(instructions, town)`, and `gapFillTemplates(instructions, town)` use Town context to resolve landmark IDs, repeated kinds, and proper names.
+   - Use formal imperative and one concise sentence per instruction. `ARRIVE` renders only when explicitly present; junction wording is `Knotenpunkt`.
+   - Normalize case, `ä/ae`, and `ß/ss`. Split on the agreed sentence delimiters and accept optional `bitte` only at clause starts.
+   - Accept wrong article or case with a German language note. Suggest only a unique edit-distance-one token correction. Do not accept extra synonyms or informal `du` forms.
+   - Parse all-or-nothing. Return structured diagnostics; never return executable partial instructions.
+   - Gap-fill templates expose typed slots and language-aware rendering. Keep grammatical landmark/crossing phrases whole; expose multi-value instructions as separate semantic slots. Fixed instructions use a full-command slot.
+
+   ### Work steps
+
+   1. **German pack contract** — Export all five contract members and landmark gender metadata while preserving the map-label shape. (done)
+   2. **German rendering and parsing** — Implement canonical templates, normalization, structured parse results, and agreed tolerance rules. (done)
+   3. **Gap-fill templates** — Provide typed slots for every instruction form; leave UI selection and distractors to M4. (done)
+   4. **Contract and behavior tests** — Cover round trips, genders, proper names, parser boundaries, and slot rendering. Run `npm test`. (done)
+
+   Suggested commit message: `feat: add German language pack and contracts`
 
 ## Commands
 

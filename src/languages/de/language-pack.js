@@ -1,0 +1,618 @@
+import { germanMapLabels } from './map-labels.js';
+
+/** German map labels with the string shape required by the map renderer. */
+export const labels = germanMapLabels;
+
+/** German grammatical gender by landmark kind. */
+export const landmarkGenders = Object.freeze({
+  station: 'masculine',
+  market: 'masculine',
+  cafe: 'neuter',
+  park: 'masculine',
+  school: 'feminine',
+  library: 'feminine',
+  church: 'feminine',
+  pharmacy: 'feminine',
+  museum: 'neuter',
+  restaurant: 'neuter',
+  kiosk: 'masculine',
+  bookshop: 'feminine',
+  hotel: 'neuter',
+  fountain: 'masculine',
+  bakery: 'feminine',
+  post_office: 'feminine',
+  flower_shop: 'masculine',
+  theater: 'neuter',
+  harbor: 'masculine',
+});
+
+const ARTICLE_PREFIXES = Object.freeze({
+  at: Object.freeze(['an dem', 'an der', 'an den', 'an die', 'an das', 'an des', 'am', 'an']),
+  until: Object.freeze(['zu dem', 'zu der', 'zu den', 'zu die', 'zu das', 'zu des', 'zum', 'zur', 'zu']),
+});
+
+const TYPO_VOCABULARY = Object.freeze([
+  'biegen',
+  'sie',
+  'links',
+  'rechts',
+  'ab',
+  'kehren',
+  'um',
+  'gehen',
+  'geradeaus',
+  'nehmen',
+  'die',
+  'strasse',
+  'bis',
+  'zum',
+  'zur',
+  'zu',
+  'dem',
+  'der',
+  'den',
+  'das',
+  'des',
+  'am',
+  'an',
+  'vorbei',
+  'überqueren',
+  'brücke',
+  'fluss',
+  'entlang',
+  'sind',
+  'angekommen',
+  'naechsten',
+  'knotenpunkt',
+]);
+
+const GERMAN_MESSAGES = Object.freeze({
+  ambiguousLandmark: 'Nennen Sie den Eigennamen des Ortes.',
+  arriveNotFinal: '„Angekommen“ muss am Ende stehen.',
+  emptyDirections: 'Geben Sie eine Wegbeschreibung ein.',
+  invalidTown: 'Die Orte dieser Stadt können nicht aufgelöst werden.',
+  invalidText: 'Die Wegbeschreibung muss Text sein.',
+  grammarNote: 'Achten Sie auf Artikel und Kasus.',
+  unrecognizedText: 'Diese Formulierung wurde nicht erkannt.',
+});
+
+const DIAGNOSTIC_CODES = Object.freeze({
+  AMBIGUOUS_LANDMARK: 'AMBIGUOUS_LANDMARK',
+  ARRIVE_NOT_FINAL: 'ARRIVE_NOT_FINAL',
+  EMPTY_DIRECTIONS: 'EMPTY_DIRECTIONS',
+  INVALID_TEXT: 'INVALID_TEXT',
+  INVALID_TOWN_CONTEXT: 'INVALID_TOWN_CONTEXT',
+  TYPO_SUGGESTION: 'TYPO_SUGGESTION',
+  UNRECOGNIZED_TEXT: 'UNRECOGNIZED_TEXT',
+  WRONG_ARTICLE_OR_CASE: 'WRONG_ARTICLE_OR_CASE',
+});
+
+const SLOT_TYPES = Object.freeze({
+  COMMAND: 'command',
+  CROSSING: 'crossing',
+  LANDMARK: 'landmark',
+  ORDINAL: 'ordinal',
+  SIDE: 'side',
+  TURN: 'turn',
+});
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function makeDiagnostic(code, message, severity = 'error', extra = {}) {
+  return { code, message, severity, ...extra };
+}
+
+function parseFailure(diagnostics) {
+  return { success: false, instructions: [], diagnostics };
+}
+
+function isValidTownContext(town) {
+  return isRecord(town) && Array.isArray(town.landmarks);
+}
+
+function requireLandmark(town, landmarkId) {
+  if (!isValidTownContext(town)) {
+    throw new TypeError('A Town with landmarks is required to render landmark instructions.');
+  }
+
+  const landmark = town.landmarks.find(({ id }) => id === landmarkId);
+  if (!landmark) throw new RangeError(`Unknown landmark "${landmarkId}".`);
+  if (!labels.landmarks[landmark.kind] || !landmarkGenders[landmark.kind]) {
+    throw new RangeError(`No German label or gender for landmark kind "${landmark.kind}".`);
+  }
+  return landmark;
+}
+
+function landmarkNoun(landmark) {
+  const label = labels.landmarks[landmark.kind];
+  return landmark.name ? `${label} ${landmark.name}` : label;
+}
+
+function landmarkGender(landmark) {
+  return landmarkGenders[landmark.kind];
+}
+
+function atPhrase(landmark) {
+  return landmarkGender(landmark) === 'feminine'
+    ? `an der ${landmarkNoun(landmark)}`
+    : `am ${landmarkNoun(landmark)}`;
+}
+
+function untilPhrase(landmark) {
+  return landmarkGender(landmark) === 'feminine'
+    ? `zur ${landmarkNoun(landmark)}`
+    : `zum ${landmarkNoun(landmark)}`;
+}
+
+function passPhrase(landmark) {
+  return `${atPhrase(landmark)} vorbei`;
+}
+
+function renderInstruction(instruction, town) {
+  if (!isRecord(instruction) || typeof instruction.type !== 'string') {
+    throw new TypeError('Instruction must be an object with a type.');
+  }
+
+  switch (instruction.type) {
+    case 'TURN':
+      if (instruction.turn === 'left') return 'Biegen Sie links ab.';
+      if (instruction.turn === 'right') return 'Biegen Sie rechts ab.';
+      if (instruction.turn === 'around') return 'Kehren Sie um.';
+      throw new RangeError('TURN requires left, right, or around.');
+    case 'STRAIGHT':
+      return 'Gehen Sie geradeaus.';
+    case 'TAKE_NTH':
+      if (!Number.isSafeInteger(instruction.n) || instruction.n < 1) {
+        throw new RangeError('TAKE_NTH requires a positive integer n.');
+      }
+      if (instruction.side !== 'left' && instruction.side !== 'right') {
+        throw new RangeError('TAKE_NTH requires left or right.');
+      }
+      return `Nehmen Sie die ${instruction.n}. Straße ${instruction.side === 'left' ? 'links' : 'rechts'}.`;
+    case 'TURN_AT': {
+      if (instruction.side !== 'left' && instruction.side !== 'right') {
+        throw new RangeError('TURN_AT requires left or right.');
+      }
+      const landmark = requireLandmark(town, instruction.landmark);
+      return `Biegen Sie ${atPhrase(landmark)} ${instruction.side === 'left' ? 'links' : 'rechts'} ab.`;
+    }
+    case 'UNTIL':
+      if (instruction.target === 'junction') {
+        return 'Gehen Sie bis zum nächsten Knotenpunkt.';
+      }
+      if (typeof instruction.landmark === 'string') {
+        return `Gehen Sie bis ${untilPhrase(requireLandmark(town, instruction.landmark))}.`;
+      }
+      throw new TypeError('UNTIL requires a landmark or junction target.');
+    case 'PASS':
+      return `Gehen Sie ${passPhrase(requireLandmark(town, instruction.landmark))}.`;
+    case 'CROSS':
+      if (instruction.kind === 'bridge') return 'Überqueren Sie die Brücke.';
+      if (instruction.kind === 'street') return 'Überqueren Sie die Straße.';
+      throw new RangeError('CROSS requires bridge or street.');
+    case 'ALONG':
+      if (instruction.feature !== 'river') throw new RangeError('ALONG requires the river feature.');
+      return 'Gehen Sie am Fluss entlang.';
+    case 'ARRIVE':
+      return 'Sie sind angekommen.';
+    default:
+      throw new RangeError(`Unknown instruction type "${instruction.type}".`);
+  }
+}
+
+function validateArrivePosition(instructions) {
+  if (
+    instructions.some(
+      (instruction, index) => instruction?.type === 'ARRIVE' && index !== instructions.length - 1,
+    )
+  ) {
+    throw new RangeError('ARRIVE must be the final instruction.');
+  }
+}
+
+/**
+ * Normalize text using the spelling tolerance supported by the German pack.
+ */
+export function normalize(text) {
+  if (typeof text !== 'string') throw new TypeError('Text to normalize must be a string.');
+  return text
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ß/g, 'ss')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Render abstract instructions as concise formal German.
+ */
+export function render(instructions, town) {
+  if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
+  validateArrivePosition(instructions);
+  return instructions.map((instruction) => renderInstruction(instruction, town)).join(' ');
+}
+
+function splitClauses(text) {
+  const ordinalProtected = normalize(text).replace(/\b(\d+)\./g, '$1\uE000');
+  return ordinalProtected
+    .split(/(?:[.,;]|\b(?:und|dann|danach)\b)/)
+    .map((clause) => clause.replace(/\uE000/g, '.').trim())
+    .map((clause) => clause.replace(/^bitte(?:\s+|$)/, '').trim())
+    .filter(Boolean);
+}
+
+function expectedPrefix(role, landmark) {
+  if (role === 'until') {
+    return landmarkGender(landmark) === 'feminine' ? 'zur' : 'zum';
+  }
+  return landmarkGender(landmark) === 'feminine' ? 'an der' : 'am';
+}
+
+function matchLandmarkPhrase(text, role, town) {
+  const prefixes = ARTICLE_PREFIXES[role];
+  const prefix = prefixes.find((candidate) => text.startsWith(`${candidate} `));
+  if (!prefix) return { status: 'none' };
+
+  const noun = text.slice(prefix.length + 1);
+  const namedMatches = town.landmarks.filter((landmark) => normalize(landmarkNoun(landmark)) === noun);
+  const kindMatches =
+    namedMatches.length > 0
+      ? namedMatches
+      : town.landmarks.filter((landmark) => normalize(labels.landmarks[landmark.kind]) === noun);
+
+  if (kindMatches.length === 0) return { status: 'none' };
+  if (kindMatches.length > 1) return { status: 'ambiguous' };
+
+  const landmark = kindMatches[0];
+  const correct = expectedPrefix(role, landmark);
+  const equivalentPrefixes =
+    correct === 'am' ? ['am', 'an dem'] : correct === 'zum' ? ['zum', 'zu dem'] : [correct, correct === 'zur' ? 'zu der' : 'an der'];
+  return {
+    status: 'matched',
+    landmark,
+    diagnostics: equivalentPrefixes.includes(prefix)
+      ? []
+      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GERMAN_MESSAGES.grammarNote, 'note')],
+  };
+}
+
+function matchCrossing(text) {
+  const match = text.match(/^(?:(die|der|den|dem|das|des)\s+)?(brücke|strasse)$/);
+  if (!match) return null;
+  const kind = match[2] === 'brücke' ? 'bridge' : 'street';
+  const diagnostics =
+    match[1] === 'die'
+      ? []
+      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GERMAN_MESSAGES.grammarNote, 'note')];
+  return { instruction: { type: 'CROSS', kind }, diagnostics };
+}
+
+function parseClause(clause, town) {
+  if (clause === 'biegen sie links ab') {
+    return { instruction: { type: 'TURN', turn: 'left' }, diagnostics: [] };
+  }
+  if (clause === 'biegen sie rechts ab') {
+    return { instruction: { type: 'TURN', turn: 'right' }, diagnostics: [] };
+  }
+  if (clause === 'kehren sie um') {
+    return { instruction: { type: 'TURN', turn: 'around' }, diagnostics: [] };
+  }
+  if (clause === 'gehen sie geradeaus') {
+    return { instruction: { type: 'STRAIGHT' }, diagnostics: [] };
+  }
+  if (clause === 'gehen sie bis zum naechsten knotenpunkt') {
+    return { instruction: { type: 'UNTIL', target: 'junction' }, diagnostics: [] };
+  }
+  if (clause === 'gehen sie am fluss entlang') {
+    return { instruction: { type: 'ALONG', feature: 'river' }, diagnostics: [] };
+  }
+  if (/^gehen sie an (?:dem|der|den|die|das|des)? ?fluss entlang$/.test(clause)) {
+    return {
+      instruction: { type: 'ALONG', feature: 'river' },
+      diagnostics: [
+        makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GERMAN_MESSAGES.grammarNote, 'note'),
+      ],
+    };
+  }
+  if (clause === 'sie sind angekommen') {
+    return { instruction: { type: 'ARRIVE' }, diagnostics: [] };
+  }
+
+  const nthMatch = clause.match(/^nehmen sie die (\d+)\. strasse (links|rechts)$/);
+  if (nthMatch) {
+    const n = Number(nthMatch[1]);
+    if (Number.isSafeInteger(n) && n > 0) {
+      return {
+        instruction: { type: 'TAKE_NTH', n, side: nthMatch[2] === 'links' ? 'left' : 'right' },
+        diagnostics: [],
+      };
+    }
+  }
+
+  const turnAtMatch = clause.match(/^biegen sie (.+) (links|rechts) ab$/);
+  if (turnAtMatch) {
+    const landmark = matchLandmarkPhrase(turnAtMatch[1], 'at', town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instruction: {
+          type: 'TURN_AT',
+          landmark: landmark.landmark.id,
+          side: turnAtMatch[2] === 'links' ? 'left' : 'right',
+        },
+        diagnostics: landmark.diagnostics,
+      };
+    }
+  }
+
+  const untilMatch = clause.match(/^gehen sie bis (.+)$/);
+  if (untilMatch) {
+    const landmark = matchLandmarkPhrase(untilMatch[1], 'until', town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instruction: { type: 'UNTIL', landmark: landmark.landmark.id },
+        diagnostics: landmark.diagnostics,
+      };
+    }
+  }
+
+  const passMatch = clause.match(/^gehen sie (.+) vorbei$/);
+  if (passMatch) {
+    const landmark = matchLandmarkPhrase(passMatch[1], 'at', town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instruction: { type: 'PASS', landmark: landmark.landmark.id },
+        diagnostics: landmark.diagnostics,
+      };
+    }
+  }
+
+  const crossMatch = clause.match(/^überqueren sie (.+)$/);
+  if (crossMatch) {
+    const crossing = matchCrossing(crossMatch[1]);
+    if (crossing) return crossing;
+  }
+
+  return null;
+}
+
+function editDistanceIsOne(first, second) {
+  if (Math.abs(first.length - second.length) > 1) return false;
+  let firstIndex = 0;
+  let secondIndex = 0;
+  let edits = 0;
+  while (firstIndex < first.length && secondIndex < second.length) {
+    if (first[firstIndex] === second[secondIndex]) {
+      firstIndex += 1;
+      secondIndex += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (first.length > second.length) firstIndex += 1;
+    else if (second.length > first.length) secondIndex += 1;
+    else {
+      firstIndex += 1;
+      secondIndex += 1;
+    }
+  }
+  if (firstIndex < first.length || secondIndex < second.length) edits += 1;
+  return edits === 1;
+}
+
+function typoVocabulary(town) {
+  const words = new Set(TYPO_VOCABULARY);
+  for (const landmark of town.landmarks) {
+    for (const word of normalize(landmarkNoun(landmark)).split(' ')) words.add(word);
+  }
+  return [...words];
+}
+
+function findTypoSuggestion(clause, town) {
+  const words = clause.split(' ');
+  const vocabulary = typoVocabulary(town);
+  const corrections = new Map();
+
+  for (let index = 0; index < words.length; index += 1) {
+    if (/\d/.test(words[index])) continue;
+    for (const candidate of vocabulary) {
+      if (!editDistanceIsOne(words[index], candidate)) continue;
+      const correctedWords = [...words];
+      correctedWords[index] = candidate;
+      const correctedClause = correctedWords.join(' ');
+      const parsed = parseClause(correctedClause, town);
+      if (parsed?.instruction) corrections.set(correctedClause, parsed.instruction);
+    }
+  }
+
+  if (corrections.size !== 1) return null;
+  const [instruction] = corrections.values();
+  return renderInstruction(instruction, town);
+}
+
+/**
+ * Parse German directions into abstract instructions.
+ */
+export function parse(text, town) {
+  if (typeof text !== 'string') {
+    return parseFailure([makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TEXT, GERMAN_MESSAGES.invalidText)]);
+  }
+  if (!isValidTownContext(town)) {
+    return parseFailure([
+      makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TOWN_CONTEXT, GERMAN_MESSAGES.invalidTown),
+    ]);
+  }
+
+  const clauses = splitClauses(text);
+  if (clauses.length === 0) {
+    return parseFailure([
+      makeDiagnostic(DIAGNOSTIC_CODES.EMPTY_DIRECTIONS, GERMAN_MESSAGES.emptyDirections),
+    ]);
+  }
+
+  const parsedInstructions = [];
+  const diagnostics = [];
+  let failed = false;
+
+  for (const [index, clause] of clauses.entries()) {
+    const parsed = parseClause(clause, town);
+    if (parsed?.instruction) {
+      parsedInstructions.push(parsed.instruction);
+      diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
+      continue;
+    }
+
+    failed = true;
+    if (parsed?.error === DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK) {
+      diagnostics.push(
+        makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, GERMAN_MESSAGES.ambiguousLandmark, 'error', {
+          clauseIndex: index,
+        }),
+      );
+      continue;
+    }
+
+    const suggestion = findTypoSuggestion(clause, town);
+    diagnostics.push(
+      suggestion
+        ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Meinten Sie „${suggestion}“?`, 'error', {
+            clauseIndex: index,
+            suggestion,
+          })
+        : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, GERMAN_MESSAGES.unrecognizedText, 'error', {
+            clauseIndex: index,
+          }),
+    );
+  }
+
+  const arriveIndex = parsedInstructions.findIndex(({ type }) => type === 'ARRIVE');
+  if (arriveIndex !== -1 && arriveIndex !== parsedInstructions.length - 1) {
+    failed = true;
+    diagnostics.push(
+      makeDiagnostic(DIAGNOSTIC_CODES.ARRIVE_NOT_FINAL, GERMAN_MESSAGES.arriveNotFinal),
+    );
+  }
+
+  if (failed) return parseFailure(diagnostics);
+  return { success: true, instructions: parsedInstructions, diagnostics };
+}
+
+function textPart(text) {
+  return Object.freeze({ type: 'text', text });
+}
+
+function slotPart(slotType, value, renderValue) {
+  return Object.freeze({ type: 'slot', slotType, value, renderValue });
+}
+
+function makeTemplate(instruction, parts) {
+  return Object.freeze({
+    instructionType: instruction.type,
+    parts: Object.freeze(parts),
+  });
+}
+
+function makeCommandTemplate(instruction, town) {
+  return makeTemplate(instruction, [
+    slotPart(SLOT_TYPES.COMMAND, instruction, (value) => renderInstruction(value, town)),
+  ]);
+}
+
+function landmarkSlot(slotType, role, landmark, town) {
+  return slotPart(slotType, landmark.id, (landmarkId) => {
+    const candidate = requireLandmark(town, landmarkId);
+    if (role === 'at') return atPhrase(candidate);
+    if (role === 'until') return untilPhrase(candidate);
+    return passPhrase(candidate);
+  });
+}
+
+/**
+ * Create typed, language-aware gap-fill templates for an instruction sequence.
+ */
+export function gapFillTemplates(instructions, town) {
+  if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
+  validateArrivePosition(instructions);
+  return Object.freeze(
+    instructions.map((instruction) => {
+      renderInstruction(instruction, town);
+      switch (instruction.type) {
+        case 'TURN':
+          return makeTemplate(instruction, [
+            slotPart(SLOT_TYPES.TURN, instruction.turn, (turn) =>
+              renderInstruction({ type: 'TURN', turn }, town),
+            ),
+          ]);
+        case 'STRAIGHT':
+        case 'ALONG':
+        case 'ARRIVE':
+          return makeCommandTemplate(instruction, town);
+        case 'TAKE_NTH':
+          return makeTemplate(instruction, [
+            textPart('Nehmen Sie die '),
+            slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
+              if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
+              return `${n}.`;
+            }),
+            textPart(' Straße '),
+            slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
+              if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
+              return side === 'left' ? 'links' : 'rechts';
+            }),
+            textPart('.'),
+          ]);
+        case 'TURN_AT': {
+          const landmark = requireLandmark(town, instruction.landmark);
+          return makeTemplate(instruction, [
+            textPart('Biegen Sie '),
+            landmarkSlot(SLOT_TYPES.LANDMARK, 'at', landmark, town),
+            textPart(' '),
+            slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
+              if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
+              return side === 'left' ? 'links' : 'rechts';
+            }),
+            textPart(' ab.'),
+          ]);
+        }
+        case 'UNTIL':
+          if (instruction.target === 'junction') return makeCommandTemplate(instruction, town);
+          return makeTemplate(instruction, [
+            textPart('Gehen Sie bis '),
+            landmarkSlot(SLOT_TYPES.LANDMARK, 'until', requireLandmark(town, instruction.landmark), town),
+            textPart('.'),
+          ]);
+        case 'PASS':
+          return makeTemplate(instruction, [
+            textPart('Gehen Sie '),
+            landmarkSlot(SLOT_TYPES.LANDMARK, 'pass', requireLandmark(town, instruction.landmark), town),
+            textPart('.'),
+          ]);
+        case 'CROSS':
+          return makeTemplate(instruction, [
+            textPart('Überqueren Sie '),
+            slotPart(SLOT_TYPES.CROSSING, instruction.kind, (kind) => {
+              if (kind === 'bridge') return 'die Brücke';
+              if (kind === 'street') return 'die Straße';
+              throw new RangeError('Crossing must be bridge or street.');
+            }),
+            textPart('.'),
+          ]);
+        default:
+          throw new RangeError(`Unknown instruction type "${instruction.type}".`);
+      }
+    }),
+  );
+}
+
+/** German language pack implementing the shared language-pack contract. */
+export const germanLanguagePack = Object.freeze({
+  labels,
+  normalize,
+  parse,
+  render,
+  gapFillTemplates,
+});
