@@ -8,22 +8,42 @@
 </head>
 <body>
   <main>
-    <h1>Getting There</h1>
-    <p id="task" aria-live="polite"></p>
-    <figure class="map-figure">
-      <div class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
-        <canvas
-          id="map"
-          width="800"
-          height="600"
-          role="img"
-          aria-labelledby="map-caption"
-          aria-describedby="map-description"
-        ></canvas>
-      </div>
-      <figcaption id="map-caption">Riverside Grid</figcaption>
-      <p id="map-description" class="visually-hidden"></p>
-    </figure>
+    <header class="game-header">
+      <h1>Getting There</h1>
+      <p>Score: <strong id="score">0</strong></p>
+    </header>
+    <p class="seed">Session seed: <code id="seed"></code></p>
+    <div class="workspace">
+      <section class="map-column" aria-label="Task and map">
+        <div id="task" class="task" aria-live="polite">Preparing tasks&hellip;</div>
+        <figure class="map-figure">
+          <div class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
+            <canvas id="map" width="1000" height="750" role="img"
+              aria-labelledby="map-caption" aria-describedby="map-description"></canvas>
+          </div>
+          <figcaption id="map-caption">Riverside Grid. Scroll to explore. Blue arrow: start and heading; orange ring: destination.</figcaption>
+          <p id="map-description" class="visually-hidden"></p>
+        </figure>
+      </section>
+      <section class="answer" aria-labelledby="answer-heading">
+        <h2 id="answer-heading">Loading</h2>
+        <p id="stage-description"></p>
+        <form id="gap-form" hidden>
+          <div id="gaps"></div>
+          <button type="submit">Check directions</button>
+        </form>
+        <form id="text-form" hidden>
+          <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text"></p></details>
+          <label for="directions">Your directions in German</label>
+          <textarea id="directions" rows="6"></textarea>
+          <button type="submit">Check directions</button>
+        </form>
+        <div id="feedback" role="status" aria-live="polite"></div>
+        <details id="model" hidden><summary>Show model answer</summary><p id="model-text"></p></details>
+        <button id="skip" class="secondary" type="button" hidden>Skip task</button>
+        <button id="next" type="button" hidden>Next task</button>
+      </section>
+    </div>
   </main>
   <script type="module" src="src/ui/main.js"></script>
 </body>

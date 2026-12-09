@@ -179,6 +179,7 @@ test('gap-fill templates expose complete grammatical slots per instruction', () 
       .join('');
     assert.equal(filled, render([instructions[index]], riversideGridTown));
   });
+
   assert.deepEqual(
     templates.find(({ instructionType }) => instructionType === 'TAKE_NTH').parts
       .filter(({ type }) => type === 'slot')
@@ -196,4 +197,17 @@ test('gap-fill templates expose complete grammatical slots per instruction', () 
       .find(({ instructionType }) => instructionType === 'STRAIGHT')
       .parts.some(({ slotType }) => slotType === 'command'),
   );
+});
+
+test('gap-fill continuation text is formatted by the language pack', () => {
+  const templates = germanLanguagePack.gapFillTemplates(
+    [{ type: 'TURN', turn: 'left' }, { type: 'STRAIGHT' }, { type: 'ARRIVE' }],
+    riversideGridTown,
+  );
+  const phrase = (template) =>
+    template.prefix + template.formatFirstPart(template.parts[0].renderValue(template.parts[0].value));
+  assert.equal(phrase(templates[0]), 'Biegen Sie links ab.');
+  assert.equal(phrase(templates[1]), 'Dann gehen Sie geradeaus.');
+  assert.equal(phrase(templates[2]), 'Dann sind Sie angekommen.');
+  assert.equal(germanLanguagePack.parse(templates.map(phrase).join(' '), riversideGridTown).success, true);
 });

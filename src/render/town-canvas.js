@@ -266,6 +266,8 @@ function isInsideViewport(box, width, height) {
 function getLandmarkLabelCandidates(marker, normal) {
   if (!normal) {
     return [
+      { x: marker.x, y: marker.y - 27, align: 'center' },
+      { x: marker.x, y: marker.y - 42, align: 'center' },
       { x: marker.x + 10, y: marker.y - 10, align: 'left' },
       { x: marker.x - 10, y: marker.y - 10, align: 'right' },
       { x: marker.x + 10, y: marker.y + 10, align: 'left' },
@@ -293,7 +295,7 @@ function getLandmarkLabelCandidates(marker, normal) {
 }
 
 function drawLandmarkLabels(context, labels, labelPositions, width, height, occupiedBoxes = []) {
-  const fontSize = 9;
+  const fontSize = 12;
   context.font = `600 ${fontSize}px system-ui, sans-serif`;
   context.textBaseline = 'middle';
 
@@ -322,6 +324,11 @@ function drawLandmarkLabels(context, labels, labelPositions, width, height, occu
     }
 
     context.textAlign = selected.align;
+    const edgeX = Math.max(selected.box.left, Math.min(marker.x, selected.box.right));
+    const edgeY = Math.max(selected.box.top, Math.min(marker.y, selected.box.bottom));
+    if (Math.hypot(edgeX - marker.x, edgeY - marker.y) > 7) {
+      strokeLine(context, marker, { x: edgeX, y: edgeY }, palette.ink, 1);
+    }
     drawTextWithHalo(context, text, selected.x, selected.y);
     occupiedBoxes.push(selected.box);
   }
@@ -388,7 +395,52 @@ function drawStreetLabels(context, town, labels, junctionsById, project, scale) 
   return labelBoxes;
 }
 
-export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1 } = {}) {
+function pointAtLocation(location, town, junctionsById, project) {
+  if (location.type === 'junction') return project(junctionsById.get(location.junctionId));
+  const segment = town.segments.find(({ id }) => id === location.segmentId);
+  const from = junctionsById.get(segment.from);
+  const to = junctionsById.get(segment.to);
+  return project({
+    x: from.x + (to.x - from.x) * location.position,
+    y: from.y + (to.y - from.y) * location.position,
+  });
+}
+
+function drawTaskOverlay(context, town, junctionsById, project, overlay) {
+  for (const [index, route] of (overlay.routes ?? []).entries()) {
+    context.save();
+    if (index === 1) context.setLineDash([8, 6]);
+    for (const traversal of route) {
+      const from = pointAtLocation({ type: 'segment', segmentId: traversal.segmentId, position: traversal.fromPosition }, town, junctionsById, project);
+      const to = pointAtLocation({ type: 'segment', segmentId: traversal.segmentId, position: traversal.toPosition }, town, junctionsById, project);
+      strokeLine(context, from, to, index === 0 ? '#255eaa' : '#a24d18', index === 0 ? 6 : 3);
+    }
+    context.restore();
+  }
+  const start = pointAtLocation(overlay.start, town, junctionsById, project);
+  const destination = pointAtLocation(overlay.destination, town, junctionsById, project);
+  for (const [point, color] of [[start, '#255eaa'], [destination, '#a24d18']]) {
+    context.beginPath();
+    context.arc(point.x, point.y, 9, 0, Math.PI * 2);
+    context.fillStyle = '#fff';
+    context.fill();
+    context.strokeStyle = color;
+    context.lineWidth = 3;
+    context.stroke();
+  }
+  const vectors = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+  const [dx, dy] = vectors[overlay.heading];
+  const tip = { x: start.x + dx * 23, y: start.y + dy * 23 };
+  strokeLine(context, start, tip, '#255eaa', 3);
+  strokeLine(context, tip, { x: tip.x - dx * 7 - dy * 5, y: tip.y - dy * 7 + dx * 5 }, '#255eaa', 3);
+  strokeLine(context, tip, { x: tip.x - dx * 7 + dy * 5, y: tip.y - dy * 7 - dx * 5 }, '#255eaa', 3);
+  context.beginPath();
+  context.arc(destination.x, destination.y, 3, 0, Math.PI * 2);
+  context.fillStyle = '#a24d18';
+  context.fill();
+}
+
+export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null } = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') {
     throw new TypeError('A Canvas element is required.');
   }
@@ -424,4 +476,5 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   const landmarkLabels = drawLandmarks(context, town, junctionsById, project);
   const streetLabelBoxes = drawStreetLabels(context, town, labels, junctionsById, project, scale);
   drawLandmarkLabels(context, labels, landmarkLabels, width, height, streetLabelBoxes);
+  if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay);
 }

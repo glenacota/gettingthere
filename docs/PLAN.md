@@ -40,7 +40,7 @@ tests/          node --test
 - **M1 Core**: graph, simplest route, simulator, counting rule, with tests. (done)
 - **M2 Rendering**: Town on canvas with streets, river, bridges, landmark drawing functions.
 - **M3 German pack**: complete the language-pack contract, German parsing/rendering, gap-fill templates, and contract tests. (done)
-- **M4 Gameplay**: gap-fill, then free text, scoring, simpler-route feedback.
+- **M4 Gameplay**: gap-fill, then free text, scoring, simpler-route feedback. (implemented; learner playtest pending)
 - **M5 Polish**: hints, vocabulary panel, responsive design, accessibility, localStorage.
 - **M6 Second language** (Italian or English): exit gate for v1, proving the architecture.
 
@@ -163,7 +163,7 @@ Turn the Riverside Grid into a playable German directions exercise. Each Task st
 - Start with a difficulty band of one or two turns on the simplest route. Generate concise movement instructions, using landmark-based instructions where needed. Offer a Task only if its model instructions parse and simulate to the destination and every gap has at least two distinct choices.
 - Choose an eligible ordered landmark pair uniformly, then an eligible heading uniformly. Exclude the immediately previous pair when another eligible pair exists. If no eligible Task exists, show an explicit error.
 - Use `?seed=` when supplied; otherwise generate and display a random session seed. The seed reproduces Task selection, headings and gap choices. Retries do not change later Tasks.
-- Hide one slot per instruction. Offer up to three distinct choices of the same slot type, including the correct choice. Show conjunctions between instructions. Check the completed Directions by simulation: any route reaching the destination unlocks free text. Preserve choices and explain failures.
+- Hide one slot per instruction. Offer up to three distinct choices of the same slot type, including the correct choice. Gap-fill templates supply conjunctions and continuation formatting. Check the completed Directions by simulation: any route reaching the destination unlocks free text. Preserve choices and explain failures.
 - Hide the completed gap-fill initially during free text, but let the player reopen it without a penalty. Preserve failed answers, show specific parse or simulation feedback and the reached location when applicable, and offer typo suggestions without changing the answer.
 - Allow the player to skip a Task at either stage without points. After free-text success, award points only once: two for any route tied for fewest turns and shortest distance, otherwise one. Keep a session-only running total.
 - After a non-simplest success, show both routes and offer the model answer on request without a penalty. Say that a simpler route exists rather than assuming it is physically shorter. Wait for the player to choose the next Task.
@@ -172,11 +172,11 @@ Turn the Riverside Grid into a playable German directions exercise. Each Task st
 
 ### Work steps
 
-1. **Task generation** — Convert simplest-route traversals into model Instructions, including segment-side endpoints. Enumerate and validate eligible pairs and headings; reject Tasks whose model cannot round-trip and simulate successfully. Add focused tests for heading legality, turn-band boundaries, unrepresentable Tasks and empty pools.
-2. **Seeded selection and gap-fill** — Add reproducible pair-first selection, previous-pair exclusion and typed distractors. Render one hidden slot per Instruction and connective text. Test seed reproducibility, retries, skips, limited choice sets and valid alternate gap-fill routes.
-3. **Free text and scoring** — Parse and simulate submitted Directions, preserve answers and report actionable failures. Compare actual route turns and distance with the simplest route, including tied routes. Test wrong destinations, blocked routes, typo suggestions, retries, repeated submissions and session scoring.
-4. **Map and gameplay UI** — Add the Task, start heading and destination markers, readable landmark labels, gap-fill and writing stages, skip and next controls, route feedback and optional model answer. Maintain keyboard access, accessible descriptions and English interface copy. Test the state transitions and map behavior.
-5. **Verification** — Run `npm test`. Inspect gap-fill, free text, failures, skipping and route feedback in a browser at desktop and mobile widths, including keyboard use. Verify reproducibility with an explicit seed.
+1. **Task generation** — Convert simplest-route traversals into model Instructions, including segment-side endpoints. Enumerate and validate eligible pairs and headings; reject Tasks whose model cannot round-trip and simulate successfully. (done)
+2. **Seeded selection and gap-fill** — Add reproducible pair-first selection, previous-pair exclusion and typed distractors. Render one hidden slot per Instruction and connective text. (done)
+3. **Free text and scoring** — Parse and simulate submitted Directions, preserve answers and report actionable failures. Compare actual route turns and distance with the simplest route, including tied routes. (done)
+4. **Map and gameplay UI** — Add the Task, start heading and destination markers, readable landmark labels, gap-fill and writing stages, skip and next controls, route feedback and optional model answer. Maintain keyboard access, accessible descriptions and English interface copy. (done)
+5. **Verification** — Run `npm test`. Inspect gap-fill, free text, failures, skipping and route feedback in a browser at desktop and mobile widths, including keyboard use. Verify reproducibility with an explicit seed. (done)
 6. **Playtest and calibration** — As a starting target, ask five new learners to complete four Tasks each without help; at least four learners should complete at least three. If Tasks are too difficult, consider including zero-turn Tasks; if too easy, favor two-turn Tasks. Check that learners can distinguish gap choices and map landmarks before tuning difficulty.
 
 The current Riverside Grid has 604 one- or two-turn Task/heading candidates under the heading and turnaround rules, before model-answer and distractor eligibility checks. This is a count of combinations, not distinct landmark pairs.

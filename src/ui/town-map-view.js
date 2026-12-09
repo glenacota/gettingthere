@@ -45,6 +45,7 @@ export function mountTownMap(
   {
     ResizeObserverImplementation = globalThis.ResizeObserver,
     getPixelRatio = () => globalThis.devicePixelRatio || 1,
+    overlay = null,
   } = {},
 ) {
   if (!canvas || typeof canvas.getBoundingClientRect !== 'function') {
@@ -67,6 +68,7 @@ export function mountTownMap(
       width,
       height,
       pixelRatio: getPixelRatio(),
+      overlay,
     });
   };
 

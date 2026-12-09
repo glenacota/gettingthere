@@ -132,6 +132,25 @@ test('renderer scales the backing canvas for HiDPI and preserves world aspect ra
   assert.ok(junctionCenters[4].x < 800 && junctionCenters[14].y < 600);
 });
 
+test('task overlay draws start, destination, heading and route after the map', () => {
+  const { canvas, operations } = makeMockCanvas();
+  renderTownMap(canvas, riversideGridTown, germanMapLabels, {
+    width: 800,
+    height: 600,
+    overlay: {
+      start: { type: 'junction', junctionId: 'nw0' },
+      destination: { type: 'junction', junctionId: 'mw0' },
+      heading: 'south',
+      routes: [[{ segmentId: 'west_north', fromPosition: 0, toPosition: 1 }]],
+    },
+  });
+  const lastLabel = operations.map(({ type }) => type).lastIndexOf('fillText');
+  const overlay = operations.slice(lastLabel + 1);
+  assert.equal(overlay.filter(({ type, radius }) => type === 'arc' && radius === 9).length, 2);
+  assert.ok(overlay.some(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#255eaa'));
+  assert.ok(overlay.some(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#a24d18'));
+});
+
 test('renderer draws river, streets, bridges, landmarks, and localized labels in layer order', () => {
   const { canvas, operations } = makeMockCanvas();
   renderTownMap(canvas, riversideGridTown, germanMapLabels, {

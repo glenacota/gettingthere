@@ -316,7 +316,7 @@ function parseClause(clause, town) {
       ],
     };
   }
-  if (clause === 'sie sind angekommen') {
+  if (clause === 'sie sind angekommen' || clause === 'sind sie angekommen') {
     return { instruction: { type: 'ARRIVE' }, diagnostics: [] };
   }
 
@@ -604,7 +604,13 @@ export function gapFillTemplates(instructions, town) {
         default:
           throw new RangeError(`Unknown instruction type "${instruction.type}".`);
       }
-    }),
+    }).map((template, index) => Object.freeze({
+      ...template,
+      prefix: index === 0 ? '' : 'Dann ',
+      formatFirstPart: index === 0 ? (text) => text : (text) =>
+        text.startsWith('Sie sind') ? text.replace('Sie sind', 'sind Sie') :
+          text.charAt(0).toLowerCase() + text.slice(1),
+    })),
   );
 }
 
