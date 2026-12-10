@@ -295,7 +295,7 @@ function getLandmarkLabelCandidates(marker, normal) {
   });
 }
 
-function drawLandmarkLabels(context, labels, labelPositions, width, height, occupiedBoxes = [], draw = true) {
+function drawLandmarkLabels(context, labels, labelPositions, width, height, occupiedBoxes = [], draw = true, targets = null) {
   const fontSize = 12;
   context.font = `600 ${fontSize}px system-ui, sans-serif`;
   context.textBaseline = 'middle';
@@ -332,6 +332,7 @@ function drawLandmarkLabels(context, labels, labelPositions, width, height, occu
         strokeLine(context, marker, { x: edgeX, y: edgeY }, palette.ink, 1);
       }
       drawTextWithHalo(context, text, selected.x, selected.y);
+      targets?.push({ text, box: selected.box, fontSize });
     }
     occupiedBoxes.push(selected.box);
   }
@@ -355,7 +356,7 @@ function chooseLabelPosition(segment, landmarks) {
   });
 }
 
-function drawStreetLabels(context, town, labels, junctionsById, project, scale, draw = true) {
+function drawStreetLabels(context, town, labels, junctionsById, project, scale, draw = true, targets = null) {
   const labelBoxes = [];
   for (const street of town.streets) {
     const segments = town.segments
@@ -396,7 +397,9 @@ function drawStreetLabels(context, town, labels, junctionsById, project, scale, 
       context.restore();
     }
 
-    labelBoxes.push(getTextBox(context, text, point.x, point.y, 'center', fontSize, rotation));
+    const box = getTextBox(context, text, point.x, point.y, 'center', fontSize, rotation);
+    labelBoxes.push(box);
+    if (draw) targets?.push({ text, box, fontSize });
   }
   return labelBoxes;
 }
@@ -495,7 +498,7 @@ function pointAtLocation(location, town, junctionsById, project) {
   });
 }
 
-function drawTaskOverlay(context, town, junctionsById, project, overlay) {
+function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers) {
   for (const [index, route] of (overlay.routes ?? []).entries()) {
     context.save();
     if (index === 1) context.setLineDash([8, 6]);
@@ -506,30 +509,32 @@ function drawTaskOverlay(context, town, junctionsById, project, overlay) {
     }
     context.restore();
   }
+  if (!drawMarkers) return;
   const start = pointAtLocation(overlay.start, town, junctionsById, project);
   const destination = pointAtLocation(overlay.destination, town, junctionsById, project);
   for (const [point, color] of [[start, '#255eaa'], [destination, '#a24d18']]) {
     context.beginPath();
-    context.arc(point.x, point.y, 9, 0, Math.PI * 2);
+    context.arc(point.x, point.y, 9 / zoom, 0, Math.PI * 2);
     context.fillStyle = '#fff';
     context.fill();
     context.strokeStyle = color;
-    context.lineWidth = 3;
+    context.lineWidth = 3 / zoom;
     context.stroke();
   }
   const vectors = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
   const [dx, dy] = vectors[overlay.heading];
-  const tip = { x: start.x + dx * 23, y: start.y + dy * 23 };
-  strokeLine(context, start, tip, '#255eaa', 3);
-  strokeLine(context, tip, { x: tip.x - dx * 7 - dy * 5, y: tip.y - dy * 7 + dx * 5 }, '#255eaa', 3);
-  strokeLine(context, tip, { x: tip.x - dx * 7 + dy * 5, y: tip.y - dy * 7 - dx * 5 }, '#255eaa', 3);
+  const tip = { x: start.x + dx * 23 / zoom, y: start.y + dy * 23 / zoom };
+  strokeLine(context, start, tip, '#255eaa', 3 / zoom);
+  strokeLine(context, tip, { x: tip.x - (dx * 7 + dy * 5) / zoom, y: tip.y - (dy * 7 - dx * 5) / zoom }, '#255eaa', 3 / zoom);
+  strokeLine(context, tip, { x: tip.x - (dx * 7 - dy * 5) / zoom, y: tip.y - (dy * 7 + dx * 5) / zoom }, '#255eaa', 3 / zoom);
   context.beginPath();
-  context.arc(destination.x, destination.y, 3, 0, Math.PI * 2);
+  context.arc(destination.x, destination.y, 3 / zoom, 0, Math.PI * 2);
   context.fillStyle = '#a24d18';
   context.fill();
 }
 
-export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null, layout = null } = {}) {
+/** Render the Town and return label and task positions in layout coordinates. */
+export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null, layout = null, drawMarkers = true } = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') {
     throw new TypeError('A Canvas element is required.');
   }
@@ -573,7 +578,14 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   const streetLabelBoxes = drawStreetLabels(context, town, labels, junctionsById, project, scale, false);
   const labelBoxes = drawLandmarkLabels(context, labels, landmarkLabels, layoutWidth, layoutHeight, [...streetLabelBoxes], false);
   drawLandmarkIllustrations(context, town, labels, junctionsById, project, scale, landmarkLabels, labelBoxes, layoutWidth, layoutHeight);
-  drawStreetLabels(context, town, labels, junctionsById, project, scale);
-  drawLandmarkLabels(context, labels, landmarkLabels, layoutWidth, layoutHeight, [...streetLabelBoxes]);
-  if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay);
+  const targets = [];
+  drawStreetLabels(context, town, labels, junctionsById, project, scale, true, targets);
+  drawLandmarkLabels(context, labels, landmarkLabels, layoutWidth, layoutHeight, [...streetLabelBoxes], true, targets);
+  if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers);
+  return {
+    labels: targets,
+    start: overlay ? pointAtLocation(overlay.start, town, junctionsById, project) : null,
+    destination: overlay ? pointAtLocation(overlay.destination, town, junctionsById, project) : null,
+    heading: overlay?.heading ?? null,
+  };
 }

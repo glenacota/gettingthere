@@ -109,6 +109,31 @@ function makeMockCanvas() {
   return { canvas, context, operations };
 }
 
+test('exposes stable label and task geometry while keeping markers a fixed screen size', () => {
+  const overlay = {
+    start: { type: 'junction', junctionId: 'nw0' },
+    destination: { type: 'junction', junctionId: 'mw0' },
+    heading: 'south',
+  };
+  const layout = { width: 2800, height: 1500 };
+  const small = makeMockCanvas();
+  const large = makeMockCanvas();
+  const smallGeometry = renderTownMap(small.canvas, riversideGridTown, germanMapLabels, {
+    width: 700, height: 375, layout, overlay,
+  });
+  const largeGeometry = renderTownMap(large.canvas, riversideGridTown, germanMapLabels, {
+    width: 1400, height: 750, layout, overlay,
+  });
+
+  assert.deepEqual(smallGeometry, largeGeometry);
+  assert.equal(smallGeometry.labels.length, riversideGridTown.streets.length + riversideGridTown.landmarks.length);
+  assert.ok(smallGeometry.labels.some(({ text, fontSize, box }) =>
+    text === 'Marktstraße' && fontSize > 0 && box.right > box.left && box.bottom > box.top));
+  const radii = (operations) => operations.filter(({ type }) => type === 'arc').slice(-3).map(({ radius }) => radius);
+  assert.deepEqual(radii(small.operations), [36, 36, 12]);
+  assert.deepEqual(radii(large.operations), [18, 18, 6]);
+});
+
 test('renderer scales the backing canvas for HiDPI and preserves world aspect ratio', () => {
   const { canvas, operations } = makeMockCanvas();
   renderTownMap(canvas, riversideGridTown, germanMapLabels, {

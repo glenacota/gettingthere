@@ -60,6 +60,7 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
   let resizeCallback;
   let observedElement;
   let disconnected = false;
+  const geometries = [];
 
   class TestResizeObserver {
     constructor(callback) {
@@ -78,17 +79,20 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
   const disconnect = mountTownMap(canvas, description, riversideGridTown, germanMapLabels, {
     ResizeObserverImplementation: TestResizeObserver,
     getPixelRatio: () => 2,
+    onRender: (geometry) => geometries.push(geometry),
   });
 
   assert.equal(observedElement, canvas);
   assert.equal(canvas.width, 1600);
   assert.equal(canvas.height, 1200);
   assert.match(description.textContent, /Marktstraße/);
+  assert.equal(geometries[0].labels.length, riversideGridTown.streets.length + riversideGridTown.landmarks.length);
 
   canvas.setSize(320, 240);
   resizeCallback([{ target: canvas }]);
   assert.equal(canvas.width, 640);
   assert.equal(canvas.height, 480);
+  assert.equal(geometries.length, 2);
 
   disconnect();
   assert.equal(disconnected, true);

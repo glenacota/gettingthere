@@ -16,9 +16,12 @@ them in directions.
 - Localize illustration signs through language data. Add German labels and
   grammatical genders for the new kinds. Language packs supply `labels.signs`
   for signed illustrations; missing or blank sign values are errors.
-- Draw every landmark and its label at a recognizable initial scale. Offer
-  keyboard-accessible zoom in, zoom out and reset controls, plus scrolling.
-  Allow a full-Town overview and preserve the view between tasks.
+- Draw landmarks and labels in a stable layout. Fit each task's start and
+  destination on screen, with padding. Offer keyboard-accessible zoom and
+  task-fit controls, dragging, wheel zoom, pinch and double-tap. Keep task
+  markers readable and provide controls to find them when off-screen.
+- Scale labels with the map. Show a readable caption for labels rendered below
+  13 CSS pixels on hover, tap or keyboard focus.
 - Keep the existing Canvas, native modules, dependency-free stack and bridge
   artwork. Preserve accessible map descriptions and route verification.
 
@@ -29,8 +32,11 @@ Roads, artwork, labels and task overlays stay in place as the player zooms.
 Recomputing landmark placement for each zoom was rejected because illustrations
 could jump to different positions.
 
+The map navigation extends the scrollable Canvas. Accessible label targets and
+fixed-size task markers overlay the drawing; street labels remain on streets.
+
 ## Verification
 
-Test landmark coverage, German labels and grammar, playable routes, stable zoom
-and view persistence. Run the existing test suite and inspect desktop and
-narrow layouts in a browser.
+Test landmark coverage, German labels and grammar, playable routes, stable zoom,
+task framing, gesture handling, markers and captions. Run the existing test suite
+and inspect desktop and narrow layouts in a browser.

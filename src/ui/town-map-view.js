@@ -47,6 +47,8 @@ export function mountTownMap(
     getPixelRatio = () => globalThis.devicePixelRatio || 1,
     overlay = null,
     layout = null,
+    drawMarkers = true,
+    onRender = null,
   } = {},
 ) {
   if (!canvas || typeof canvas.getBoundingClientRect !== 'function') {
@@ -65,14 +67,16 @@ export function mountTownMap(
     const { width, height } = canvas.getBoundingClientRect();
     if (width <= 0 || height <= 0) return;
 
-    renderTownMap(canvas, town, labels, {
+    const geometry = renderTownMap(canvas, town, labels, {
       width,
       height,
       // Avoid oversized Canvas allocations on high-density mobile screens.
       pixelRatio: Math.min(getPixelRatio(), Math.sqrt(16000000 / (width * height))),
       overlay,
       layout,
+      drawMarkers,
     });
+    onRender?.(geometry);
   };
 
   render();

@@ -21,7 +21,9 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'map', 'map-region', 'map-description', 'zoom-in', 'zoom-out', 'zoom-reset', 'answer-heading', 'stage-description',
+  'score', 'seed', 'task', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels',
+  'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
+  'zoom-in', 'zoom-out', 'zoom-reset', 'answer-heading', 'stage-description',
   'gap-form', 'gaps', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
   'feedback', 'model', 'model-text', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
@@ -38,6 +40,7 @@ let previous = null;
 let score = 0;
 let stage = 'loading';
 let unmountMap;
+let mapNavigation;
 
 function landmarkName(landmark) {
   const label = pack.labels.landmarks[landmark.kind];
@@ -60,13 +63,16 @@ function describeLocation(location) {
   return `a junction on ${[...new Set(streets)].join(' and ')}`;
 }
 
-function showMap(routes = []) {
+function showMap(routes = [], { fit = false } = {}) {
   if (unmountMap) unmountMap();
   unmountMap = mountTownMap(elements.map, elements['map-description'], town, pack.labels, {
     overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes },
     layout: MAP_LAYOUT,
+    drawMarkers: false,
+    onRender: (geometry) => mapNavigation.setGeometry(geometry),
   });
   elements['map-description'].textContent += ` Start: ${landmarkName(task.start)}, facing ${task.heading}. Destination: ${landmarkName(task.destination)}.`;
+  if (fit) mapNavigation.fitTask();
 }
 
 function renderGaps() {
@@ -124,7 +130,7 @@ function beginTask() {
   elements.directions.value = '';
   elements.feedback.textContent = '';
   renderGaps();
-  showMap();
+  showMap([], { fit: true });
 }
 
 function feedbackFor(result) {
@@ -195,10 +201,19 @@ elements.next.addEventListener(EVENTS.CLICK, () => {
 });
 
 try {
-  mountMapZoom(elements.map, elements['map-region'], {
+  mapNavigation = mountMapZoom(elements.map, elements['map-region'], {
     zoomIn: elements['zoom-in'],
     zoomOut: elements['zoom-out'],
     reset: elements['zoom-reset'],
+  }, {
+    content: elements['map-content'],
+    shell: elements['map-shell'],
+    labelLayer: elements['map-labels'],
+    caption: elements['map-label-caption'],
+    startEdge: elements['map-start-edge'],
+    destinationEdge: elements['map-destination-edge'],
+    startMarker: elements['map-start-marker'],
+    destinationMarker: elements['map-destination-marker'],
   });
   for (const phrase of getPocketPhrases(pack, town)) {
     const button = document.createElement('button');
