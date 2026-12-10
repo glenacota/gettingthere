@@ -1,5 +1,7 @@
+import { drawLandmarkArt } from '../render/landmark-art.js';
+
 // This layout gives all Riverside landmarks room for recognizable illustrations.
-export const MAP_LAYOUT = Object.freeze({ width: 2800, height: 1500 });
+export const MAP_LAYOUT = Object.freeze({ width: 2400, height: 2400 });
 
 const EVENTS = Object.freeze({
   CLICK: 'click', WHEEL: 'wheel', SCROLL: 'scroll', POINTER_DOWN: 'pointerdown',
@@ -13,6 +15,8 @@ const TASK_PADDING = 50;
 // Below this rendered size, expose a readable caption and larger hit target.
 const CAPTION_THRESHOLD = 13;
 const MIN_TARGET_SIZE = 20;
+// Keep touch highlights long enough to identify a landmark without making them permanent.
+const TOUCH_HIGHLIGHT_MS = 4000;
 // Match the existing zoom range while keeping wheel gestures gradual.
 const ZOOM_STEP = 1.25;
 const MAX_ZOOM = 1.5;
@@ -42,12 +46,17 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   destinationEdge = null,
   startMarker = null,
   destinationMarker = null,
+  signs = {},
   ResizeObserverImplementation = globalThis.ResizeObserver,
 } = {}) {
   let zoom = 1;
   let geometry = null;
   let targets = [];
   let activeTarget = null;
+  let hoveredTarget = null;
+  let focusedTarget = null;
+  let touchedTarget = null;
+  let touchTimer = null;
   let gesture = null;
   let lastTap = null;
   let lastTouchZoom = -Infinity;
@@ -67,6 +76,27 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     if (activeTarget) activeTarget.removeAttribute('aria-describedby');
     activeTarget = null;
     if (caption) caption.hidden = true;
+  }
+
+  function updateHighlights() {
+    for (const target of targets) {
+      if (target.dataset.landmarkId) {
+        target.classList.toggle('is-highlighted',
+          target === hoveredTarget || target === focusedTarget || target === touchedTarget);
+      }
+    }
+  }
+
+  function selectTouchTarget(target) {
+    clearTimeout(touchTimer);
+    touchedTarget = target;
+    updateHighlights();
+    showCaption(target);
+    touchTimer = setTimeout(() => {
+      touchedTarget = null;
+      touchTimer = null;
+      updateHighlights();
+    }, TOUCH_HIGHLIGHT_MS);
   }
 
   function showCaption(target) {
@@ -89,21 +119,59 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
 
   function createTargets(labels) {
     labelLayer.replaceChildren();
-    targets = labels.map(({ text, fontSize }) => {
+    targets = labels.map(({ text, fontSize, landmark }) => {
       const target = document.createElement('button');
       target.type = 'button';
       target.className = 'map-label-target';
       target.setAttribute('aria-label', text);
       target.dataset.fontSize = String(fontSize);
+      if (landmark) {
+        target.classList.add('map-landmark-target');
+        target.dataset.landmarkId = landmark.id;
+        const highlight = document.createElement('canvas');
+        highlight.className = 'map-landmark-highlight';
+        const size = landmark.box.right - landmark.box.left;
+        highlight.width = Math.ceil(size * 2);
+        highlight.height = Math.ceil(size * 2);
+        const context = highlight.getContext('2d');
+        if (!context) throw new Error('Unable to render a landmark highlight.');
+        context.scale(2, 2);
+        drawLandmarkArt(context, landmark.kind, 0, 0, size, signs);
+        target.append(highlight);
+      }
       target.addEventListener(EVENTS.POINTER_ENTER, (event) => {
-        if (event.pointerType === 'mouse') showCaption(target);
+        if (event.pointerType !== 'mouse') return;
+        if (landmark) {
+          hoveredTarget = target;
+          updateHighlights();
+        }
+        showCaption(target);
       });
       target.addEventListener(EVENTS.POINTER_LEAVE, (event) => {
-        if (event.pointerType === 'mouse' && event.relatedTarget !== caption && document.activeElement !== target) hideCaption();
+        if (event.pointerType !== 'mouse') return;
+        if (hoveredTarget === target) {
+          hoveredTarget = null;
+          updateHighlights();
+        }
+        if (event.relatedTarget !== caption &&
+            (landmark ? focusedTarget !== target : document.activeElement !== target)) hideCaption();
       });
-      target.addEventListener(EVENTS.FOCUS, () => showCaption(target));
-      target.addEventListener(EVENTS.BLUR, hideCaption);
-      target.addEventListener(EVENTS.CLICK, () => showCaption(target));
+      target.addEventListener(EVENTS.FOCUS, () => {
+        if (landmark) {
+          if (!target.matches(':focus-visible')) return;
+          focusedTarget = target;
+          updateHighlights();
+        }
+        showCaption(target);
+      });
+      target.addEventListener(EVENTS.BLUR, () => {
+        if (focusedTarget === target) {
+          focusedTarget = null;
+          updateHighlights();
+        }
+        hideCaption();
+      });
+      if (!landmark) target.addEventListener(EVENTS.CLICK, () => showCaption(target));
       labelLayer.append(target);
       return target;
     });
@@ -111,16 +179,31 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
 
   function positionTargets() {
     if (!labelLayer || !geometry) return;
-    geometry.labels.forEach(({ box, fontSize }, index) => {
+    geometry.labels.forEach(({ box, fontSize, landmark }, index) => {
       const target = targets[index];
-      const width = Math.max(MIN_TARGET_SIZE, (box.right - box.left) * zoom);
-      const height = Math.max(MIN_TARGET_SIZE, (box.bottom - box.top) * zoom);
+      const bounds = landmark ? {
+        left: Math.min(box.left, landmark.box.left),
+        right: Math.max(box.right, landmark.box.right),
+        top: landmark.box.top,
+        bottom: box.bottom,
+      } : box;
+      const width = Math.max(MIN_TARGET_SIZE, (bounds.right - bounds.left) * zoom);
+      const height = Math.max(MIN_TARGET_SIZE, (bounds.bottom - bounds.top) * zoom);
       target.dataset.fontSize = String(fontSize);
-      target.style.left = `${(box.left + box.right) * zoom / 2 - width / 2}px`;
-      target.style.top = `${(box.top + box.bottom) * zoom / 2 - height / 2}px`;
+      const left = (bounds.left + bounds.right) * zoom / 2 - width / 2;
+      const top = (bounds.top + bounds.bottom) * zoom / 2 - height / 2;
+      target.style.left = `${left}px`;
+      target.style.top = `${top}px`;
       target.style.width = `${width}px`;
       target.style.height = `${height}px`;
-      target.hidden = fontSize * zoom >= CAPTION_THRESHOLD;
+      target.hidden = !landmark && fontSize * zoom >= CAPTION_THRESHOLD;
+      if (landmark) {
+        const highlight = target.children[0];
+        highlight.style.left = `${landmark.box.left * zoom - left}px`;
+        highlight.style.top = `${landmark.box.top * zoom - top}px`;
+        highlight.style.width = `${(landmark.box.right - landmark.box.left) * zoom}px`;
+        highlight.style.height = `${(landmark.box.bottom - landmark.box.top) * zoom}px`;
+      }
     });
     if (activeTarget) {
       if (activeTarget.hidden) hideCaption();
@@ -245,6 +328,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   const onPointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (!event.target.closest('.map-label-target')) hideCaption();
+    if (event.target.closest('.map-landmark-target')) lastTap = null;
     event.target.setPointerCapture(event.pointerId);
     const point = localPoint(event);
     pointers.set(event.pointerId, point);
@@ -289,13 +373,19 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const point = pointers.get(event.pointerId);
     if (event.type === EVENTS.POINTER_UP && event.pointerType === 'touch' &&
         pointers.size === 1 && !gesture.moved) {
-      const now = performance.now();
-      if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && distance(point, lastTap.point) < DOUBLE_TAP_DISTANCE) {
-        setZoom(zoom * ZOOM_STEP, point.x, point.y);
-        lastTouchZoom = now;
+      const target = event.target.closest('.map-landmark-target');
+      if (target) {
+        selectTouchTarget(target);
         lastTap = null;
       } else {
-        lastTap = { time: now, point };
+        const now = performance.now();
+        if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && distance(point, lastTap.point) < DOUBLE_TAP_DISTANCE) {
+          setZoom(zoom * ZOOM_STEP, point.x, point.y);
+          lastTouchZoom = now;
+          lastTap = null;
+        } else {
+          lastTap = { time: now, point };
+        }
       }
     }
     pointers.delete(event.pointerId);
@@ -308,7 +398,10 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   const onStartEdge = () => { centerOn(geometry?.start); region.focus(); };
   const onDestinationEdge = () => { centerOn(geometry?.destination); region.focus(); };
   const onCaptionLeave = (event) => {
-    if (event.relatedTarget !== activeTarget && document.activeElement !== activeTarget) hideCaption();
+    if (event.relatedTarget !== activeTarget &&
+        (activeTarget?.dataset.landmarkId ? focusedTarget !== activeTarget : document.activeElement !== activeTarget)) {
+      hideCaption();
+    }
   };
   const onKeyDown = (event) => {
     if (event.key === 'Escape' && activeTarget) {
@@ -342,6 +435,11 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       geometry = next;
       if (labelLayer && (targets.length !== next.labels.length ||
           targets.some((target, index) => target.getAttribute('aria-label') !== next.labels[index].text))) {
+        clearTimeout(touchTimer);
+        touchTimer = null;
+        touchedTarget = null;
+        hoveredTarget = null;
+        focusedTarget = null;
         hideCaption();
         createTargets(next.labels);
       }
@@ -366,6 +464,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       destinationEdge?.removeEventListener(EVENTS.CLICK, onDestinationEdge);
       caption?.removeEventListener(EVENTS.POINTER_LEAVE, onCaptionLeave);
       observer?.disconnect();
+      clearTimeout(touchTimer);
       hideCaption();
       labelLayer?.replaceChildren();
     },

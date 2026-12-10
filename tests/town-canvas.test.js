@@ -62,7 +62,8 @@ function makeMockCanvas() {
       operations.push({ type: 'fillText', text, x, y });
     },
     measureText(text) {
-      return { width: text.length * 5.5 };
+      const fontSize = Number.parseFloat(state.font.match(/([\d.]+)px/)?.[1] ?? '12');
+      return { width: text.length * 5.5 * fontSize / 12 };
     },
     save() {
       operations.push({ type: 'save' });
@@ -126,7 +127,9 @@ test('exposes stable label and task geometry while keeping markers a fixed scree
   });
 
   assert.deepEqual(smallGeometry, largeGeometry);
-  assert.equal(smallGeometry.labels.length, riversideGridTown.streets.length + riversideGridTown.landmarks.length);
+  const streetLabelCount = riversideGridTown.streets.reduce((count, street) =>
+    count + Math.ceil(riversideGridTown.segments.filter(({ streetId }) => streetId === street.id).length / 2), 0);
+  assert.equal(smallGeometry.labels.length, streetLabelCount + riversideGridTown.landmarks.length);
   assert.ok(smallGeometry.labels.some(({ text, fontSize, box }) =>
     text === 'Marktstraße' && fontSize > 0 && box.right > box.left && box.bottom > box.top));
   const radii = (operations) => operations.filter(({ type }) => type === 'arc').slice(-3).map(({ radius }) => radius);
@@ -146,7 +149,7 @@ test('renderer scales the backing canvas for HiDPI and preserves world aspect ra
   assert.equal(canvas.height, 1200);
   assert.deepEqual(
     operations.find(({ type }) => type === 'setTransform').values,
-    [2, 0, 0, 2, 0, 0],
+    [2 / 3, 0, 0, 2 / 3, 0, 0],
   );
 
   const junctionCenters = operations
@@ -154,10 +157,10 @@ test('renderer scales the backing canvas for HiDPI and preserves world aspect ra
     .slice(0, riversideGridTown.junctions.length);
   const horizontalStep = junctionCenters[1].x - junctionCenters[0].x;
   const verticalStep = junctionCenters[5].y - junctionCenters[0].y;
-  assert.equal(horizontalStep, verticalStep);
+  assert.ok(Math.abs(horizontalStep - verticalStep / 3) < 1e-8);
   assert.ok(verticalStep > 0);
   assert.ok(junctionCenters[0].x > 0 && junctionCenters[0].y > 0);
-  assert.ok(junctionCenters[4].x < 800 && junctionCenters[14].y < 600);
+  assert.ok(junctionCenters[4].x / 3 < 800 && junctionCenters[14].y / 3 < 600);
 });
 
 test('task overlay draws start, destination, heading and route after the map', () => {
@@ -174,7 +177,7 @@ test('task overlay draws start, destination, heading and route after the map', (
   });
   const lastLabel = operations.map(({ type }) => type).lastIndexOf('fillText');
   const overlay = operations.slice(lastLabel + 1);
-  assert.equal(overlay.filter(({ type, radius }) => type === 'arc' && radius === 9).length, 2);
+  assert.equal(overlay.filter(({ type, radius }) => type === 'arc' && radius === 27).length, 2);
   assert.ok(overlay.some(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#255eaa'));
   assert.ok(overlay.some(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#a24d18'));
 });
@@ -252,6 +255,120 @@ test('zoom redraws the same map layout at different display sizes', () => {
   );
 });
 
+test('river reaches both canvas edges and its boat remains inside the water', () => {
+  const { canvas, operations } = makeMockCanvas();
+  renderTownMap(canvas, riversideGridTown, germanMapLabels, { width: 2400, height: 2400 });
+  const riverEnd = operations.findIndex(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#A7DCE8');
+  const river = operations.slice(0, riverEnd + 1);
+  const paths = river.filter(({ type }) => type === 'moveTo' || type === 'lineTo');
+  assert.equal(paths[0].y, 0);
+  assert.equal(paths.at(-1).y, 2400);
+
+  const junctions = operations.filter(({ type, radius }) => type === 'arc' && radius === 4.5);
+  const scale = (junctions[1].x - junctions[0].x) / 10;
+  const waterWidth = operations[riverEnd].lineWidth;
+  assert.ok(waterWidth > scale * 0.8);
+  assert.ok(waterWidth < scale * 10);
+
+  const boatStart = operations.findIndex(({ type }, index) => index > riverEnd && type === 'translate');
+  const boatEnd = operations.findIndex(({ type }, index) => index > boatStart && type === 'restore');
+  const boatCenter = operations[boatStart];
+  const boatPoints = operations.slice(boatStart, boatEnd).filter(({ type }) => type === 'moveTo' || type === 'lineTo');
+  assert.ok(boatPoints.length > 0);
+  const riverSamples = [];
+  let current = null;
+  for (const operation of river) {
+    if (operation.type === 'moveTo' || operation.type === 'lineTo') {
+      current = { x: operation.x, y: operation.y };
+      riverSamples.push(current);
+    } else if (operation.type === 'quadraticCurveTo') {
+      const [cx, cy, x, y] = operation.values;
+      for (let i = 1; i <= 100; i += 1) {
+        const t = i / 100;
+        riverSamples.push({
+          x: (1 - t) ** 2 * current.x + 2 * (1 - t) * t * cx + t ** 2 * x,
+          y: (1 - t) ** 2 * current.y + 2 * (1 - t) * t * cy + t ** 2 * y,
+        });
+      }
+      current = { x, y };
+    }
+  }
+  for (const point of boatPoints) {
+    const x = boatCenter.x + point.x;
+    const y = boatCenter.y + point.y;
+    const distance = Math.min(...riverSamples.map((sample) => Math.hypot(x - sample.x, y - sample.y)));
+    assert.ok(distance < waterWidth / 2, `Boat point ${x},${y} is outside the river`);
+  }
+});
+
+test('landmark labels avoid roads and street names alternate along a named street', () => {
+  const { canvas, operations } = makeMockCanvas();
+  const geometry = renderTownMap(canvas, riversideGridTown, germanMapLabels, { width: 2400, height: 2400 });
+  const centers = operations.filter(({ type, radius }) => type === 'arc' && radius === 4.5);
+  const junctions = new Map(riversideGridTown.junctions.map((junction, index) => [junction.id, centers[index]]));
+  const scale = (centers[1].x - centers[0].x) / 10;
+  const streetCount = geometry.labels.length - riversideGridTown.landmarks.length;
+  const landmarks = geometry.labels.slice(streetCount);
+  assert.equal(landmarks.length, riversideGridTown.landmarks.length);
+  const separate = (a, b) =>
+    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+  for (const [index, { text, box, landmark }] of landmarks.entries()) {
+    assert.equal(landmark.id, riversideGridTown.landmarks[index].id);
+    assert.ok(box.top >= landmark.box.bottom, `${text} must be below its artwork`);
+    for (const other of landmarks.slice(index + 1)) {
+      for (const a of [box, landmark.box]) {
+        for (const b of [other.box, other.landmark.box]) {
+          assert.ok(separate(a, b), `${text} overlaps ${other.text}`);
+        }
+      }
+    }
+    for (const segment of riversideGridTown.segments) {
+      const from = junctions.get(segment.from);
+      const to = junctions.get(segment.to);
+      const halfWidth = segment.kind === 'bridge' ? Math.max(11, scale * 0.68) / 2 : Math.max(7, scale * 0.42) / 2;
+      const road = {
+        left: Math.min(from.x, to.x) - halfWidth,
+        right: Math.max(from.x, to.x) + halfWidth,
+        top: Math.min(from.y, to.y) - halfWidth,
+        bottom: Math.max(from.y, to.y) + halfWidth,
+      };
+      for (const part of [box, landmark.box]) {
+        assert.ok(separate(part, road), `${text} overlaps ${segment.id}`);
+      }
+    }
+  }
+  const streetLabels = geometry.labels.filter(({ text }) => text === germanMapLabels.streets.north_quay);
+  const segments = riversideGridTown.segments.filter(({ streetId }) => streetId === 'north_quay')
+    .sort((a, b) => junctions.get(a.from).x - junctions.get(b.from).x);
+  const labeled = segments.map((segment) => {
+    const from = junctions.get(segment.from);
+    const to = junctions.get(segment.to);
+    return streetLabels.some(({ box }) => (box.left + box.right) / 2 > Math.min(from.x, to.x) &&
+      (box.left + box.right) / 2 < Math.max(from.x, to.x));
+  });
+  assert.equal(streetLabels.length, Math.ceil(segments.length / 2));
+  assert.ok(labeled.every((value, index) => index === 0 || value !== labeled[index - 1]));
+  assert.ok(operations.some(({ type, text }) => type === 'fillText' && text === 'Riverside'));
+});
+
+test('harbour illustration sits between the river and its street', () => {
+  const { canvas, operations } = makeMockCanvas();
+  renderTownMap(canvas, riversideGridTown, germanMapLabels, { width: 2400, height: 2400 });
+  const junctions = operations.filter(({ type, radius }) => type === 'arc' && radius === 4.5);
+  const scale = (junctions[1].x - junctions[0].x) / 10;
+  const artwork = operations.flatMap((operation, index) =>
+    operation.type === 'translate' && operations[index + 1]?.type === 'scale'
+      ? [{ x: operation.x, y: operation.y, size: operations[index + 1].x * 160 }]
+      : []);
+  const harborIndex = riversideGridTown.landmarks.findIndex(({ kind }) => kind === 'harbor');
+  const harbor = artwork[harborIndex];
+  const eastBankRoad = junctions[8].x;
+  const riverEastEdge = junctions[7].x + (20 + 3.2 / 2 - 15) * scale;
+  assert.ok(harbor.x >= riverEastEdge);
+  assert.ok(harbor.x + harbor.size < eastBankRoad);
+  assert.ok(harbor.size >= 80);
+});
+
 test('every Riverside landmark gets an illustration without moving task anchors', () => {
   const { canvas, operations } = makeMockCanvas();
   const warnings = [];
@@ -261,6 +378,7 @@ test('every Riverside landmark gets an illustration without moving task anchors'
     renderTownMap(canvas, riversideGridTown, germanMapLabels, {
       width: 2800,
       height: 1500,
+      layout: { width: 2800, height: 1500 },
       overlay: {
         start: { type: 'junction', junctionId: 'nw0' },
         destination: { type: 'segment', segmentId: 'n_west_outer', position: 0.5 },

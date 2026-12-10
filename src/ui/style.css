@@ -21,10 +21,12 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .map-shell { position: relative; }
 .map-scroll-region { max-width: 100%; height: 750px; overflow: auto; border: 6px solid #fffefa; background: #dcebcf; box-shadow: 0 5px 16px #51462b20; touch-action: none; cursor: grab; }
 .map-scroll-region.dragging { cursor: grabbing; }
-.map-content { position: relative; width: 2900px; height: 1600px; }
-#map { display: block; position: absolute; left: 50px; top: 50px; width: 2800px; height: 1500px; background: #dcebcf; }
+.map-content { position: relative; width: 2500px; height: 2500px; }
+#map { display: block; position: absolute; left: 50px; top: 50px; width: 2400px; height: 2400px; background: #dcebcf; }
 .map-labels { position: absolute; inset: 50px; pointer-events: none; }
 .map-label-target { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; pointer-events: auto; }
+.map-landmark-highlight { position: absolute; pointer-events: none; visibility: hidden; filter: drop-shadow(0 0 3px white) drop-shadow(0 0 3px white); }
+.map-landmark-target.is-highlighted .map-landmark-highlight { visibility: visible; }
 .map-label-target:focus-visible { outline: 2px solid #355ca5; outline-offset: 1px; }
 .map-marker { position: absolute; z-index: 1; width: 48px; height: 48px; transform: translate(-50%, -50%); pointer-events: none; }
 .map-edge { position: absolute; z-index: 2; max-width: 45%; margin: 0; padding: .4rem .6rem; border: 2px solid white; border-radius: 2rem; color: white; font-size: .75rem; box-shadow: 0 2px 6px #29254155; }

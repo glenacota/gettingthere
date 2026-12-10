@@ -319,12 +319,6 @@ function drawDetailedLandmark(context, kind, signs) {
       detailPoly(context, [[37, 26], [46, 16], [55, 26]], p.red);
       context.save(); context.strokeStyle = p.goldDark; context.setLineDash([3, 3]); context.beginPath();
       context.moveTo(56, 30); context.lineTo(74, 24); context.moveTo(56, 34); context.lineTo(74, 38); context.stroke(); context.restore();
-      detailPoly(context, [[78, 110], [84, 120], [128, 120], [134, 110]], p.terracotta);
-      context.beginPath(); context.moveTo(104, 110); context.lineTo(104, 58); context.stroke();
-      detailPoly(context, [[104, 62], [104, 104], [82, 104]], p.white); detailPoly(context, [[107, 68], [107, 104], [128, 104]], p.cream);
-      detailBox(context, 14, 120, 132, 22, p.water, 5);
-      context.save(); context.strokeStyle = p.white; context.lineWidth = 1.8; context.beginPath();
-      context.moveTo(26, 128); context.quadraticCurveTo(36, 124, 46, 128); context.moveTo(76, 132); context.quadraticCurveTo(88, 128, 100, 132); context.stroke(); context.restore();
       break;
     case 'theater':
       detailBox(context, 22, 56, 116, 78, p.coral, 3); detailBox(context, 36, 40, 88, 94, p.cream, 3);

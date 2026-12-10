@@ -86,7 +86,9 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
   assert.equal(canvas.width, 1600);
   assert.equal(canvas.height, 1200);
   assert.match(description.textContent, /Marktstraße/);
-  assert.equal(geometries[0].labels.length, riversideGridTown.streets.length + riversideGridTown.landmarks.length);
+  const streetLabelCount = riversideGridTown.streets.reduce((count, street) =>
+    count + Math.ceil(riversideGridTown.segments.filter(({ streetId }) => streetId === street.id).length / 2), 0);
+  assert.equal(geometries[0].labels.length, streetLabelCount + riversideGridTown.landmarks.length);
 
   canvas.setSize(320, 240);
   resizeCallback([{ target: canvas }]);

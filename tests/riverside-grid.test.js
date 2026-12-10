@@ -34,6 +34,43 @@ test('Riverside grid satisfies the playable Town contract', () => {
   assert.ok(riversideGridTown.landmarks.some(({ anchor }) => anchor.type === 'segment'));
 });
 
+test('Riverside has a nearly square street network and no bridge-anchored landmarks', () => {
+  const { junctions, segments, landmarks } = riversideGridTown;
+  const width = Math.max(...junctions.map(({ x }) => x)) - Math.min(...junctions.map(({ x }) => x));
+  const height = Math.max(...junctions.map(({ y }) => y)) - Math.min(...junctions.map(({ y }) => y));
+  assert.ok(width / height <= 1.3 && height / width <= 1.3);
+  for (const { id, anchor } of landmarks) {
+    if (anchor.type === 'segment') {
+      assert.equal(segments.find((segment) => segment.id === anchor.segmentId).kind, 'street', id);
+    }
+  }
+});
+
+test('bridges and adjoining banks have distinct names and new cross streets', () => {
+  const { segments, junctions } = riversideGridTown;
+  for (const [bridgeId, westId, eastId, names] of [
+    ['n_bridge', 'n_west_inner', 'n_east_outer', ['Rosenbrücke', 'Marktstraße', 'Parkstraße']],
+    ['m_bridge', 'm_west_inner', 'm_east_outer', ['Mühlenbrücke', 'Brückenstraße', 'Mühlenstraße']],
+    ['s_bridge', 's_west_inner', 's_east_outer', ['Hafenbrücke', 'Gartenweg', 'Museumsweg']],
+  ]) {
+    const [bridge, west, east] = [bridgeId, westId, eastId].map((id) => segments.find((segment) => segment.id === id));
+    assert.equal(west.to, bridge.from);
+    assert.equal(east.from, bridge.to);
+    assert.deepEqual([bridge, west, east].map(({ streetId }) => germanMapLabels.streets[streetId]), names);
+  }
+  const points = new Map(junctions.map((junction) => [junction.id, junction]));
+  for (const [streetId, label] of [['fountain_way', 'Brunnenweg'], ['harbor_way', 'Hafenweg']]) {
+    const street = segments.filter((segment) => segment.streetId === streetId);
+    assert.ok(street.length > 0);
+    assert.equal(germanMapLabels.streets[streetId], label);
+    assert.ok(street.every(({ from, to }) => points.get(from).y === points.get(to).y));
+  }
+  assert.ok(!Object.values(germanMapLabels.streets).includes('Flughafenstraße'));
+  assert.ok(!Object.values(germanMapLabels.streets).includes('Schlossallee'));
+  const ends = junctions.filter(({ id }) => segments.filter(({ from, to }) => from === id || to === id).length === 1);
+  assert.equal(ends.length, 6);
+});
+
 test('Riverside includes every non-bridge mockup landmark kind', () => {
   const kinds = new Set(riversideGridTown.landmarks.map(({ kind }) => kind));
   for (const kind of [

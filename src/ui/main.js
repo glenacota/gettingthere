@@ -214,6 +214,7 @@ try {
     destinationEdge: elements['map-destination-edge'],
     startMarker: elements['map-start-marker'],
     destinationMarker: elements['map-destination-marker'],
+    signs: pack.labels.signs,
   });
   for (const phrase of getPocketPhrases(pack, town)) {
     const button = document.createElement('button');

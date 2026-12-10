@@ -1,22 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mountMapZoom } from '../src/ui/map-zoom.js';
+import { MAP_LAYOUT, mountMapZoom } from '../src/ui/map-zoom.js';
 
 function element() {
   const listeners = new Map();
   const attributes = new Map();
+  const classes = new Set();
   return {
     style: {}, dataset: {}, hidden: false, disabled: false, children: [],
     clientWidth: 700, clientHeight: 375, clientLeft: 0, clientTop: 0,
     scrollLeft: 0, scrollTop: 0, offsetWidth: 80, offsetHeight: 24,
-    classList: { add() {}, remove() {} },
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); },
+      toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+    },
     addEventListener(type, listener) { listeners.set(type, listener); },
     removeEventListener(type) { listeners.delete(type); },
     dispatch(type, values = {}) {
       listeners.get(type)?.({ type, target: this, closest: () => null, ...values });
     },
     click() { this.dispatch('click'); },
-    closest() { return null; },
+    closest(selector) {
+      const name = selector.slice(1);
+      return classes.has(name) || this.className?.split(' ').includes(name) ? this : null;
+    },
+    matches() { return Boolean(this.focusVisible); },
+    getContext() {
+      return new Proxy({}, { get: () => () => {}, set: () => true });
+    },
     getBoundingClientRect() {
       const left = parseFloat(this.style.left) || 0;
       const top = parseFloat(this.style.top) || 0;
@@ -49,6 +62,72 @@ function setup(options = {}) {
   return { canvas, region, zoomIn, zoomOut, reset, navigation };
 }
 
+test('landmark hover, keyboard focus, and touch highlights follow input rules', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null, createElement: () => element() };
+  try {
+    const layer = element();
+    const caption = element();
+    const { region, navigation } = setup({ labelLayer: layer, caption, shell: element() });
+    const landmark = (id, x) => ({
+      text: id, fontSize: 12, box: { left: x, right: x + 40, top: 100, bottom: 118 },
+      landmark: { id, kind: 'unknown', box: { left: x, right: x + 40, top: 50, bottom: 90 } },
+    });
+    navigation.setGeometry({ labels: [landmark('A', 50), landmark('B', 150)], start: null, destination: null });
+    const [first, second] = layer.children;
+    const highlighted = (target) => target.classList.contains('is-highlighted');
+
+    first.dispatch('pointerenter', { pointerType: 'mouse' });
+    assert.equal(highlighted(first), true);
+    first.dispatch('focus');
+    first.dispatch('pointerleave', { pointerType: 'mouse' });
+    first.click();
+    assert.equal(highlighted(first), false);
+    assert.equal(caption.hidden, true);
+    first.focusVisible = true;
+    first.dispatch('focus');
+    assert.equal(highlighted(first), true);
+    first.dispatch('blur');
+    assert.equal(highlighted(first), false);
+
+    const tap = (target) => {
+      const event = { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100, target };
+      region.dispatch('pointerdown', event);
+      region.dispatch('pointerup', event);
+    };
+    tap(first);
+    t.mock.timers.tick(3999);
+    assert.equal(highlighted(first), true);
+    tap(second);
+    assert.equal(highlighted(first), false);
+    assert.equal(highlighted(second), true);
+    t.mock.timers.tick(3999);
+    tap(second);
+    t.mock.timers.tick(3999);
+    assert.equal(highlighted(second), true);
+    t.mock.timers.tick(1);
+    assert.equal(highlighted(second), false);
+    assert.equal(caption.hidden, false);
+
+    tap(first);
+    region.dispatch('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 20, clientY: 20, target: region });
+    assert.equal(caption.hidden, true);
+    assert.equal(highlighted(first), true);
+    region.dispatch('pointerup', { pointerId: 2, pointerType: 'touch', clientX: 20, clientY: 20, target: region });
+    region.dispatch('pointerdown', { pointerId: 3, pointerType: 'touch', clientX: 100, clientY: 100, target: second });
+    region.dispatch('pointermove', { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 100, target: second });
+    region.dispatch('pointerup', { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 100, target: second });
+    assert.equal(highlighted(second), false);
+    assert.equal(highlighted(first), true);
+    navigation.destroy();
+    assert.equal(layer.children.length, 0);
+    t.mock.timers.tick(4000);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
 test('fits task endpoints with padding and refits when requested', () => {
   const content = element();
   const startMarker = element();
@@ -56,11 +135,11 @@ test('fits task endpoints with padding and refits when requested', () => {
   startMarker.setAttribute('hidden', '');
   destinationMarker.setAttribute('hidden', '');
   const { canvas, region, zoomIn, reset, navigation } = setup({ content, startMarker, destinationMarker });
-  navigation.setGeometry({ labels: [], start: { x: 0, y: 750 }, destination: { x: 2800, y: 750 }, heading: 'east' });
+  navigation.setGeometry({ labels: [], start: { x: 0, y: 1200 }, destination: { x: MAP_LAYOUT.width, y: 1200 }, heading: 'east' });
   navigation.fitTask();
-  const zoom = parseFloat(canvas.style.width) / 2800;
+  const zoom = parseFloat(canvas.style.width) / MAP_LAYOUT.width;
   assert.equal(50 + 0 * zoom - region.scrollLeft, 50);
-  assert.equal(50 + 2800 * zoom - region.scrollLeft, 650);
+  assert.equal(50 + MAP_LAYOUT.width * zoom - region.scrollLeft, 650);
   assert.equal(startMarker.style.left, '50px');
   assert.equal(startMarker.getAttribute('hidden'), null);
   assert.equal(destinationMarker.getAttribute('hidden'), null);
@@ -68,7 +147,7 @@ test('fits task endpoints with padding and refits when requested', () => {
   assert.equal(destinationMarker.style.left, '650px');
   zoomIn.click();
   reset.click();
-  assert.equal(parseFloat(canvas.style.width) / 2800, zoom);
+  assert.equal(parseFloat(canvas.style.width) / MAP_LAYOUT.width, zoom);
   navigation.destroy();
 });
 
@@ -96,7 +175,7 @@ test('wheel zoom preserves the point under the pointer and cleanup removes handl
   region.scrollTop = 300;
   let prevented = false;
   region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, preventDefault() { prevented = true; } });
-  const zoom = parseFloat(canvas.style.width) / 2800;
+  const zoom = parseFloat(canvas.style.width) / MAP_LAYOUT.width;
   assert.ok(prevented);
   assert.ok(Math.abs((region.scrollLeft + 120) / zoom - 520) < 1e-8);
   assert.ok(Math.abs((region.scrollTop + 90) / zoom - 390) < 1e-8);
@@ -119,7 +198,7 @@ test('drag pans and a two-pointer pinch zooms', () => {
   region.dispatch('pointerdown', pointer(1, 100, 100));
   region.dispatch('pointerdown', pointer(2, 200, 100));
   region.dispatch('pointermove', pointer(2, 240, 100));
-  assert.ok(Math.abs(parseFloat(canvas.style.width) - 3920) < 1e-8);
+  assert.ok(Math.abs(parseFloat(canvas.style.width) - MAP_LAYOUT.width * 1.4) < 1e-8);
   region.dispatch('pointerup', pointer(2, 240, 100));
   region.dispatch('pointerup', pointer(1, 100, 100));
   navigation.destroy();
@@ -132,7 +211,7 @@ test('double-tap zooms around the touch position', () => {
   region.dispatch('pointerup', pointer);
   region.dispatch('pointerdown', pointer);
   region.dispatch('pointerup', pointer);
-  assert.equal(parseFloat(canvas.style.width), 3500);
+  assert.equal(parseFloat(canvas.style.width), MAP_LAYOUT.width * 1.25);
   navigation.destroy();
 });
 

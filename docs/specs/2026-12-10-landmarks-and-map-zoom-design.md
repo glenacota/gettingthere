@@ -40,3 +40,27 @@ fixed-size task markers overlay the drawing; street labels remain on streets.
 Test landmark coverage, German labels and grammar, playable routes, stable zoom,
 task framing, gesture handling, markers and captions. Run the existing test suite
 and inspect desktop and narrow layouts in a browser.
+
+## Riverside map refinement
+
+Keep the street network and canvas roughly square, and move segment-anchored
+landmarks off bridges. Bridge-end junctions remain valid landmark locations.
+Extend the wider river to the canvas edges and keep its boat within the water.
+Place the harbour artwork by the river while retaining its street anchor.
+Keep landmark labels and artwork clear of roads, and label alternating street
+segments. Add non-interactive scenery and a Riverside entrance sign. Preserve
+landmark identities, accessible captions and route verification.
+
+## Landmark groups and bridge names
+
+Replace the two outer vertical streets with Brunnenweg and Hafenweg. Keep the
+six resulting outer street ends as dead ends. Name each bridge separately from
+the streets on either bank; bridge names are map labels, not new directions
+grammar. Preserve each landmark's route location when splitting a street.
+
+Place each landmark label below its illustration. Keep both clear of roads and
+other landmark groups, and connect the group to its route location. Enlarge the
+Riverside sign. Mouse hover and keyboard focus highlight the illustration and
+label. A touch highlights the selected landmark for four seconds; selecting
+another replaces it and selecting the same one restarts the timer. Dismissing a
+small-label caption does not cancel the highlight. The boat is non-interactive.

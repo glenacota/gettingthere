@@ -75,7 +75,7 @@ test('scores longer routes and reports parse or simulation failures', () => {
   assert.ok(task);
   const evaluate = (text) => evaluateDirections(riversideGridTown, germanLanguagePack, task, text);
   assert.equal(evaluate(task.text).points, 2);
-  assert.equal(evaluate('Gehen Sie geradeaus. Biegen Sie rechts ab. Gehen Sie geradeaus. Biegen Sie rechts ab. Gehen Sie geradeaus.').points, 1);
+  assert.equal(evaluate('Gehen Sie geradeaus. Biegen Sie rechts ab. Gehen Sie geradeaus. Gehen Sie geradeaus. Biegen Sie rechts ab. Gehen Sie geradeaus.').points, 1);
   assert.equal(evaluate('invalid').parsed.success, false);
   assert.equal(evaluate('Gehen Sie geradeaus.').simulation.status, 'stopped_short');
 });
