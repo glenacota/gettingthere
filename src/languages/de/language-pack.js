@@ -24,6 +24,23 @@ export const landmarkGenders = Object.freeze({
   flower_shop: 'masculine',
   theater: 'neuter',
   harbor: 'masculine',
+  town_hall: 'neuter',
+  cinema: 'neuter',
+  police_station: 'feminine',
+  hospital: 'neuter',
+  fire_station: 'feminine',
+  university: 'feminine',
+  monument: 'neuter',
+  bank: 'feminine',
+  supermarket: 'masculine',
+  factory: 'feminine',
+  airport: 'masculine',
+  bus_station: 'masculine',
+  stadium: 'neuter',
+  zoo: 'masculine',
+  gas_station: 'feminine',
+  clock_tower: 'masculine',
+  castle: 'neuter',
 });
 
 const ARTICLE_PREFIXES = Object.freeze({

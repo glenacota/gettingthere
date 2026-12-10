@@ -16,11 +16,16 @@
     <div class="workspace">
       <section class="map-column" aria-label="Task and map">
         <figure class="map-figure">
-          <div class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
+          <div class="map-tools" role="group" aria-label="Map zoom">
+            <button type="button" class="secondary map-zoom" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" class="secondary map-zoom" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="secondary map-zoom" id="zoom-reset">Reset zoom</button>
+          </div>
+          <div id="map-region" class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
             <canvas id="map" width="1000" height="750" role="img"
               aria-labelledby="map-caption" aria-describedby="map-description"></canvas>
           </div>
-          <figcaption id="map-caption"><strong>Riverside Grid</strong><span>Scroll to explore. Blue arrow: start and heading; orange ring: destination.</span></figcaption>
+          <figcaption id="map-caption"><strong>Riverside Grid</strong><span>Scroll and zoom to explore. Blue arrow: start and heading; orange ring: destination.</span></figcaption>
           <p id="map-description" class="visually-hidden"></p>
         </figure>
       </section>

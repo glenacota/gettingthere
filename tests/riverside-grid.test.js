@@ -29,9 +29,22 @@ test('Riverside grid satisfies the playable Town contract', () => {
   const validation = validatePlayableTown(riversideGridTown);
   assert.deepEqual(validation.errors, []);
   assert.equal(validation.valid, true);
-  assert.equal(riversideGridTown.landmarks.length, 20);
+  assert.equal(riversideGridTown.landmarks.length, 37);
   assert.ok(riversideGridTown.landmarks.some(({ anchor }) => anchor.type === 'junction'));
   assert.ok(riversideGridTown.landmarks.some(({ anchor }) => anchor.type === 'segment'));
+});
+
+test('Riverside includes every non-bridge mockup landmark kind', () => {
+  const kinds = new Set(riversideGridTown.landmarks.map(({ kind }) => kind));
+  for (const kind of [
+    'station', 'harbor', 'theater', 'town_hall', 'cafe', 'cinema', 'post_office',
+    'police_station', 'hospital', 'fire_station', 'school', 'university', 'park',
+    'monument', 'bank', 'museum', 'library', 'church', 'supermarket', 'restaurant',
+    'factory', 'hotel', 'airport', 'bus_station', 'stadium', 'zoo', 'gas_station',
+    'pharmacy', 'bakery', 'clock_tower', 'castle',
+  ]) {
+    assert.ok(kinds.has(kind), `Missing ${kind}`);
+  }
 });
 
 test('Riverside grid provides German labels for every street and landmark kind', () => {

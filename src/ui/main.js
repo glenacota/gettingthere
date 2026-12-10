@@ -2,6 +2,7 @@ import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, se
 import { germanLanguagePack as pack } from '../languages/de/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
+import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
 
 const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
@@ -20,7 +21,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'map', 'map-description', 'answer-heading', 'stage-description',
+  'score', 'seed', 'task', 'map', 'map-region', 'map-description', 'zoom-in', 'zoom-out', 'zoom-reset', 'answer-heading', 'stage-description',
   'gap-form', 'gaps', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
   'feedback', 'model', 'model-text', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
@@ -63,6 +64,7 @@ function showMap(routes = []) {
   if (unmountMap) unmountMap();
   unmountMap = mountTownMap(elements.map, elements['map-description'], town, pack.labels, {
     overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes },
+    layout: MAP_LAYOUT,
   });
   elements['map-description'].textContent += ` Start: ${landmarkName(task.start)}, facing ${task.heading}. Destination: ${landmarkName(task.destination)}.`;
 }
@@ -193,6 +195,11 @@ elements.next.addEventListener(EVENTS.CLICK, () => {
 });
 
 try {
+  mountMapZoom(elements.map, elements['map-region'], {
+    zoomIn: elements['zoom-in'],
+    zoomOut: elements['zoom-out'],
+    reset: elements['zoom-reset'],
+  });
   for (const phrase of getPocketPhrases(pack, town)) {
     const button = document.createElement('button');
     button.type = 'button';

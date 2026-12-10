@@ -24,6 +24,15 @@ test('eligible tasks round-trip their model and have usable gap choices', () => 
   assert.ok(pool.some((pair) => pair.tasks.some((task) => task.destination.anchor.type === 'segment')));
 });
 
+test('every Riverside landmark can appear as a task start and destination', () => {
+  const starts = new Set(pool.map(({ startId }) => startId));
+  const destinations = new Set(pool.map(({ destinationId }) => destinationId));
+  for (const { id } of riversideGridTown.landmarks) {
+    assert.ok(starts.has(id), `${id} is not a task start`);
+    assert.ok(destinations.has(id), `${id} is not a task destination`);
+  }
+});
+
 test('seeded selection is repeatable and avoids the preceding pair', () => {
   function sequence() {
     const random = seededRandom('repeatable');

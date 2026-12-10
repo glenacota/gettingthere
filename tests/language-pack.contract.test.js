@@ -14,6 +14,22 @@ const station = riversideGridTown.landmarks.find(({ kind }) => kind === 'station
 const school = riversideGridTown.landmarks.find(({ kind }) => kind === 'school');
 const market = riversideGridTown.landmarks.find(({ kind }) => kind === 'market');
 
+test('new Town landmarks round-trip in German directions', () => {
+  for (const kind of [
+    'town_hall', 'cinema', 'police_station', 'hospital', 'fire_station',
+    'university', 'monument', 'bank', 'supermarket', 'factory', 'airport',
+    'bus_station', 'stadium', 'zoo', 'gas_station', 'clock_tower', 'castle',
+  ]) {
+    const landmark = riversideGridTown.landmarks.find((entry) => entry.kind === kind);
+    assert.ok(landmark, `Missing ${kind}`);
+    const instructions = [{ type: 'UNTIL', landmark: landmark.id }];
+    const text = germanLanguagePack.render(instructions, riversideGridTown);
+    const parsed = germanLanguagePack.parse(text, riversideGridTown);
+    assert.equal(parsed.success, true, text);
+    assert.deepEqual(parsed.instructions, instructions);
+  }
+});
+
 const roundTripInstructions = [
   { type: 'TURN', turn: 'left' },
   { type: 'TURN', turn: 'right' },

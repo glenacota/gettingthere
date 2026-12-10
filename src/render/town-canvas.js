@@ -401,7 +401,7 @@ function drawStreetLabels(context, town, labels, junctionsById, project, scale, 
   return labelBoxes;
 }
 
-function drawLandmarkIllustrations(context, town, junctionsById, project, scale, positions, labelBoxes, width, height) {
+function drawLandmarkIllustrations(context, town, labels, junctionsById, project, scale, positions, labelBoxes, width, height) {
   const roadHalfWidth = Math.max(11, scale * 0.68) / 2;
   const occupied = [
     ...labelBoxes,
@@ -434,9 +434,9 @@ function drawLandmarkIllustrations(context, town, junctionsById, project, scale,
       ? (b[0] * normal.x + b[1] * normal.y) - (a[0] * normal.x + a[1] * normal.y)
       : 0);
     let selected = null;
-    // Smaller illustrations leave labels and the street graph readable in dense areas.
-    for (const size of [54, 42, 32, 22]) {
-      for (const distance of [36, 54, 72, 90, 108]) {
+    // Keep details visible at the Town's normal scale while avoiding the graph.
+    for (const size of [112, 96, 80, 64, 54, 42, 32, 22]) {
+      for (const distance of [72, 96, 120, 144, 168, 192]) {
         for (const [dx, dy] of ordered) {
           const center = { x: marker.x + dx * distance, y: marker.y + dy * distance };
           const box = {
@@ -461,7 +461,7 @@ function drawLandmarkIllustrations(context, town, junctionsById, project, scale,
       y: Math.max(selected.box.top, Math.min(marker.y, selected.box.bottom)),
     };
     strokeLine(context, marker, edge, '#85968B', 1);
-    drawLandmarkArt(context, landmark.kind, selected.box.left, selected.box.top, selected.size);
+    drawLandmarkArt(context, landmark.kind, selected.box.left, selected.box.top, selected.size, labels.signs);
     occupied.push(selected.box);
   }
   if (omitted.length) console.warn(`Not enough space to illustrate landmarks: ${omitted.join(', ')}.`);
@@ -529,7 +529,7 @@ function drawTaskOverlay(context, town, junctionsById, project, overlay) {
   context.fill();
 }
 
-export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null } = {}) {
+export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null, layout = null } = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') {
     throw new TypeError('A Canvas element is required.');
   }
@@ -538,6 +538,10 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   }
   if (!Number.isFinite(pixelRatio) || pixelRatio <= 0) {
     throw new RangeError('Pixel ratio must be a positive finite number.');
+  }
+  if (layout && (!Number.isFinite(layout.width) || layout.width <= 0 ||
+      !Number.isFinite(layout.height) || layout.height <= 0)) {
+    throw new RangeError('Map layout dimensions must be positive finite numbers.');
   }
 
   const validation = validatePlayableTown(town);
@@ -551,11 +555,14 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
 
   canvas.width = Math.max(1, Math.round(width * pixelRatio));
   canvas.height = Math.max(1, Math.round(height * pixelRatio));
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  const layoutWidth = layout?.width ?? width;
+  const layoutHeight = layout?.height ?? height;
+  const zoom = width / layoutWidth;
+  context.setTransform(pixelRatio * zoom, 0, 0, pixelRatio * zoom, 0, 0);
   context.fillStyle = palette.paper;
-  context.fillRect(0, 0, width, height);
+  context.fillRect(0, 0, layoutWidth, layoutHeight);
 
-  const { project, scale } = getMapProjection(town, width, height);
+  const { project, scale } = getMapProjection(town, layoutWidth, layoutHeight);
   const junctionsById = getJunctionsById(town);
 
   drawRiver(context, town, project, scale);
@@ -564,9 +571,9 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   drawJunctions(context, town, project);
   const landmarkLabels = drawLandmarks(context, town, junctionsById, project);
   const streetLabelBoxes = drawStreetLabels(context, town, labels, junctionsById, project, scale, false);
-  const labelBoxes = drawLandmarkLabels(context, labels, landmarkLabels, width, height, [...streetLabelBoxes], false);
-  drawLandmarkIllustrations(context, town, junctionsById, project, scale, landmarkLabels, labelBoxes, width, height);
+  const labelBoxes = drawLandmarkLabels(context, labels, landmarkLabels, layoutWidth, layoutHeight, [...streetLabelBoxes], false);
+  drawLandmarkIllustrations(context, town, labels, junctionsById, project, scale, landmarkLabels, labelBoxes, layoutWidth, layoutHeight);
   drawStreetLabels(context, town, labels, junctionsById, project, scale);
-  drawLandmarkLabels(context, labels, landmarkLabels, width, height, [...streetLabelBoxes]);
+  drawLandmarkLabels(context, labels, landmarkLabels, layoutWidth, layoutHeight, [...streetLabelBoxes]);
   if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay);
 }

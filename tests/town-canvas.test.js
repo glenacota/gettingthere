@@ -171,7 +171,7 @@ test('renderer draws river, streets, bridges, landmarks, and localized labels in
     (lastIndex, operation, index) => (operation.type === 'arc' ? index : lastIndex),
     -1,
   );
-  const firstLabelIndex = operations.findIndex(({ type }) => type === 'fillText');
+  const firstLabelIndex = operations.findIndex(({ type, text }) => type === 'fillText' && text === 'Marktstraße');
   const labels = operations
     .filter(({ type }) => type === 'fillText')
     .map(({ text }) => text);
@@ -198,18 +198,55 @@ test('renderer reports missing localized labels instead of silently omitting the
   );
 });
 
+test('renderer reports missing illustration signs', () => {
+  const { canvas } = makeMockCanvas();
+  const labels = { ...germanMapLabels, signs: {} };
+  assert.throws(
+    () => renderTownMap(canvas, riversideGridTown, labels, { width: 2800, height: 1500 }),
+    /Missing localized landmark sign/,
+  );
+});
+
+test('zoom redraws the same map layout at different display sizes', () => {
+  const first = makeMockCanvas();
+  const second = makeMockCanvas();
+  const layout = { width: 2800, height: 1500 };
+  renderTownMap(first.canvas, riversideGridTown, germanMapLabels, {
+    width: 2800, height: 1500, layout,
+  });
+  renderTownMap(second.canvas, riversideGridTown, germanMapLabels, {
+    width: 1400, height: 750, layout,
+  });
+  assert.deepEqual(
+    first.operations.filter(({ type }) => type === 'translate'),
+    second.operations.filter(({ type }) => type === 'translate'),
+  );
+  assert.deepEqual(
+    second.operations.find(({ type }) => type === 'setTransform').values,
+    [0.5, 0, 0, 0.5, 0, 0],
+  );
+});
+
 test('every Riverside landmark gets an illustration without moving task anchors', () => {
   const { canvas, operations } = makeMockCanvas();
-  renderTownMap(canvas, riversideGridTown, germanMapLabels, {
-    width: 1000,
-    height: 750,
-    overlay: {
-      start: { type: 'junction', junctionId: 'nw0' },
-      destination: { type: 'segment', segmentId: 'n_west_outer', position: 0.5 },
-      heading: 'east',
-    },
-  });
-  assert.equal(operations.filter(({ type }) => type === 'scale').length, riversideGridTown.landmarks.length);
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (message) => warnings.push(message);
+  try {
+    renderTownMap(canvas, riversideGridTown, germanMapLabels, {
+      width: 2800,
+      height: 1500,
+      overlay: {
+        start: { type: 'junction', junctionId: 'nw0' },
+        destination: { type: 'segment', segmentId: 'n_west_outer', position: 0.5 },
+        heading: 'east',
+      },
+    });
+  } finally {
+    console.warn = originalWarn;
+  }
+  assert.deepEqual(warnings, []);
+  assert.ok(operations.some(({ type, text }) => type === 'fillText' && text === 'POLIZEI'));
   const junction = operations.find(({ type, radius }) => type === 'arc' && radius === 4.5);
   const overlay = operations.filter(({ type, radius }) => type === 'arc' && radius === 9);
   assert.equal(overlay[0].x, junction.x);
