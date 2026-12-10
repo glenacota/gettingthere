@@ -2,6 +2,7 @@ import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, se
 import { germanLanguagePack as pack } from '../languages/de/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
+import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
 
 const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
 const FAILURE_MESSAGES = Object.freeze({
@@ -20,7 +21,7 @@ const FAILURE_MESSAGES = Object.freeze({
 });
 const elements = Object.fromEntries([
   'score', 'seed', 'task', 'map', 'map-description', 'answer-heading', 'stage-description',
-  'gap-form', 'gaps', 'text-form', 'directions', 'reference', 'reference-text',
+  'gap-form', 'gaps', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
   'feedback', 'model', 'model-text', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
 
@@ -105,7 +106,7 @@ function beginTask() {
   stage = 'gaps';
   elements.task.replaceChildren();
   const title = document.createElement('strong');
-  title.textContent = `Get from ${landmarkName(task.start)} to ${landmarkName(task.destination)}`;
+  title.textContent = `Excuse me! How do I get from ${landmarkName(task.start)} to ${landmarkName(task.destination)}?`;
   const direction = document.createElement('p');
   direction.textContent = `Starting direction: ${task.heading}.`;
   elements.task.append(title, direction);
@@ -192,6 +193,21 @@ elements.next.addEventListener(EVENTS.CLICK, () => {
 });
 
 try {
+  for (const phrase of getPocketPhrases(pack, town)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'phrase';
+    button.lang = 'de';
+    button.textContent = phrase;
+    button.addEventListener(EVENTS.CLICK, () => {
+      const field = elements.directions;
+      const result = insertPhrase(field.value, field.selectionStart, field.selectionEnd, phrase);
+      field.value = result.text;
+      field.focus();
+      field.setSelectionRange(result.caret, result.caret);
+    });
+    elements.phrases.append(button);
+  }
   pool = createTaskPool(town, pack);
   beginTask();
 } catch (error) {

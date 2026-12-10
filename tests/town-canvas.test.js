@@ -73,6 +73,9 @@ function makeMockCanvas() {
     translate(x, y) {
       operations.push({ type: 'translate', x, y });
     },
+    scale(x, y) {
+      operations.push({ type: 'scale', x, y });
+    },
     rotate(angle) {
       operations.push({ type: 'rotate', angle });
     },
@@ -161,9 +164,9 @@ test('renderer draws river, streets, bridges, landmarks, and localized labels in
   const strokes = operations
     .filter(({ type }) => type === 'stroke')
     .map(({ strokeStyle }) => strokeStyle);
-  const waterIndex = strokes.indexOf('#78AEB3');
-  const roadIndex = strokes.indexOf('#D4C19A');
-  const bridgeIndex = strokes.indexOf('#90694A');
+  const waterIndex = strokes.indexOf('#A7DCE8');
+  const roadIndex = strokes.indexOf('#FFF8E6');
+  const bridgeIndex = strokes.indexOf('#D4B895');
   const finalMarkerIndex = operations.reduce(
     (lastIndex, operation, index) => (operation.type === 'arc' ? index : lastIndex),
     -1,
@@ -193,4 +196,25 @@ test('renderer reports missing localized labels instead of silently omitting the
     () => renderTownMap(canvas, riversideGridTown, labels, { width: 800, height: 600 }),
     (error) => error.code === 'MISSING_MAP_LABELS',
   );
+});
+
+test('every Riverside landmark gets an illustration without moving task anchors', () => {
+  const { canvas, operations } = makeMockCanvas();
+  renderTownMap(canvas, riversideGridTown, germanMapLabels, {
+    width: 1000,
+    height: 750,
+    overlay: {
+      start: { type: 'junction', junctionId: 'nw0' },
+      destination: { type: 'segment', segmentId: 'n_west_outer', position: 0.5 },
+      heading: 'east',
+    },
+  });
+  assert.equal(operations.filter(({ type }) => type === 'scale').length, riversideGridTown.landmarks.length);
+  const junction = operations.find(({ type, radius }) => type === 'arc' && radius === 4.5);
+  const overlay = operations.filter(({ type, radius }) => type === 'arc' && radius === 9);
+  assert.equal(overlay[0].x, junction.x);
+  assert.equal(overlay[0].y, junction.y);
+  const nextJunction = operations.filter(({ type, radius }) => type === 'arc' && radius === 4.5)[1];
+  assert.equal(overlay[1].x, (junction.x + nextJunction.x) / 2);
+  assert.equal(overlay[1].y, junction.y);
 });

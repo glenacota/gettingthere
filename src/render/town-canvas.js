@@ -1,12 +1,13 @@
 import { getSegmentDirection } from '../core/graph.js';
 import { validatePlayableTown } from '../maps/validate-playable-town.js';
+import { drawLandmarkArt } from './landmark-art.js';
 
 const palette = Object.freeze({
-  paper: '#F3EBD7',
-  ink: '#30433A',
-  water: '#78AEB3',
-  road: '#D4C19A',
-  bridge: '#90694A',
+  paper: '#DCEBCF',
+  ink: '#48565A',
+  water: '#A7DCE8',
+  road: '#FFF8E6',
+  bridge: '#D4B895',
   landmark: '#C18B38',
 });
 
@@ -294,7 +295,7 @@ function getLandmarkLabelCandidates(marker, normal) {
   });
 }
 
-function drawLandmarkLabels(context, labels, labelPositions, width, height, occupiedBoxes = []) {
+function drawLandmarkLabels(context, labels, labelPositions, width, height, occupiedBoxes = [], draw = true) {
   const fontSize = 12;
   context.font = `600 ${fontSize}px system-ui, sans-serif`;
   context.textBaseline = 'middle';
@@ -323,15 +324,18 @@ function drawLandmarkLabels(context, labels, labelPositions, width, height, occu
       if (score === 0) break;
     }
 
-    context.textAlign = selected.align;
-    const edgeX = Math.max(selected.box.left, Math.min(marker.x, selected.box.right));
-    const edgeY = Math.max(selected.box.top, Math.min(marker.y, selected.box.bottom));
-    if (Math.hypot(edgeX - marker.x, edgeY - marker.y) > 7) {
-      strokeLine(context, marker, { x: edgeX, y: edgeY }, palette.ink, 1);
+    if (draw) {
+      context.textAlign = selected.align;
+      const edgeX = Math.max(selected.box.left, Math.min(marker.x, selected.box.right));
+      const edgeY = Math.max(selected.box.top, Math.min(marker.y, selected.box.bottom));
+      if (Math.hypot(edgeX - marker.x, edgeY - marker.y) > 7) {
+        strokeLine(context, marker, { x: edgeX, y: edgeY }, palette.ink, 1);
+      }
+      drawTextWithHalo(context, text, selected.x, selected.y);
     }
-    drawTextWithHalo(context, text, selected.x, selected.y);
     occupiedBoxes.push(selected.box);
   }
+  return occupiedBoxes;
 }
 
 function chooseLabelPosition(segment, landmarks) {
@@ -351,7 +355,7 @@ function chooseLabelPosition(segment, landmarks) {
   });
 }
 
-function drawStreetLabels(context, town, labels, junctionsById, project, scale) {
+function drawStreetLabels(context, town, labels, junctionsById, project, scale, draw = true) {
   const labelBoxes = [];
   for (const street of town.streets) {
     const segments = town.segments
@@ -381,18 +385,103 @@ function drawStreetLabels(context, town, labels, junctionsById, project, scale) 
       context.font = `600 ${fontSize}px system-ui, sans-serif`;
     }
 
-    context.save();
-    context.translate(point.x, point.y);
     const rotation = from.x === to.x ? -Math.PI / 2 : 0;
-    if (rotation !== 0) context.rotate(rotation);
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    drawTextWithHalo(context, text, 0, 0);
-    context.restore();
+    if (draw) {
+      context.save();
+      context.translate(point.x, point.y);
+      if (rotation !== 0) context.rotate(rotation);
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      drawTextWithHalo(context, text, 0, 0);
+      context.restore();
+    }
 
     labelBoxes.push(getTextBox(context, text, point.x, point.y, 'center', fontSize, rotation));
   }
   return labelBoxes;
+}
+
+function drawLandmarkIllustrations(context, town, junctionsById, project, scale, positions, labelBoxes, width, height) {
+  const roadHalfWidth = Math.max(11, scale * 0.68) / 2;
+  const occupied = [
+    ...labelBoxes,
+    ...positions.map(({ marker }) => ({
+      left: marker.x - 8, right: marker.x + 8, top: marker.y - 8, bottom: marker.y + 8,
+    })),
+    ...town.segments.map((segment) => {
+      const { from, to } = projectSegment(segment, junctionsById, project);
+      return {
+        left: Math.min(from.x, to.x) - roadHalfWidth,
+        right: Math.max(from.x, to.x) + roadHalfWidth,
+        top: Math.min(from.y, to.y) - roadHalfWidth,
+        bottom: Math.max(from.y, to.y) + roadHalfWidth,
+      };
+    }),
+    ...town.river.slice(1).map((point, index) => {
+      const from = project(town.river[index]);
+      const to = project(point);
+      return {
+        left: Math.min(from.x, to.x) - 16, right: Math.max(from.x, to.x) + 16,
+        top: Math.min(from.y, to.y) - 16, bottom: Math.max(from.y, to.y) + 16,
+      };
+    }),
+  ];
+  const directions = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const omitted = [];
+
+  for (const { landmark, marker, normal } of positions) {
+    const ordered = [...directions].sort((a, b) => normal
+      ? (b[0] * normal.x + b[1] * normal.y) - (a[0] * normal.x + a[1] * normal.y)
+      : 0);
+    let selected = null;
+    // Smaller illustrations leave labels and the street graph readable in dense areas.
+    for (const size of [54, 42, 32, 22]) {
+      for (const distance of [36, 54, 72, 90, 108]) {
+        for (const [dx, dy] of ordered) {
+          const center = { x: marker.x + dx * distance, y: marker.y + dy * distance };
+          const box = {
+            left: center.x - size / 2, right: center.x + size / 2,
+            top: center.y - size / 2, bottom: center.y + size / 2,
+          };
+          if (isInsideViewport(box, width, height) && !occupied.some((other) => overlaps(box, other, 2))) {
+            selected = { box, size };
+            break;
+          }
+        }
+        if (selected) break;
+      }
+      if (selected) break;
+    }
+    if (!selected) {
+      omitted.push(landmark.id);
+      continue;
+    }
+    const edge = {
+      x: Math.max(selected.box.left, Math.min(marker.x, selected.box.right)),
+      y: Math.max(selected.box.top, Math.min(marker.y, selected.box.bottom)),
+    };
+    strokeLine(context, marker, edge, '#85968B', 1);
+    drawLandmarkArt(context, landmark.kind, selected.box.left, selected.box.top, selected.size);
+    occupied.push(selected.box);
+  }
+  if (omitted.length) console.warn(`Not enough space to illustrate landmarks: ${omitted.join(', ')}.`);
+
+  // Small, unlabelled foliage fills empty blocks without suggesting extra Landmarks.
+  for (let y = 110, row = 0; y < height - 40; y += 150, row += 1) {
+    for (let x = 70 + (row % 2) * 55; x < width - 40; x += 150) {
+      const box = { left: x - 12, right: x + 12, top: y - 12, bottom: y + 16 };
+      if (occupied.some((other) => overlaps(box, other, 8))) continue;
+      strokeLine(context, { x, y: y + 1 }, { x, y: y + 12 }, '#8A745B', 2);
+      context.beginPath();
+      context.arc(x, y, 8, 0, Math.PI * 2);
+      context.fillStyle = '#A8D49F';
+      context.fill();
+      context.beginPath();
+      context.arc(x - 5, y + 2, 4, 0, Math.PI * 2);
+      context.fillStyle = '#83B98B';
+      context.fill();
+    }
+  }
 }
 
 function pointAtLocation(location, town, junctionsById, project) {
@@ -474,7 +563,10 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   drawBridges(context, town, junctionsById, project, scale);
   drawJunctions(context, town, project);
   const landmarkLabels = drawLandmarks(context, town, junctionsById, project);
-  const streetLabelBoxes = drawStreetLabels(context, town, labels, junctionsById, project, scale);
-  drawLandmarkLabels(context, labels, landmarkLabels, width, height, streetLabelBoxes);
+  const streetLabelBoxes = drawStreetLabels(context, town, labels, junctionsById, project, scale, false);
+  const labelBoxes = drawLandmarkLabels(context, labels, landmarkLabels, width, height, [...streetLabelBoxes], false);
+  drawLandmarkIllustrations(context, town, junctionsById, project, scale, landmarkLabels, labelBoxes, width, height);
+  drawStreetLabels(context, town, labels, junctionsById, project, scale);
+  drawLandmarkLabels(context, labels, landmarkLabels, width, height, [...streetLabelBoxes]);
   if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay);
 }

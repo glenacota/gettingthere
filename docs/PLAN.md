@@ -12,9 +12,9 @@ Web game to learn giving directions. A cartoon Town is drawn on a canvas; the pl
 - One street-counting rule: count side streets branching off on that side along the current straight run, excluding the one you stand at. The Town validator flags ambiguous tasks.
 - Simplest route = fewest turns, then shortest distance. A longer valid route is a full pass with a "simpler way exists" hint, both routes drawn, model sentence on request.
 - Language packs are code behind one contract (ADR 0002). German v1: formal imperative only; the pack stores noun + gender and derives zum/zur.
-- Answer modes: gap-fill (generated from the canonical route via `render`; distractors from the same slot type), then free text (single multi-sentence box split on `.`, `,`, `und`, `dann`, `danach`, `;`).
+- Answer modes: gap-fill (generated from the canonical route via `render`; distractors from the same slot type), then free text (single multi-sentence box split on `.`, `,`, `und`, `dann`, `danach`, `;`). A route-neutral Phrase pocket offers complete editable instructions during free text.
 - Free-text tolerance: case, ä/ae, ß/ss, fillers, edit-distance-1 typos with "did you mean…". Wrong article/case is accepted with a language note.
-- Scoring: 2 points for the simplest route, 1 for a valid longer route, minus 1 per hint. Streak and language choice persist in `localStorage`.
+- Scoring: 2 points for the simplest route, 1 for a valid longer route, minus 1 per hint. Phrase pocket is reference material, not a hint, and has no penalty. Streak and language choice persist in `localStorage`.
 - English interface in v1, in a `ui` dictionary separate from the packs.
 - Mobile-first, HiDPI canvas, keyboard operable, text description of each task, no red/green-only cues.
 
