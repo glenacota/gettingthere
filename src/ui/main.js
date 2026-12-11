@@ -21,7 +21,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels',
+  'score', 'seed', 'task', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset', 'answer-heading', 'stage-description',
   'gap-form', 'gaps', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
@@ -207,6 +207,7 @@ try {
     reset: elements['zoom-reset'],
   }, {
     content: elements['map-content'],
+    riverExtension: elements['map-river-extension'],
     shell: elements['map-shell'],
     labelLayer: elements['map-labels'],
     caption: elements['map-label-caption'],

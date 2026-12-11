@@ -39,6 +39,7 @@ function midpoint(a, b) {
 /** Mount map navigation and return methods for updating and framing a task. */
 export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   content = canvas,
+  riverExtension = null,
   shell = null,
   labelLayer = null,
   caption = null,
@@ -307,6 +308,34 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     }
   }
 
+  function positionRiverExtension() {
+    if (!riverExtension || !geometry?.river) return;
+    const { river } = geometry;
+    const width = Math.max(region.clientWidth, MAP_LAYOUT.width * zoom + 2 * mapPadding);
+    const height = Math.max(region.clientHeight, MAP_LAYOUT.height * zoom + 2 * mapPadding);
+    const project = ({ x, y }) => ({ x: mapPadding + x * zoom, y: mapPadding + y * zoom });
+    const extend = ({ point, inside }) => {
+      const edge = project(point);
+      const inner = project(inside);
+      const dx = edge.x - inner.x;
+      const dy = edge.y - inner.y;
+      const xDistance = dx > 0 ? (width - edge.x) / dx : dx < 0 ? -edge.x / dx : Infinity;
+      const yDistance = dy > 0 ? (height - edge.y) / dy : dy < 0 ? -edge.y / dy : Infinity;
+      const distance = Math.min(xDistance, yDistance);
+      return { edge, outer: { x: edge.x + dx * distance, y: edge.y + dy * distance } };
+    };
+    const start = extend(river.start);
+    const end = extend(river.end);
+    riverExtension.setAttribute('width', width);
+    riverExtension.setAttribute('height', height);
+    const path = riverExtension.children[0];
+    path.setAttribute('d', `M ${start.edge.x} ${start.edge.y} L ${start.outer.x} ${start.outer.y} M ${end.edge.x} ${end.edge.y} L ${end.outer.x} ${end.outer.y}`);
+    path.setAttribute('stroke', river.color);
+    path.setAttribute('stroke-width', river.width * zoom);
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('fill', 'none');
+  }
+
   function setZoom(requested, x = region.clientWidth / 2, y = region.clientHeight / 2) {
     const next = Math.max(minimumZoom(), Math.min(MAX_ZOOM, requested));
     const mapX = (region.scrollLeft + x - mapPadding) / zoom;
@@ -324,6 +353,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     zoomOut.disabled = zoom <= minimumZoom();
     positionTargets();
     positionMarkers();
+    positionRiverExtension();
     updateEdges();
   }
 
@@ -488,6 +518,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       }
       positionTargets();
       positionMarkers();
+      positionRiverExtension();
       updateEdges();
     },
     fitTask,
@@ -509,6 +540,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       observer?.disconnect();
       clearTimeout(touchTimer);
       hideCaption();
+      riverExtension?.children[0].removeAttribute('d');
       labelLayer?.replaceChildren();
     },
   };

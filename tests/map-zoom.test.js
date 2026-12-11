@@ -62,6 +62,51 @@ function setup(options = {}) {
   return { canvas, region, zoomIn, zoomOut, reset, navigation };
 }
 
+test('river extensions reach viewport edges and stay aligned through zoom and resize', () => {
+  const content = element();
+  const riverExtension = element();
+  const path = element();
+  riverExtension.append(path);
+  let resize;
+  class TestResizeObserver {
+    constructor(callback) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  }
+  const { region, zoomOut, navigation } = setup({
+    content, riverExtension, ResizeObserverImplementation: TestResizeObserver,
+  });
+  region.clientWidth = 300;
+  region.clientHeight = 800;
+  navigation.setGeometry({
+    labels: [], start: null, destination: null,
+    river: {
+      start: { point: { x: 1000, y: 0 }, inside: { x: 1010, y: 50 } },
+      end: { point: { x: 1400, y: 2400 }, inside: { x: 1390, y: 2350 } },
+      width: 50, color: '#A7DCE8',
+    },
+  });
+  while (!zoomOut.disabled) zoomOut.click();
+  const coordinates = () => path.getAttribute('d').match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number);
+  let [startX, startY, topX, topY, endX, endY, bottomX, bottomY] = coordinates();
+  assert.equal(Number(riverExtension.getAttribute('width')), 300);
+  assert.equal(Number(riverExtension.getAttribute('height')), 800);
+  assert.equal(startY, 50);
+  assert.equal(topY, 0);
+  assert.equal(endY, 250);
+  assert.equal(bottomY, 800);
+  assert.ok(Math.abs((topX - startX) / (topY - startY) - 0.2) < 1e-10);
+  assert.ok(Math.abs((bottomX - endX) / (bottomY - endY) - 0.2) < 1e-10);
+  assert.equal(path.getAttribute('stroke'), '#A7DCE8');
+  assert.ok(Math.abs(Number(path.getAttribute('stroke-width')) - 50 / 12) < 1e-10);
+  region.clientHeight = 900;
+  resize();
+  [, , , , , , , bottomY] = coordinates();
+  assert.equal(bottomY, 900);
+  navigation.destroy();
+  assert.equal(path.getAttribute('d'), null);
+});
+
 test('landmark hover, keyboard focus, and touch highlights follow input rules', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const previousDocument = globalThis.document;

@@ -257,16 +257,22 @@ test('zoom redraws the same map layout at different display sizes', () => {
 
 test('river reaches both canvas edges and its boat remains inside the water', () => {
   const { canvas, operations } = makeMockCanvas();
-  renderTownMap(canvas, riversideGridTown, germanMapLabels, { width: 2400, height: 2400 });
+  const geometry = renderTownMap(canvas, riversideGridTown, germanMapLabels, { width: 2400, height: 2400 });
   const riverEnd = operations.findIndex(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#A7DCE8');
   const river = operations.slice(0, riverEnd + 1);
   const paths = river.filter(({ type }) => type === 'moveTo' || type === 'lineTo');
   assert.equal(paths[0].y, 0);
   assert.equal(paths.at(-1).y, 2400);
+  assert.deepEqual(geometry.river.start.point, { x: paths[0].x, y: paths[0].y });
+  assert.deepEqual(geometry.river.start.inside, { x: paths[1].x, y: paths[1].y });
+  assert.deepEqual(geometry.river.end.point, { x: paths.at(-1).x, y: paths.at(-1).y });
+  assert.deepEqual(geometry.river.end.inside, { x: paths.at(-2).x, y: paths.at(-2).y });
 
   const junctions = operations.filter(({ type, radius }) => type === 'arc' && radius === 4.5);
   const scale = (junctions[1].x - junctions[0].x) / 10;
   const waterWidth = operations[riverEnd].lineWidth;
+  assert.equal(geometry.river.width, waterWidth);
+  assert.equal(geometry.river.color, operations[riverEnd].strokeStyle);
   assert.ok(waterWidth > scale * 0.8);
   assert.ok(waterWidth < scale * 10);
 

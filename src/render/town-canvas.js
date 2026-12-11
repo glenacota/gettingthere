@@ -157,6 +157,12 @@ function drawRiver(context, town, project, scale, width, height) {
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.stroke();
+  return {
+    start: { point: start, inside: points[0] },
+    end: { point: end, inside: last },
+    width: scale * RIVER_WIDTH,
+    color: palette.water,
+  };
 }
 
 function drawHarborBoat(context, town, project, scale) {
@@ -673,7 +679,7 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   const { project, scale } = getMapProjection(town, layoutWidth, layoutHeight);
   const junctionsById = getJunctionsById(town);
 
-  drawRiver(context, town, project, scale, layoutWidth, layoutHeight);
+  const river = drawRiver(context, town, project, scale, layoutWidth, layoutHeight);
   drawHarborBoat(context, town, project, scale);
   drawStreets(context, town, junctionsById, project, scale);
   drawBridges(context, town, junctionsById, project, scale);
@@ -687,6 +693,7 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers);
   return {
     labels: targets,
+    river,
     start: overlay ? pointAtLocation(overlay.start, town, junctionsById, project) : null,
     destination: overlay ? pointAtLocation(overlay.destination, town, junctionsById, project) : null,
     heading: overlay?.heading ?? null,

@@ -46,6 +46,7 @@ and inspect desktop and narrow layouts in a browser.
 Keep the street network and canvas roughly square, and move segment-anchored
 landmarks off bridges. Bridge-end junctions remain valid landmark locations.
 Extend the wider river to the canvas edges and keep its boat within the water.
+Continue the river through viewport padding at every zoom level.
 Place the harbour artwork by the river while retaining its street anchor.
 Keep landmark labels and artwork clear of roads, and label alternating street
 segments. Add non-interactive scenery and a Riverside entrance sign. Preserve
