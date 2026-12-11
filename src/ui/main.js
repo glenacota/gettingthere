@@ -4,6 +4,7 @@ import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
+import { pickTravelerPortrait } from './traveler-portraits.js';
 
 const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
 const FAILURE_MESSAGES = Object.freeze({
@@ -21,7 +22,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
+  'score', 'seed', 'task', 'traveler-portrait', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset', 'answer-heading', 'stage-description',
   'gap-form', 'gaps', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
@@ -34,6 +35,8 @@ const seed = suppliedSeed === null
   : suppliedSeed;
 elements.seed.textContent = seed || '(empty seed)';
 const random = seededRandom(seed);
+// The portrait picks from its own stream so it never shifts task selection for a given seed.
+const portraitRandom = seededRandom(`${seed}:portrait`);
 let pool;
 let task;
 let previous = null;
@@ -111,6 +114,7 @@ function renderGaps() {
 function beginTask() {
   task = chooseTask(pool, random, previous);
   previous = { startId: task.start.id, destinationId: task.destination.id };
+  elements['traveler-portrait'].innerHTML = pickTravelerPortrait(portraitRandom).markup;
   stage = 'gaps';
   elements.task.replaceChildren();
   const title = document.createElement('strong');
