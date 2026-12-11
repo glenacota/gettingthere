@@ -22,7 +22,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'traveler-portrait', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
+  'score', 'seed', 'task', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
   'gap-form', 'gaps', 'check', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
@@ -50,6 +50,13 @@ function landmarkName(landmark) {
   return landmark.name ? `${label} ${landmark.name}` : label;
 }
 
+function german(text) {
+  const span = document.createElement('span');
+  span.lang = 'de';
+  span.textContent = text;
+  return span;
+}
+
 function describeLocation(location) {
   const landmark = town.landmarks.find(({ anchor }) =>
     anchor.type === location.type && (anchor.type === 'junction'
@@ -68,7 +75,7 @@ function describeLocation(location) {
 
 function showMap(routes = [], { fit = false } = {}) {
   if (unmountMap) unmountMap();
-  unmountMap = mountTownMap(elements.map, elements['map-description'], town, pack.labels, {
+  unmountMap = mountTownMap(elements['town-map'], elements['map-description'], town, pack.labels, {
     overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes },
     layout: MAP_LAYOUT,
     drawMarkers: false,
@@ -91,6 +98,8 @@ function renderGaps() {
       } else if (partIndex === task.gaps[index].index) {
         const select = document.createElement('select');
         select.required = true;
+        // The field's accessible name is English interface copy; its options are German.
+        select.lang = 'en';
         select.setAttribute('aria-label', `Instruction ${index + 1}, missing phrase`);
         const placeholder = document.createElement('option');
         placeholder.value = '';
@@ -99,6 +108,7 @@ function renderGaps() {
         task.gaps[index].choices.forEach((choice, choiceIndex) => {
           const option = document.createElement('option');
           option.value = String(choiceIndex);
+          option.lang = 'de';
           option.textContent = partIndex === 0 ? template.formatFirstPart(choice.text) : choice.text;
           select.append(option);
         });
@@ -117,8 +127,16 @@ function beginTask() {
   elements['traveler-portrait'].innerHTML = pickTravelerPortrait(portraitRandom).markup;
   stage = 'gaps';
   elements.task.replaceChildren();
-  const title = document.createElement('strong');
-  title.textContent = `Excuse me! How do I get from ${landmarkName(task.start)} to ${landmarkName(task.destination)}?`;
+  const title = document.createElement('h2');
+  title.id = 'task-heading';
+  title.className = 'task-heading';
+  title.append(
+    'Excuse me! How do I get from ',
+    german(landmarkName(task.start)),
+    ' to ',
+    german(landmarkName(task.destination)),
+    '?',
+  );
   const direction = document.createElement('p');
   elements.task.append(title, direction);
   elements['gap-form'].hidden = false;
@@ -202,7 +220,7 @@ elements.next.addEventListener(EVENTS.CLICK, () => {
 });
 
 try {
-  mapNavigation = mountMapZoom(elements.map, elements['map-region'], {
+  mapNavigation = mountMapZoom(elements['town-map'], elements['map-region'], {
     zoomIn: elements['zoom-in'],
     zoomOut: elements['zoom-out'],
     reset: elements['zoom-reset'],

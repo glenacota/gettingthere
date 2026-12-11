@@ -9,13 +9,14 @@
   <link rel="stylesheet" href="src/ui/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#play-area">Skip to game content</a>
   <main>
     <header class="game-header">
       <h1><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M33 44v12l11-12Z" fill="#ef8a2b"/><rect x="22" y="24" width="32" height="22" rx="8" fill="#ef8a2b"/><path d="M18 52V31a13 13 0 0 1 13-13h7" fill="none" stroke="#2f9e9b" stroke-width="11"/><path d="M38 6l20 12-20 12Z" fill="#2f9e9b"/></svg></span> Getting There</h1>
       <p class="score">Score <strong id="score">0</strong></p>
     </header>
     <p class="seed">Session seed: <code id="seed"></code></p>
-    <div class="workspace">
+    <div class="workspace" id="play-area" tabindex="-1">
       <section class="map-column" aria-label="Task and map">
         <figure class="map-figure">
           <div class="map-tools" role="group" aria-label="Map zoom">
@@ -27,9 +28,9 @@
             <div id="map-region" class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
               <div id="map-content" class="map-content">
                 <svg id="map-river-extension" class="map-river-extension" aria-hidden="true"><path></path><path></path></svg>
-                <canvas id="map" width="1000" height="750" role="img"
+                <canvas id="town-map" width="1000" height="750" role="img"
                   aria-labelledby="map-caption" aria-describedby="map-description"></canvas>
-                <div id="map-labels" class="map-labels"></div>
+                <div id="map-labels" class="map-labels" lang="de"></div>
                 <svg id="map-start-marker" class="map-marker" viewBox="0 0 48 48" aria-hidden="true" hidden>
                   <circle cx="24" cy="24" r="9" fill="#fff" stroke="#255eaa" stroke-width="3"></circle>
                   <path d="M24 24V1 M19 8l5-7 5 7" fill="none" stroke="#255eaa" stroke-width="3"></path>
@@ -42,7 +43,7 @@
             </div>
             <button type="button" id="map-start-edge" class="map-edge map-start-edge" data-label="Start" aria-label="Show start" hidden></button>
             <button type="button" id="map-destination-edge" class="map-edge map-destination-edge" data-label="Destination" aria-label="Show destination" hidden></button>
-            <div id="map-label-caption" class="map-label-caption" role="tooltip" hidden></div>
+            <div id="map-label-caption" class="map-label-caption" role="tooltip" lang="de" hidden></div>
           </div>
           <figcaption id="map-caption"><strong>Riverside Grid</strong><span>Drag to pan; scroll, pinch or double-tap to zoom. Arrow: start and heading; ring: destination. Use arrow keys to pan. Hover, tap or focus a small label to read it.</span></figcaption>
           <p id="map-description" class="visually-hidden"></p>
@@ -54,10 +55,10 @@
           <div class="task"><div id="task" aria-live="polite">Preparing tasks&hellip;</div></div>
         </div>
         <div class="composer">
-          <div class="composer-head">Your answer <span lang="de">auf Deutsch</span></div>
+          <div class="composer-head" id="answer-heading">Your answer <span lang="de">auf Deutsch</span></div>
           <div class="composer-log">
             <form id="gap-form" hidden>
-              <div id="gaps"></div>
+              <div id="gaps" lang="de"></div>
             </form>
             <form id="text-form" hidden>
               <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text" lang="de"></p></details>

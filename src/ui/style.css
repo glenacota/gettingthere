@@ -5,6 +5,8 @@
   font-family: "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
 }
 body { margin: 0; }
+.skip-link { position: absolute; z-index: 20; left: 1rem; top: 1rem; padding: .6rem .9rem; border-radius: .5rem; background: #292541; color: #fff; font-weight: 700; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
 main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .game-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .game-header h1 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.25rem; letter-spacing: -.04em; }
@@ -24,7 +26,7 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .map-scroll-region.dragging { cursor: grabbing; }
 .map-content { position: relative; width: 2500px; height: 2500px; min-width: 100%; min-height: 100%; }
 .map-river-extension { position: absolute; left: 0; top: 0; pointer-events: none; }
-#map { display: block; position: absolute; left: 50px; top: 50px; width: 2400px; height: 2400px; background: #dcebcf; }
+#town-map { display: block; position: absolute; left: 50px; top: 50px; width: 2400px; height: 2400px; background: #dcebcf; }
 .map-labels { position: absolute; inset: 50px; pointer-events: none; }
 .map-label-target { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; pointer-events: auto; }
 .map-landmark-highlight, .map-landmark-label-highlight, .map-landmark-marker-highlight { position: absolute; pointer-events: none; visibility: hidden; filter: drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 3px white) drop-shadow(0 -3px white) drop-shadow(1px 0 black) drop-shadow(-1px 0 black) drop-shadow(0 1px black) drop-shadow(0 -1px black); }
@@ -42,9 +44,9 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .traveler { display: flex; align-items: end; gap: .6rem; margin-bottom: 1.4rem; }
 .traveler-portrait { flex: 0 0 52px; width: 52px; height: 62px; }
 .task { min-width: 0; padding: .9rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: #e8e4ff; font-size: .88rem; line-height: 1.45; }
-.task strong { font-weight: 700; }
+.task-heading { margin: 0; font-size: inherit; font-weight: 700; letter-spacing: 0; }
 .task p { margin: .45rem 0 0; color: #514874; font-size: .8rem; }
-.answer h2 { margin: 0; font-size: .9rem; letter-spacing: 0; }
+#play-area:focus-visible { outline: 3px solid #355ca5; outline-offset: 4px; }
 .answer p { line-height: 1.5; }
 .composer { border: 1px solid #e8e3ef; border-radius: .9rem .9rem .25rem .9rem; background: #fbfaff; }
 .composer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .9rem; border-bottom: 1px solid #e8e3ef; color: #5145a0; font-size: .72rem; font-weight: 700; }
