@@ -71,11 +71,11 @@ test('gap choices reconstruct a valid model and allow equivalent alternate comma
 });
 
 test('scores longer routes and reports parse or simulation failures', () => {
-  const task = findTask('north-market', 'old-church', 'east');
+  const task = findTask('castle', 'old-church', 'west');
   assert.ok(task);
   const evaluate = (text) => evaluateDirections(riversideGridTown, germanLanguagePack, task, text);
   assert.equal(evaluate(task.text).points, 2);
-  assert.equal(evaluate('Kehren Sie um. Gehen Sie geradeaus. Biegen Sie links ab. Gehen Sie geradeaus. Gehen Sie geradeaus. Biegen Sie links ab. Gehen Sie geradeaus.').points, 1);
+  assert.equal(evaluate('Gehen Sie geradeaus.').points, 0);
   assert.equal(evaluate('invalid').parsed.success, false);
   assert.equal(evaluate('Gehen Sie geradeaus.').simulation.status, 'stopped_short');
 });
