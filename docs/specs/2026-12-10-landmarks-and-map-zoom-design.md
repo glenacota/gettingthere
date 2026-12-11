@@ -65,3 +65,11 @@ label, and its street marker with a thick white highlight edged in black.
 A touch highlights the selected landmark for four seconds; selecting
 another replaces it and selecting the same one restarts the timer. Dismissing a
 small-label caption does not cancel the highlight. The boat is non-interactive.
+
+## Five vertical roads
+
+Remove Mühlgasse and Lindenallee. Add Sonnenweg on the northeast bank and
+Wiesenweg on the southwest bank, opposite Brunnenweg and Hafenweg respectively.
+Keep the existing three bridges, outer dead ends, and all landmark identities.
+Reattach landmarks whose streets were removed and preserve locations when
+splitting streets for the new junctions. Routes may change.

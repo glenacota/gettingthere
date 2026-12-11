@@ -46,6 +46,47 @@ test('Riverside has a nearly square street network and no bridge-anchored landma
   }
 });
 
+test('Riverside has five vertical roads and two new bank-side cross streets', () => {
+  const { junctions, segments } = riversideGridTown;
+  const points = new Map(junctions.map((junction) => [junction.id, junction]));
+  const verticalXs = new Set(segments.flatMap(({ from, to }) => {
+    const a = points.get(from);
+    const b = points.get(to);
+    return a.x === b.x ? [a.x] : [];
+  }));
+  assert.deepEqual([...verticalXs].sort((a, b) => a - b), [-10, 0, 15, 28, 45]);
+  for (const [id, label, y, startX, endX] of [
+    ['sun_way', 'Sonnenweg', 12, 28, 45],
+    ['meadow_way', 'Wiesenweg', 48, -10, 15],
+  ]) {
+    const street = segments.filter(({ streetId }) => streetId === id);
+    const endpoints = street.flatMap(({ from, to }) => [points.get(from), points.get(to)]);
+    assert.ok(street.length > 0);
+    assert.equal(germanMapLabels.streets[id], label);
+    assert.ok(endpoints.every((point) => point.y === y));
+    assert.equal(Math.min(...endpoints.map((point) => point.x)), startX);
+    assert.equal(Math.max(...endpoints.map((point) => point.x)), endX);
+  }
+  assert.equal(segments.filter(({ kind }) => kind === 'bridge').length, 3);
+  assert.ok(!riversideGridTown.streets.some(({ id }) => id === 'mill_lane' || id === 'east_lane'));
+  assert.ok(!junctions.some(({ id }) => ['w10-12', 'e35-48', 'sw10'].includes(id)));
+});
+
+test('street splits preserve the post office location and moved landmarks stay on streets', () => {
+  const { junctions, segments, landmarks } = riversideGridTown;
+  const post = landmarks.find(({ id }) => id === 'east-post-office');
+  const segment = segments.find(({ id }) => id === post.anchor.segmentId);
+  const from = junctions.find(({ id }) => id === segment.from);
+  const to = junctions.find(({ id }) => id === segment.to);
+  assert.equal(from.x + (to.x - from.x) * post.anchor.position, 28);
+  assert.equal(from.y + (to.y - from.y) * post.anchor.position, 15);
+  for (const [id, streetId] of [['mill-fountain', 'fountain_way'], ['linden-florist', 'harbor_way']]) {
+    const landmark = landmarks.find((item) => item.id === id);
+    assert.equal(landmark.anchor.type, 'segment');
+    assert.equal(segments.find((item) => item.id === landmark.anchor.segmentId).streetId, streetId);
+  }
+});
+
 test('bridges and adjoining banks have distinct names and new cross streets', () => {
   const { segments, junctions } = riversideGridTown;
   for (const [bridgeId, westId, eastId, names] of [
