@@ -43,10 +43,17 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .task { min-width: 0; padding: .9rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: #e8e4ff; font-size: .88rem; line-height: 1.45; }
 .task strong { font-weight: 700; }
 .task p { margin: .45rem 0 0; color: #514874; font-size: .8rem; }
-.traveler-label { display: block; margin-bottom: .3rem; color: #594c89; font-size: .72rem; }
-.answer h2 { margin: 0 0 .4rem; font-size: 1.4rem; letter-spacing: -.04em; }
+.answer h2 { margin: 0; font-size: .9rem; letter-spacing: 0; }
 .answer p { line-height: 1.5; }
-#stage-description { margin: 0 0 1rem; color: #605d73; font-size: .85rem; }
+.composer { border: 1px solid #e8e3ef; border-radius: .9rem .9rem .25rem .9rem; background: #fbfaff; }
+.composer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .9rem; border-bottom: 1px solid #e8e3ef; color: #5145a0; font-size: .72rem; font-weight: 700; }
+.composer-head span { color: #605d73; font-weight: 400; }
+.composer-log { padding: 0 1rem; }
+#gaps .gap:first-child { border-top: 0; }
+.composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .75rem; border-top: 1px solid #e8e3ef; border-radius: 0 0 .25rem .9rem; background: #f5f2fc; }
+.composer-footer button { margin: 0; }
+.composer-footer .link { padding: .4rem; border: 0; background: none; color: #675b96; font-size: .8rem; font-weight: 400; text-decoration: underline; }
+.composer-footer .link:hover { color: #514577; }
 .gap { padding: .8rem 0; border-top: 1px solid #e8e3ef; line-height: 2.4; }
 label { display: block; margin: 1rem 0 .4rem; font-weight: 700; font-size: .85rem; }
 select, textarea, button { font: inherit; }

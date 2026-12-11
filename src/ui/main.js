@@ -24,8 +24,8 @@ const FAILURE_MESSAGES = Object.freeze({
 const elements = Object.fromEntries([
   'score', 'seed', 'task', 'traveler-portrait', 'map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
-  'zoom-in', 'zoom-out', 'zoom-reset', 'answer-heading', 'stage-description',
-  'gap-form', 'gaps', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
+  'zoom-in', 'zoom-out', 'zoom-reset',
+  'gap-form', 'gaps', 'check', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
   'feedback', 'model', 'model-text', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
 
@@ -120,12 +120,11 @@ function beginTask() {
   const title = document.createElement('strong');
   title.textContent = `Excuse me! How do I get from ${landmarkName(task.start)} to ${landmarkName(task.destination)}?`;
   const direction = document.createElement('p');
-  direction.textContent = `Starting direction: ${task.heading}.`;
   elements.task.append(title, direction);
-  elements['answer-heading'].textContent = 'Complete the directions';
-  elements['stage-description'].textContent = 'Choose the missing phrase in each instruction.';
   elements['gap-form'].hidden = false;
   elements['text-form'].hidden = true;
+  elements.check.hidden = false;
+  elements.check.setAttribute('form', 'gap-form');
   elements.skip.hidden = false;
   elements.next.hidden = true;
   elements.model.hidden = true;
@@ -162,9 +161,8 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   stage = 'writing';
   elements['gap-form'].hidden = true;
   elements['text-form'].hidden = false;
+  elements.check.setAttribute('form', 'text-form');
   elements['reference-text'].textContent = text;
-  elements['answer-heading'].textContent = 'Now write the directions';
-  elements['stage-description'].textContent = 'Write your own directions in German.';
   elements.feedback.textContent = 'Route complete. Now write your own directions.';
   elements.directions.focus();
 });
@@ -190,10 +188,9 @@ elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
     elements['model-text'].textContent = task.text;
   }
   elements['text-form'].hidden = true;
+  elements.check.hidden = true;
   elements.skip.hidden = true;
   elements.next.hidden = false;
-  elements['answer-heading'].textContent = 'Task complete';
-  elements['stage-description'].textContent = '';
   elements.next.focus();
 });
 
@@ -241,5 +238,4 @@ try {
 } catch (error) {
   console.error('Unable to start gameplay:', error);
   elements.task.textContent = 'Could not prepare playable tasks. Please reload or check the console.';
-  elements['answer-heading'].textContent = 'Game unavailable';
 }

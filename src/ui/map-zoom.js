@@ -328,12 +328,20 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const end = extend(river.end);
     riverExtension.setAttribute('width', width);
     riverExtension.setAttribute('height', height);
-    const path = riverExtension.children[0];
-    path.setAttribute('d', `M ${start.edge.x} ${start.edge.y} L ${start.outer.x} ${start.outer.y} M ${end.edge.x} ${end.edge.y} L ${end.outer.x} ${end.outer.y}`);
-    path.setAttribute('stroke', river.color);
-    path.setAttribute('stroke-width', river.width * zoom);
-    path.setAttribute('stroke-linecap', 'round');
-    path.setAttribute('fill', 'none');
+    // The canvas river is a bank stroke with a lighter core; mirror both here.
+    const layers = [
+      { path: riverExtension.children[0], color: river.color, strokeWidth: river.width },
+      { path: riverExtension.children[1], color: river.coreColor, strokeWidth: river.coreWidth },
+    ];
+    const d = `M ${start.edge.x} ${start.edge.y} L ${start.outer.x} ${start.outer.y} M ${end.edge.x} ${end.edge.y} L ${end.outer.x} ${end.outer.y}`;
+    for (const { path, color, strokeWidth } of layers) {
+      if (!path || !color || !strokeWidth) continue;
+      path.setAttribute('d', d);
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', strokeWidth * zoom);
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('fill', 'none');
+    }
   }
 
   function setZoom(requested, x = region.clientWidth / 2, y = region.clientHeight / 2) {
@@ -540,7 +548,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       observer?.disconnect();
       clearTimeout(touchTimer);
       hideCaption();
-      riverExtension?.children[0].removeAttribute('d');
+      for (const path of riverExtension?.children ?? []) path.removeAttribute('d');
       labelLayer?.replaceChildren();
     },
   };

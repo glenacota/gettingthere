@@ -24,7 +24,7 @@
           <div id="map-shell" class="map-shell">
             <div id="map-region" class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
               <div id="map-content" class="map-content">
-                <svg id="map-river-extension" class="map-river-extension" aria-hidden="true"><path></path></svg>
+                <svg id="map-river-extension" class="map-river-extension" aria-hidden="true"><path></path><path></path></svg>
                 <canvas id="map" width="1000" height="750" role="img"
                   aria-labelledby="map-caption" aria-describedby="map-description"></canvas>
                 <div id="map-labels" class="map-labels"></div>
@@ -49,29 +49,33 @@
       <section class="answer" aria-labelledby="answer-heading">
         <div class="traveler">
           <svg class="traveler-portrait" id="traveler-portrait" viewBox="0 0 52 62" aria-hidden="true"></svg>
-          <div class="task"><span class="traveler-label">A traveler asks</span><div id="task" aria-live="polite">Preparing tasks&hellip;</div></div>
+          <div class="task"><div id="task" aria-live="polite">Preparing tasks&hellip;</div></div>
         </div>
-        <h2 id="answer-heading">Loading</h2>
-        <p id="stage-description"></p>
-        <form id="gap-form" hidden>
-          <div id="gaps"></div>
-          <button type="submit">Check directions</button>
-        </form>
-        <form id="text-form" hidden>
-          <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text" lang="de"></p></details>
-          <label for="directions">Your directions in German</label>
-          <textarea id="directions" rows="6" lang="de"></textarea>
-          <div class="phrase-pocket" role="group" aria-labelledby="phrase-heading">
-            <h3 id="phrase-heading">Phrase pocket</h3>
-            <p>Add a phrase or write your own.</p>
-            <div id="phrases" class="phrases"></div>
+        <div class="composer">
+          <div class="composer-head">Your answer <span lang="de">auf Deutsch</span></div>
+          <div class="composer-log">
+            <form id="gap-form" hidden>
+              <div id="gaps"></div>
+            </form>
+            <form id="text-form" hidden>
+              <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text" lang="de"></p></details>
+              <label for="directions">Your directions in German</label>
+              <textarea id="directions" rows="6" lang="de"></textarea>
+              <div class="phrase-pocket" role="group" aria-labelledby="phrase-heading">
+                <h3 id="phrase-heading">Phrase pocket</h3>
+                <p>Add a phrase or write your own.</p>
+                <div id="phrases" class="phrases"></div>
+              </div>
+            </form>
           </div>
-          <button type="submit">Check directions</button>
-        </form>
+          <div class="composer-footer">
+            <button id="check" type="submit" form="gap-form" hidden>Check directions</button>
+            <button id="next" type="button" hidden>Next task</button>
+            <button id="skip" class="link" type="button" hidden>Skip task</button>
+          </div>
+        </div>
         <div id="feedback" role="status" aria-live="polite"></div>
         <details id="model" hidden><summary>Show model answer</summary><p id="model-text" lang="de"></p></details>
-        <button id="skip" class="secondary" type="button" hidden>Skip task</button>
-        <button id="next" type="button" hidden>Next task</button>
       </section>
     </div>
   </main>

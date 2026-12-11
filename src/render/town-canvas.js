@@ -6,6 +6,7 @@ const palette = Object.freeze({
   paper: '#DCEBCF',
   ink: '#48565A',
   water: '#A7DCE8',
+  waterLight: '#BFE6EE',
   road: '#FFF8E6',
   bridge: '#D4B895',
   landmark: '#C18B38',
@@ -111,6 +112,8 @@ function strokeLine(context, from, to, color, width) {
 
 // Keep water within the bridge spans while leaving room for a boat.
 const RIVER_WIDTH = 3.2;
+// The lighter core leaves a visible bank margin on both sides of the water.
+const RIVER_CORE_RATIO = 0.6;
 
 function getRiverPoints(town, project, width, height) {
   const points = town.river.map(project);
@@ -135,10 +138,7 @@ function getRiverPoints(town, project, width, height) {
   return [edge(first, second, start), ...points, edge(last, previous, end)];
 }
 
-function drawRiver(context, town, project, scale, width, height) {
-  const [start, ...remaining] = getRiverPoints(town, project, width, height);
-  const end = remaining.pop();
-  const points = remaining;
+function traceRiver(context, start, points, end) {
   context.beginPath();
   context.moveTo(start.x, start.y);
   context.lineTo(points[0].x, points[0].y);
@@ -152,16 +152,35 @@ function drawRiver(context, town, project, scale, width, height) {
   const last = points[points.length - 1];
   context.lineTo(last.x, last.y);
   context.lineTo(end.x, end.y);
-  context.strokeStyle = palette.water;
-  context.lineWidth = scale * RIVER_WIDTH;
+}
+
+function drawRiver(context, town, project, scale, width, height) {
+  const [start, ...remaining] = getRiverPoints(town, project, width, height);
+  const end = remaining.pop();
+  const points = remaining;
+  const last = points[points.length - 1];
+  const riverWidth = scale * RIVER_WIDTH;
   context.lineCap = 'round';
   context.lineJoin = 'round';
+
+  traceRiver(context, start, points, end);
+  context.strokeStyle = palette.water;
+  context.lineWidth = riverWidth;
   context.stroke();
+
+  // A lighter core inside the banks reads as depth instead of a flat ribbon.
+  traceRiver(context, start, points, end);
+  context.strokeStyle = palette.waterLight;
+  context.lineWidth = riverWidth * RIVER_CORE_RATIO;
+  context.stroke();
+
   return {
     start: { point: start, inside: points[0] },
     end: { point: end, inside: last },
-    width: scale * RIVER_WIDTH,
+    width: riverWidth,
     color: palette.water,
+    coreWidth: riverWidth * RIVER_CORE_RATIO,
+    coreColor: palette.waterLight,
   };
 }
 

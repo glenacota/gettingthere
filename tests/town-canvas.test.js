@@ -212,6 +212,20 @@ test('renderer draws river, streets, bridges, landmarks, and localized labels in
   assert.ok(labels.includes('Café Mühlenblick'));
 });
 
+test('river is a wide bank stroke with a narrower lighter core on top', () => {
+  const { canvas, operations } = makeMockCanvas();
+  renderTownMap(canvas, riversideGridTown, germanMapLabels, { width: 800, height: 600 });
+
+  const waterStrokes = operations.filter(({ type, strokeStyle }) =>
+    type === 'stroke' && (strokeStyle === '#A7DCE8' || strokeStyle === '#BFE6EE'));
+  assert.equal(waterStrokes.length, 2);
+  const [bank, core] = waterStrokes;
+  assert.equal(bank.strokeStyle, '#A7DCE8');
+  assert.equal(core.strokeStyle, '#BFE6EE');
+  assert.ok(core.lineWidth < bank.lineWidth, 'core sits inside the banks');
+  assert.ok(core.lineWidth > bank.lineWidth / 2, 'core stays a highlight, not a thread');
+});
+
 test('renderer reports missing localized labels instead of silently omitting them', () => {
   const { canvas } = makeMockCanvas();
   const labels = {
