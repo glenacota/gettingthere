@@ -2,6 +2,7 @@ import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, se
 import { germanLanguagePack as pack } from '../languages/de/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
+import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
@@ -45,32 +46,11 @@ let stage = 'loading';
 let unmountMap;
 let mapNavigation;
 
-function landmarkName(landmark) {
-  const label = pack.labels.landmarks[landmark.kind];
-  return landmark.name ? `${label} ${landmark.name}` : label;
-}
-
 function german(text) {
   const span = document.createElement('span');
   span.lang = 'de';
   span.textContent = text;
   return span;
-}
-
-function describeLocation(location) {
-  const landmark = town.landmarks.find(({ anchor }) =>
-    anchor.type === location.type && (anchor.type === 'junction'
-      ? anchor.junctionId === location.junctionId
-      : anchor.segmentId === location.segmentId && anchor.position === location.position));
-  if (landmark) return landmarkName(landmark);
-  if (location.type === 'segment') {
-    const segment = town.segments.find(({ id }) => id === location.segmentId);
-    return `on ${pack.labels.streets[segment.streetId]}`;
-  }
-  const streets = town.segments
-    .filter((segment) => segment.from === location.junctionId || segment.to === location.junctionId)
-    .map((segment) => pack.labels.streets[segment.streetId]);
-  return `a junction on ${[...new Set(streets)].join(' and ')}`;
 }
 
 function showMap(routes = [], { fit = false } = {}) {
@@ -81,7 +61,7 @@ function showMap(routes = [], { fit = false } = {}) {
     drawMarkers: false,
     onRender: (geometry) => mapNavigation.setGeometry(geometry),
   });
-  elements['map-description'].textContent += ` Start: ${landmarkName(task.start)}, facing ${task.heading}. Destination: ${landmarkName(task.destination)}.`;
+  elements['map-description'].textContent += ` Start: ${landmarkName(pack.labels, task.start)}, facing ${task.heading}. Destination: ${landmarkName(pack.labels, task.destination)}.`;
   if (fit) mapNavigation.fitTask();
 }
 
@@ -132,9 +112,9 @@ function beginTask() {
   title.className = 'task-heading';
   title.append(
     'Excuse me! How do I get from ',
-    german(landmarkName(task.start)),
+    german(landmarkName(pack.labels, task.start)),
     ' to ',
-    german(landmarkName(task.destination)),
+    german(landmarkName(pack.labels, task.destination)),
     '?',
   );
   const direction = document.createElement('p');
@@ -160,7 +140,7 @@ function feedbackFor(result) {
       `${clauseIndex === undefined ? '' : `Instruction ${clauseIndex + 1}: `}${message}`).join(' ');
   }
   const simulation = result.simulation;
-  const location = describeLocation(simulation.state.location);
+  const location = describeLocation(town, pack.labels, simulation.state.location);
   if (simulation.status === 'stopped_short') return `The route stops at ${location}, not the destination. Try again.`;
   const message = FAILURE_MESSAGES[simulation.reason] ?? `The route cannot continue (${simulation.reason}).`;
   return `Instruction ${simulation.failedAt + 1}: ${message} The walker is at ${location}. Try again.`;

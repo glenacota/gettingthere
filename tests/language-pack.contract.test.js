@@ -135,6 +135,16 @@ test('parser accepts wrong article or case with a language note', () => {
   );
 });
 
+test('parser diagnostics use English interface copy', () => {
+  const empty = germanLanguagePack.parse('', riversideGridTown);
+  const grammar = germanLanguagePack.parse('Gehen Sie bis zur Bahnhof.', riversideGridTown);
+  const typo = germanLanguagePack.parse('Nehmen Sie die 2. Strase links.', riversideGridTown);
+
+  assert.equal(empty.diagnostics[0].message, 'Enter some directions.');
+  assert.equal(grammar.diagnostics[0].message, 'Check the article and case.');
+  assert.match(typo.diagnostics[0].message, /^Did you mean “.+”\?$/);
+});
+
 test('parser suggests one unique edit-distance-one word correction', () => {
   const result = germanLanguagePack.parse('Nehmen Sie die 2. Strase links.', riversideGridTown);
 

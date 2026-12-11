@@ -83,14 +83,15 @@ const TYPO_VOCABULARY = Object.freeze([
   'knotenpunkt',
 ]);
 
-const GERMAN_MESSAGES = Object.freeze({
-  ambiguousLandmark: 'Nennen Sie den Eigennamen des Ortes.',
-  arriveNotFinal: '„Angekommen“ muss am Ende stehen.',
-  emptyDirections: 'Geben Sie eine Wegbeschreibung ein.',
-  invalidTown: 'Die Orte dieser Stadt können nicht aufgelöst werden.',
-  invalidText: 'Die Wegbeschreibung muss Text sein.',
-  grammarNote: 'Achten Sie auf Artikel und Kasus.',
-  unrecognizedText: 'Diese Formulierung wurde nicht erkannt.',
+// User-facing diagnostics stay in the interface language (English), never the target language.
+const DIAGNOSTIC_MESSAGES = Object.freeze({
+  ambiguousLandmark: 'Name the landmark by its proper name.',
+  arriveNotFinal: '"Arrived" must be the last instruction.',
+  emptyDirections: 'Enter some directions.',
+  invalidTown: 'The landmarks in this town could not be resolved.',
+  invalidText: 'Directions must be text.',
+  grammarNote: 'Check the article and case.',
+  unrecognizedText: 'This phrasing was not recognized.',
 });
 
 const DIAGNOSTIC_CODES = Object.freeze({
@@ -291,7 +292,7 @@ function matchLandmarkPhrase(text, role, town) {
     landmark,
     diagnostics: equivalentPrefixes.includes(prefix)
       ? []
-      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GERMAN_MESSAGES.grammarNote, 'note')],
+      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note')],
   };
 }
 
@@ -302,7 +303,7 @@ function matchCrossing(text) {
   const diagnostics =
     match[1] === 'die'
       ? []
-      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GERMAN_MESSAGES.grammarNote, 'note')];
+      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note')];
   return { instruction: { type: 'CROSS', kind }, diagnostics };
 }
 
@@ -329,7 +330,7 @@ function parseClause(clause, town) {
     return {
       instruction: { type: 'ALONG', feature: 'river' },
       diagnostics: [
-        makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GERMAN_MESSAGES.grammarNote, 'note'),
+        makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note'),
       ],
     };
   }
@@ -456,18 +457,18 @@ function findTypoSuggestion(clause, town) {
  */
 export function parse(text, town) {
   if (typeof text !== 'string') {
-    return parseFailure([makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TEXT, GERMAN_MESSAGES.invalidText)]);
+    return parseFailure([makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TEXT, DIAGNOSTIC_MESSAGES.invalidText)]);
   }
   if (!isValidTownContext(town)) {
     return parseFailure([
-      makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TOWN_CONTEXT, GERMAN_MESSAGES.invalidTown),
+      makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TOWN_CONTEXT, DIAGNOSTIC_MESSAGES.invalidTown),
     ]);
   }
 
   const clauses = splitClauses(text);
   if (clauses.length === 0) {
     return parseFailure([
-      makeDiagnostic(DIAGNOSTIC_CODES.EMPTY_DIRECTIONS, GERMAN_MESSAGES.emptyDirections),
+      makeDiagnostic(DIAGNOSTIC_CODES.EMPTY_DIRECTIONS, DIAGNOSTIC_MESSAGES.emptyDirections),
     ]);
   }
 
@@ -486,7 +487,7 @@ export function parse(text, town) {
     failed = true;
     if (parsed?.error === DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK) {
       diagnostics.push(
-        makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, GERMAN_MESSAGES.ambiguousLandmark, 'error', {
+        makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, DIAGNOSTIC_MESSAGES.ambiguousLandmark, 'error', {
           clauseIndex: index,
         }),
       );
@@ -496,11 +497,11 @@ export function parse(text, town) {
     const suggestion = findTypoSuggestion(clause, town);
     diagnostics.push(
       suggestion
-        ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Meinten Sie „${suggestion}“?`, 'error', {
+        ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Did you mean “${suggestion}”?`, 'error', {
             clauseIndex: index,
             suggestion,
           })
-        : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, GERMAN_MESSAGES.unrecognizedText, 'error', {
+        : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, DIAGNOSTIC_MESSAGES.unrecognizedText, 'error', {
             clauseIndex: index,
           }),
     );
@@ -510,7 +511,7 @@ export function parse(text, town) {
   if (arriveIndex !== -1 && arriveIndex !== parsedInstructions.length - 1) {
     failed = true;
     diagnostics.push(
-      makeDiagnostic(DIAGNOSTIC_CODES.ARRIVE_NOT_FINAL, GERMAN_MESSAGES.arriveNotFinal),
+      makeDiagnostic(DIAGNOSTIC_CODES.ARRIVE_NOT_FINAL, DIAGNOSTIC_MESSAGES.arriveNotFinal),
     );
   }
 
