@@ -69,17 +69,24 @@ test('landmark hover, keyboard focus, and touch highlights follow input rules', 
   try {
     const layer = element();
     const caption = element();
-    const { region, navigation } = setup({ labelLayer: layer, caption, shell: element() });
+    const { region, zoomIn, navigation } = setup({ labelLayer: layer, caption, shell: element() });
     const landmark = (id, x) => ({
       text: id, fontSize: 12, box: { left: x, right: x + 40, top: 100, bottom: 118 },
-      landmark: { id, kind: 'unknown', box: { left: x, right: x + 40, top: 50, bottom: 90 } },
+      landmark: { id, kind: 'unknown', box: { left: x, right: x + 40, top: 50, bottom: 90 }, marker: { x: x + 20, y: 145 } },
     });
     navigation.setGeometry({ labels: [landmark('A', 50), landmark('B', 150)], start: null, destination: null });
     const [first, second] = layer.children;
     const highlighted = (target) => target.classList.contains('is-highlighted');
+    const [, labelHighlight, markerHighlight] = first.children;
+    assert.equal(labelHighlight.textContent, 'A');
+    assert.equal(labelHighlight.style.top, '50px');
+    assert.equal(markerHighlight.style.left, '14px');
+    assert.equal(markerHighlight.style.top, '89px');
+    markerHighlight.getBoundingClientRect = () => ({ left: 65, right: 74, top: 25, bottom: 34 });
 
     first.dispatch('pointerenter', { pointerType: 'mouse' });
     assert.equal(highlighted(first), true);
+    assert.equal(caption.style.left, '81px');
     first.dispatch('focus');
     first.dispatch('pointerleave', { pointerType: 'mouse' });
     first.click();
@@ -120,6 +127,10 @@ test('landmark hover, keyboard focus, and touch highlights follow input rules', 
     region.dispatch('pointerup', { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 100, target: second });
     assert.equal(highlighted(second), false);
     assert.equal(highlighted(first), true);
+    zoomIn.click();
+    assert.equal(labelHighlight.style.fontSize, '15px');
+    assert.equal(markerHighlight.style.left, '17.5px');
+    assert.equal(markerHighlight.style.top, '111.25px');
     navigation.destroy();
     assert.equal(layer.children.length, 0);
     t.mock.timers.tick(4000);

@@ -61,6 +61,7 @@ grammar. Preserve each landmark's route location when splitting a street.
 Place each landmark label below its illustration. Keep both clear of roads and
 other landmark groups, and connect the group to its route location. Enlarge the
 Riverside sign. Mouse hover and keyboard focus highlight the illustration and
-label. A touch highlights the selected landmark for four seconds; selecting
+label, and its street marker with a thick white highlight edged in black.
+A touch highlights the selected landmark for four seconds; selecting
 another replaces it and selecting the same one restarts the timer. Dismissing a
 small-label caption does not cancel the highlight. The boat is non-interactive.

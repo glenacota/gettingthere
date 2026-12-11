@@ -519,7 +519,7 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
     context.textBaseline = 'middle';
     drawTextWithHalo(context, text, selected.x, selected.labelY);
     occupied.push(selected.box, selected.labelBox);
-    targets.push({ text, box: selected.labelBox, fontSize, landmark: { id: landmark.id, kind: landmark.kind, box: selected.box } });
+    targets.push({ text, box: selected.labelBox, fontSize, landmark: { id: landmark.id, kind: landmark.kind, box: selected.box, marker } });
   }
 
   const entrance = project([...town.junctions].sort((a, b) => a.x - b.x || a.y - b.y)[0]);

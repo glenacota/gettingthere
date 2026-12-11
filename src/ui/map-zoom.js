@@ -111,10 +111,34 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     caption.hidden = false;
     const targetRect = target.getBoundingClientRect();
     const shellRect = shell.getBoundingClientRect();
-    const left = targetRect.left - shellRect.left;
-    const top = targetRect.top - shellRect.top;
-    caption.style.left = `${Math.max(0, Math.min(shell.clientWidth - caption.offsetWidth, left))}px`;
-    caption.style.top = `${Math.max(0, Math.min(shell.clientHeight - caption.offsetHeight, top - caption.offsetHeight))}px`;
+    const maxLeft = Math.max(0, shell.clientWidth - caption.offsetWidth);
+    const maxTop = Math.max(0, shell.clientHeight - caption.offsetHeight);
+    let left = Math.max(0, Math.min(maxLeft, targetRect.left - shellRect.left));
+    let top = Math.max(0, Math.min(maxTop, targetRect.top - shellRect.top - caption.offsetHeight));
+    if (target.dataset.landmarkId) {
+      const marker = target.children[2].getBoundingClientRect();
+      // Leave room for the marker's white and black outline.
+      const gap = 7;
+      const markerLeft = marker.left - shellRect.left - gap;
+      const markerRight = marker.right - shellRect.left + gap;
+      const markerTop = marker.top - shellRect.top - gap;
+      const markerBottom = marker.bottom - shellRect.top + gap;
+      const overlapsMarker = (x, y) => x < markerRight && x + caption.offsetWidth > markerLeft &&
+        y < markerBottom && y + caption.offsetHeight > markerTop;
+      if (overlapsMarker(left, top)) {
+        const candidates = [
+          [markerRight, top],
+          [markerLeft - caption.offsetWidth, top],
+          [left, markerTop - caption.offsetHeight],
+          [left, markerBottom],
+        ];
+        const position = candidates.find(([x, y]) =>
+          x >= 0 && x <= maxLeft && y >= 0 && y <= maxTop && !overlapsMarker(x, y));
+        if (position) [left, top] = position;
+      }
+    }
+    caption.style.left = `${left}px`;
+    caption.style.top = `${top}px`;
   }
 
   function createTargets(labels) {
@@ -138,6 +162,15 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
         context.scale(2, 2);
         drawLandmarkArt(context, landmark.kind, 0, 0, size, signs);
         target.append(highlight);
+        const labelHighlight = document.createElement('span');
+        labelHighlight.className = 'map-landmark-label-highlight';
+        labelHighlight.textContent = text;
+        labelHighlight.setAttribute('aria-hidden', 'true');
+        target.append(labelHighlight);
+        const markerHighlight = document.createElement('span');
+        markerHighlight.className = 'map-landmark-marker-highlight';
+        markerHighlight.setAttribute('aria-hidden', 'true');
+        target.append(markerHighlight);
       }
       target.addEventListener(EVENTS.POINTER_ENTER, (event) => {
         if (event.pointerType !== 'mouse') return;
@@ -198,11 +231,21 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       target.style.height = `${height}px`;
       target.hidden = !landmark && fontSize * zoom >= CAPTION_THRESHOLD;
       if (landmark) {
-        const highlight = target.children[0];
+        const [highlight, labelHighlight, markerHighlight] = target.children;
         highlight.style.left = `${landmark.box.left * zoom - left}px`;
         highlight.style.top = `${landmark.box.top * zoom - top}px`;
         highlight.style.width = `${(landmark.box.right - landmark.box.left) * zoom}px`;
         highlight.style.height = `${(landmark.box.bottom - landmark.box.top) * zoom}px`;
+        labelHighlight.style.left = `${box.left * zoom - left}px`;
+        labelHighlight.style.top = `${box.top * zoom - top}px`;
+        labelHighlight.style.width = `${(box.right - box.left) * zoom}px`;
+        labelHighlight.style.height = `${(box.bottom - box.top) * zoom}px`;
+        labelHighlight.style.fontSize = `${fontSize * zoom}px`;
+        markerHighlight.style.left = `${(landmark.marker.x - 6) * zoom - left}px`;
+        markerHighlight.style.top = `${(landmark.marker.y - 6) * zoom - top}px`;
+        markerHighlight.style.width = `${12 * zoom}px`;
+        markerHighlight.style.height = `${12 * zoom}px`;
+        markerHighlight.style.borderWidth = `${2.5 * zoom}px`;
       }
     });
     if (activeTarget) {

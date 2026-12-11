@@ -310,6 +310,8 @@ test('landmark labels avoid roads and street names alternate along a named stree
   const streetCount = geometry.labels.length - riversideGridTown.landmarks.length;
   const landmarks = geometry.labels.slice(streetCount);
   assert.equal(landmarks.length, riversideGridTown.landmarks.length);
+  const firstMarker = operations.find(({ type, radius }) => type === 'arc' && radius === 6);
+  assert.deepEqual(landmarks[0].landmark.marker, { x: firstMarker.x, y: firstMarker.y });
   const separate = (a, b) =>
     a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
   for (const [index, { text, box, landmark }] of landmarks.entries()) {
