@@ -5,6 +5,7 @@ import { mountTownMap } from './town-map-view.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
+import { taskSummary } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 
 const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
@@ -23,7 +24,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
+  'score', 'seed', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
   'gap-form', 'gaps', 'check', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
@@ -51,6 +52,26 @@ function german(text) {
   span.lang = 'de';
   span.textContent = text;
   return span;
+}
+
+function renderTaskSummary() {
+  const list = document.createElement('ul');
+  list.className = 'task-chips';
+  list.setAttribute('aria-label', 'Task details');
+  for (const { kind, label, value, lang } of taskSummary(task, pack.labels)) {
+    const item = document.createElement('li');
+    item.className = `task-chip task-chip-${kind}`;
+    const labelNode = document.createElement('span');
+    labelNode.className = 'task-chip-label';
+    labelNode.textContent = `${label}:`;
+    const valueNode = document.createElement('span');
+    valueNode.className = 'task-chip-value';
+    valueNode.lang = lang;
+    valueNode.textContent = value;
+    item.append(labelNode, valueNode);
+    list.append(item);
+  }
+  return list;
 }
 
 function showMap(routes = [], { fit = false } = {}) {
@@ -117,8 +138,8 @@ function beginTask() {
     german(landmarkName(pack.labels, task.destination)),
     '?',
   );
-  const direction = document.createElement('p');
-  elements.task.append(title, direction);
+  elements.task.append(title);
+  elements['task-summary'].replaceChildren(renderTaskSummary());
   elements['gap-form'].hidden = false;
   elements['text-form'].hidden = true;
   elements.check.hidden = false;

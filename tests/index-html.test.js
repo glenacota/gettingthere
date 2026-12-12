@@ -30,6 +30,14 @@ test('the document is English and German content is marked', () => {
   assert.match(html, /id="map-label-caption"[^>]*lang="de"/);
 });
 
+test('task summary sits between the dialog balloon and the composer', () => {
+  const task = html.indexOf('id="task"');
+  const summary = html.indexOf('id="task-summary"');
+  const composer = html.indexOf('class="composer"');
+
+  assert.ok(task < summary && summary < composer, 'expected #task, then #task-summary, then .composer');
+});
+
 test('the map canvas has the town-map identifier', () => {
   assert.match(html, /<canvas id="town-map"/);
   assert.ok(!ids.includes('map'));
