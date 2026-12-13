@@ -6,10 +6,10 @@ const css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8'
 
 // WCAG 1.4.11 asks for 3:1 between a control's boundary and its adjacent colour.
 const CONTROLS = [
-  { selector: 'select', background: '#fbfaff' },
-  { selector: 'textarea', background: '#ffffff' },
-  { selector: '.phrase', background: '#f7f5ff' },
-  { selector: 'button.secondary', background: '#ffffff' },
+  { selector: 'select', background: '#fffdf7' },
+  { selector: 'textarea', background: '#fffdf7' },
+  { selector: '.phrase', background: '#fffdf7' },
+  { selector: 'button.secondary', background: '#fffdf7' },
 ];
 
 function relativeLuminance(color) {
@@ -28,9 +28,13 @@ function borderColor(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const rule = css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
   assert.ok(rule, `Missing CSS rule for ${selector}`);
-  const color = rule[1].match(/border(?:-color)?:[^;]*?(#[0-9a-fA-F]{6})/);
+  const color = rule[1].match(/border(?:-color)?:[^;]*?(#[0-9a-fA-F]{6}|var\(--[\w-]+\))/);
   assert.ok(color, `Missing border colour for ${selector}`);
-  return color[1];
+  if (!color[1].startsWith('var(')) return color[1];
+  const token = color[1].match(/--([\w-]+)/)[1];
+  const value = css.match(new RegExp(`--${token}:\\s*(#[0-9a-fA-F]{6})`));
+  assert.ok(value, `Unknown palette token ${token} for ${selector}`);
+  return value[1];
 }
 
 test('interactive control borders meet WCAG non-text contrast', () => {

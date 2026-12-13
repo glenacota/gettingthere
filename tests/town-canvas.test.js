@@ -185,7 +185,7 @@ test('task overlay draws start, destination, heading and styled routes after the
   assert.equal(overlay.filter(({ type, radius }) => type === 'arc' && radius === 27).length, 2);
   const strokes = overlay.filter(({ type }) => type === 'stroke');
   assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#255eaa'));
-  assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#2f7d4f'));
+  assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#1f7a77'));
   assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#b8432c'));
   const dashes = overlay.filter(({ type }) => type === 'setLineDash').map(({ values }) => values);
   assert.deepEqual(dashes, [[8, 6], [], [6, 4]]);

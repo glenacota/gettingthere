@@ -10,6 +10,16 @@ const palette = Object.freeze({
   road: '#FFF8E6',
   bridge: '#D4B895',
   landmark: '#C18B38',
+  flag: '#EF8A2B',
+});
+
+// Route, marker and feedback colours match the UI tokens in style.css.
+const ROUTE = Object.freeze({
+  start: '#255eaa',
+  destination: '#a24d18',
+  marker: '#ffffff',
+  onRoute: '#1f7a77',
+  offRoute: '#b8432c',
 });
 
 function isRecord(value) {
@@ -193,9 +203,9 @@ function drawHarborBoat(context, town, project, scale) {
   const size = scale * RIVER_WIDTH * 0.55;
   context.save();
   context.translate(point.x, point.y);
-  context.strokeStyle = '#48565a';
+  context.strokeStyle = palette.ink;
   context.lineWidth = Math.max(1, size * 0.035);
-  context.fillStyle = '#d4734e';
+  context.fillStyle = palette.flag;
   context.beginPath();
   context.moveTo(-size / 2, size * 0.25);
   context.lineTo(size / 2, size * 0.25);
@@ -601,7 +611,7 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
           strokeLine(context, { x: x + offset, y: y + 5 }, { x: x + offset, y: y + 12 }, '#7d4f2d', 2);
         }
       } else {
-        context.fillStyle = '#d4734e';
+        context.fillStyle = palette.flag;
         for (const [dx, dy] of [[-8, 4], [0, 0], [8, 5]]) {
           context.beginPath();
           context.arc(x + dx, y + dy, 3, 0, Math.PI * 2);
@@ -627,11 +637,11 @@ function pointAtLocation(location, town, junctionsById, project) {
 // The model route stays thin and dashed so the walker's own line reads first.
 // Divergences are dashed too, so they read without relying on color alone.
 const ROUTE_STYLES = Object.freeze({
-  model: Object.freeze({ color: '#255eaa', width: 3, dash: Object.freeze([8, 6]) }),
-  'on-route': Object.freeze({ color: '#2f7d4f', width: 6, dash: Object.freeze([]) }),
-  'off-route': Object.freeze({ color: '#b8432c', width: 6, dash: Object.freeze([6, 4]) }),
+  model: Object.freeze({ color: ROUTE.start, width: 3, dash: Object.freeze([8, 6]) }),
+  'on-route': Object.freeze({ color: ROUTE.onRoute, width: 6, dash: Object.freeze([]) }),
+  'off-route': Object.freeze({ color: ROUTE.offRoute, width: 6, dash: Object.freeze([6, 4]) }),
 });
-const STOP_COLOR = '#b8432c';
+const STOP_COLOR = ROUTE.offRoute;
 
 function drawRoutes(context, town, junctionsById, project, routes) {
   for (const { traversals = [], style } of routes) {
@@ -652,7 +662,7 @@ function drawStopMarker(context, point, zoom) {
   const radius = 8 / zoom;
   context.beginPath();
   context.arc(point.x, point.y, radius, 0, Math.PI * 2);
-  context.fillStyle = '#fff';
+  context.fillStyle = ROUTE.marker;
   context.fill();
   context.strokeStyle = STOP_COLOR;
   context.lineWidth = 3 / zoom;
@@ -669,10 +679,10 @@ function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, d
   if (!drawMarkers) return;
   const start = pointAtLocation(overlay.start, town, junctionsById, project);
   const destination = pointAtLocation(overlay.destination, town, junctionsById, project);
-  for (const [point, color] of [[start, '#255eaa'], [destination, '#a24d18']]) {
+  for (const [point, color] of [[start, ROUTE.start], [destination, ROUTE.destination]]) {
     context.beginPath();
     context.arc(point.x, point.y, 9 / zoom, 0, Math.PI * 2);
-    context.fillStyle = '#fff';
+    context.fillStyle = ROUTE.marker;
     context.fill();
     context.strokeStyle = color;
     context.lineWidth = 3 / zoom;
@@ -681,12 +691,12 @@ function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, d
   const vectors = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
   const [dx, dy] = vectors[overlay.heading];
   const tip = { x: start.x + dx * 23 / zoom, y: start.y + dy * 23 / zoom };
-  strokeLine(context, start, tip, '#255eaa', 3 / zoom);
-  strokeLine(context, tip, { x: tip.x - (dx * 7 + dy * 5) / zoom, y: tip.y - (dy * 7 - dx * 5) / zoom }, '#255eaa', 3 / zoom);
-  strokeLine(context, tip, { x: tip.x - (dx * 7 - dy * 5) / zoom, y: tip.y - (dy * 7 + dx * 5) / zoom }, '#255eaa', 3 / zoom);
+  strokeLine(context, start, tip, ROUTE.start, 3 / zoom);
+  strokeLine(context, tip, { x: tip.x - (dx * 7 + dy * 5) / zoom, y: tip.y - (dy * 7 - dx * 5) / zoom }, ROUTE.start, 3 / zoom);
+  strokeLine(context, tip, { x: tip.x - (dx * 7 - dy * 5) / zoom, y: tip.y - (dy * 7 + dx * 5) / zoom }, ROUTE.start, 3 / zoom);
   context.beginPath();
   context.arc(destination.x, destination.y, 3 / zoom, 0, Math.PI * 2);
-  context.fillStyle = '#a24d18';
+  context.fillStyle = ROUTE.destination;
   context.fill();
 }
 
