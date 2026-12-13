@@ -16,13 +16,15 @@
       <p class="score">Score <strong id="score">0</strong></p>
     </header>
     <div class="workspace" id="play-area" tabindex="-1">
-      <section class="map-column" aria-label="Task and map">
+      <div class="task-band">
+        <div class="traveler">
+          <svg class="traveler-portrait" id="traveler-portrait" viewBox="0 0 52 62" aria-hidden="true"></svg>
+          <div class="task"><div id="task" aria-live="polite">Preparing tasks&hellip;</div></div>
+        </div>
+        <div id="task-summary"></div>
+      </div>
+      <section class="map-column" aria-label="Map">
         <figure class="map-figure">
-          <div class="map-tools" role="group" aria-label="Map zoom">
-            <button type="button" class="secondary map-zoom" id="zoom-out" aria-label="Zoom out">−</button>
-            <button type="button" class="secondary map-zoom" id="zoom-in" aria-label="Zoom in">+</button>
-            <button type="button" class="secondary map-zoom" id="zoom-reset">Fit task</button>
-          </div>
           <div id="map-shell" class="map-shell">
             <div id="map-region" class="map-scroll-region" role="region" aria-labelledby="map-caption" tabindex="0">
               <div id="map-content" class="map-content">
@@ -43,17 +45,19 @@
             <button type="button" id="map-start-edge" class="map-edge map-start-edge" data-label="Start" aria-label="Show start" hidden></button>
             <button type="button" id="map-destination-edge" class="map-edge map-destination-edge" data-label="Destination" aria-label="Show destination" hidden></button>
             <div id="map-label-caption" class="map-label-caption" role="tooltip" lang="de" hidden></div>
+            <div class="map-tools" role="group" aria-label="Map zoom">
+              <button type="button" class="secondary map-zoom" id="zoom-out" aria-label="Zoom out">−</button>
+              <button type="button" class="secondary map-zoom" id="zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" class="secondary map-zoom" id="zoom-reset">Fit task</button>
+            </div>
           </div>
-          <figcaption id="map-caption"><strong>Riverside Grid</strong><span>Drag or scroll to pan; Ctrl/⌘ + scroll, pinch or double-tap to zoom. Arrow: start and heading; ring: destination. After a check: green follows the model route, red leaves it, × is where the walker stopped. Use arrow keys to pan. Hover, tap or focus a small label to read it.</span></figcaption>
+          <figcaption id="map-caption"><strong>Riverside Grid</strong>
+            <details class="map-help"><summary>Map help</summary><span>Drag or scroll to pan; Ctrl/⌘ + scroll, pinch or double-tap to zoom. Arrow: start and heading; ring: destination. After a check: green follows the model route, red leaves it, × is where the walker stopped. Use arrow keys to pan. Hover, tap or focus a small label to read it.</span></details>
+          </figcaption>
           <p id="map-description" class="visually-hidden"></p>
         </figure>
       </section>
       <section class="answer" aria-labelledby="answer-heading">
-        <div class="traveler">
-          <svg class="traveler-portrait" id="traveler-portrait" viewBox="0 0 52 62" aria-hidden="true"></svg>
-          <div class="task"><div id="task" aria-live="polite">Preparing tasks&hellip;</div></div>
-        </div>
-        <div id="task-summary"></div>
         <div class="composer">
           <div class="composer-head" id="answer-heading">Your answer <span lang="de">auf Deutsch</span></div>
           <div class="composer-log">

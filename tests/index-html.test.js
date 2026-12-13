@@ -38,6 +38,26 @@ test('task summary sits between the dialog balloon and the composer', () => {
   assert.ok(task < summary && summary < composer, 'expected #task, then #task-summary, then .composer');
 });
 
+test('the task band precedes the map and the answer', () => {
+  const band = html.indexOf('class="task-band"');
+  const map = html.indexOf('class="map-column"');
+  const composer = html.indexOf('class="composer"');
+
+  assert.ok(band !== -1 && band < map && map < composer, 'expected .task-band, then .map-column, then .composer');
+});
+
+test('map zoom controls overlay the map shell', () => {
+  const shell = html.indexOf('id="map-shell"');
+  const tools = html.indexOf('class="map-tools"');
+  const caption = html.indexOf('id="map-caption"');
+
+  assert.ok(shell < tools && tools < caption, 'expected the zoom controls inside #map-shell');
+});
+
+test('the long map caption folds into a help disclosure', () => {
+  assert.match(html, /<figcaption id="map-caption"><strong>Riverside Grid<\/strong>\s*<details class="map-help"><summary>Map help<\/summary>/);
+});
+
 test('the map canvas has the town-map identifier', () => {
   assert.match(html, /<canvas id="town-map"/);
   assert.ok(!ids.includes('map'));
