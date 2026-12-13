@@ -163,7 +163,7 @@ test('renderer scales the backing canvas for HiDPI and preserves world aspect ra
   assert.ok(junctionCenters[4].x / 3 < 800 && junctionCenters[14].y / 3 < 600);
 });
 
-test('task overlay draws start, destination, heading and route after the map', () => {
+test('task overlay draws start, destination, heading and styled routes after the map', () => {
   const { canvas, operations } = makeMockCanvas();
   renderTownMap(canvas, riversideGridTown, germanMapLabels, {
     width: 800,
@@ -172,14 +172,39 @@ test('task overlay draws start, destination, heading and route after the map', (
       start: { type: 'junction', junctionId: 'nw0' },
       destination: { type: 'junction', junctionId: 'mw0' },
       heading: 'south',
-      routes: [[{ segmentId: 'west_north', fromPosition: 0, toPosition: 1 }]],
+      routes: [
+        { traversals: [{ segmentId: 'west_north', fromPosition: 0, toPosition: 1 }], style: 'model' },
+        { traversals: [{ segmentId: 'west_north', fromPosition: 0, toPosition: 0.5 }], style: 'on-route' },
+        { traversals: [{ segmentId: 'west_north', fromPosition: 0.5, toPosition: 1 }], style: 'off-route' },
+      ],
+      stop: { type: 'junction', junctionId: 'mw0' },
     },
   });
   const lastLabel = operations.map(({ type }) => type).lastIndexOf('fillText');
   const overlay = operations.slice(lastLabel + 1);
   assert.equal(overlay.filter(({ type, radius }) => type === 'arc' && radius === 27).length, 2);
-  assert.ok(overlay.some(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#255eaa'));
-  assert.ok(overlay.some(({ type, strokeStyle }) => type === 'stroke' && strokeStyle === '#a24d18'));
+  const strokes = overlay.filter(({ type }) => type === 'stroke');
+  assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#255eaa'));
+  assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#2f7d4f'));
+  assert.ok(strokes.some(({ strokeStyle }) => strokeStyle === '#b8432c'));
+  const dashes = overlay.filter(({ type }) => type === 'setLineDash').map(({ values }) => values);
+  assert.deepEqual(dashes, [[8, 6], [], [6, 4]]);
+  // The stop marker keeps a fixed screen size: 8 layout units at zoom 1/3.
+  assert.ok(overlay.some(({ type, radius }) => type === 'arc' && radius === 24));
+});
+
+test('task overlay rejects unknown route styles', () => {
+  const { canvas } = makeMockCanvas();
+  assert.throws(() => renderTownMap(canvas, riversideGridTown, germanMapLabels, {
+    width: 800,
+    height: 600,
+    overlay: {
+      start: { type: 'junction', junctionId: 'nw0' },
+      destination: { type: 'junction', junctionId: 'mw0' },
+      heading: 'south',
+      routes: [{ traversals: [], style: 'mystery' }],
+    },
+  }), /Unknown route style/);
 });
 
 test('renderer draws river, streets, bridges, landmarks, and localized labels in layer order', () => {

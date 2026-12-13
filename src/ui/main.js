@@ -1,4 +1,5 @@
 import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, seededRandom } from '../core/gameplay.js';
+import { routeOverlay } from '../core/route-feedback.js';
 import { germanLanguagePack as pack } from '../languages/de/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
@@ -74,16 +75,30 @@ function renderTaskSummary() {
   return list;
 }
 
-function showMap(routes = [], { fit = false } = {}) {
+function showMap({ routes = [], stop = null } = {}, { fit = false } = {}) {
   if (unmountMap) unmountMap();
   unmountMap = mountTownMap(elements['town-map'], elements['map-description'], town, pack.labels, {
-    overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes },
+    overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes, stop },
     layout: MAP_LAYOUT,
     drawMarkers: false,
     onRender: (geometry) => mapNavigation.setGeometry(geometry),
   });
   elements['map-description'].textContent += ` Start: ${landmarkName(pack.labels, task.start)}, facing ${task.heading}. Destination: ${landmarkName(pack.labels, task.destination)}.`;
   if (fit) mapNavigation.fitTask();
+}
+
+// Split the walk into green model-route pieces and red divergences, and mark where a blocked walker stopped.
+function routeFeedback(result, { showModel = false } = {}) {
+  const { simulation } = result;
+  const overlay = routeOverlay(simulation.traversedSegments, task.route.traversals, {
+    showModel,
+    stop: simulation.success ? null : simulation.state.location,
+  });
+  // A valid route can tie the model with a different path; flag divergences only when the model explains them.
+  if (simulation.success && !showModel) {
+    for (const route of overlay.routes) route.style = 'on-route';
+  }
+  return overlay;
 }
 
 function renderGaps() {
@@ -174,6 +189,7 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   const choices = [...elements.gaps.querySelectorAll('select')].map((select) => Number(select.value));
   const text = renderGapDirections(task, choices);
   const result = evaluateDirections(town, pack, task, text);
+  if (result.simulation) showMap(routeFeedback(result));
   if (!result.simulation?.success) {
     elements.feedback.textContent = feedbackFor(result);
     return;
@@ -192,6 +208,7 @@ elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   if (stage !== 'writing') return;
   const result = evaluateDirections(town, pack, task, elements.directions.value);
   if (!result.simulation?.success) {
+    if (result.simulation) showMap(routeFeedback(result));
     elements.feedback.textContent = feedbackFor(result);
     return;
   }
@@ -203,9 +220,11 @@ elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
     ? `Destination reached. Simplest route: +2 points. ${notes}`
     : `Destination reached: +1 point. A simpler route exists. Your route is solid; the model route is dashed. ${notes}`;
   if (result.points === 1) {
-    showMap([result.simulation.traversedSegments, task.route.traversals]);
+    showMap(routeFeedback(result, { showModel: true }));
     elements.model.hidden = false;
     elements['model-text'].textContent = task.text;
+  } else {
+    showMap(routeFeedback(result));
   }
   elements['text-form'].hidden = true;
   elements.check.hidden = true;

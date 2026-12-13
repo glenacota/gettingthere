@@ -624,17 +624,48 @@ function pointAtLocation(location, town, junctionsById, project) {
   });
 }
 
-function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers) {
-  for (const [index, route] of (overlay.routes ?? []).entries()) {
+// The model route stays thin and dashed so the walker's own line reads first.
+// Divergences are dashed too, so they read without relying on color alone.
+const ROUTE_STYLES = Object.freeze({
+  model: Object.freeze({ color: '#255eaa', width: 3, dash: Object.freeze([8, 6]) }),
+  'on-route': Object.freeze({ color: '#2f7d4f', width: 6, dash: Object.freeze([]) }),
+  'off-route': Object.freeze({ color: '#b8432c', width: 6, dash: Object.freeze([6, 4]) }),
+});
+const STOP_COLOR = '#b8432c';
+
+function drawRoutes(context, town, junctionsById, project, routes) {
+  for (const { traversals = [], style } of routes) {
+    const routeStyle = ROUTE_STYLES[style];
+    if (!routeStyle) throw new TypeError(`Unknown route style: "${style}".`);
     context.save();
-    if (index === 1) context.setLineDash([8, 6]);
-    for (const traversal of route) {
+    context.setLineDash([...routeStyle.dash]);
+    for (const traversal of traversals) {
       const from = pointAtLocation({ type: 'segment', segmentId: traversal.segmentId, position: traversal.fromPosition }, town, junctionsById, project);
       const to = pointAtLocation({ type: 'segment', segmentId: traversal.segmentId, position: traversal.toPosition }, town, junctionsById, project);
-      strokeLine(context, from, to, index === 0 ? '#255eaa' : '#a24d18', index === 0 ? 6 : 3);
+      strokeLine(context, from, to, routeStyle.color, routeStyle.width);
     }
     context.restore();
   }
+}
+
+function drawStopMarker(context, point, zoom) {
+  const radius = 8 / zoom;
+  context.beginPath();
+  context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+  context.fillStyle = '#fff';
+  context.fill();
+  context.strokeStyle = STOP_COLOR;
+  context.lineWidth = 3 / zoom;
+  context.stroke();
+  const arm = 3.5 / zoom;
+  strokeLine(context, { x: point.x - arm, y: point.y - arm }, { x: point.x + arm, y: point.y + arm }, STOP_COLOR, 2.5 / zoom);
+  strokeLine(context, { x: point.x - arm, y: point.y + arm }, { x: point.x + arm, y: point.y - arm }, STOP_COLOR, 2.5 / zoom);
+}
+
+function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers) {
+  drawRoutes(context, town, junctionsById, project, overlay.routes ?? []);
+  // The stop marker has no DOM counterpart, so it ignores drawMarkers.
+  if (overlay.stop) drawStopMarker(context, pointAtLocation(overlay.stop, town, junctionsById, project), zoom);
   if (!drawMarkers) return;
   const start = pointAtLocation(overlay.start, town, junctionsById, project);
   const destination = pointAtLocation(overlay.destination, town, junctionsById, project);
