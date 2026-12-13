@@ -61,7 +61,32 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .map-landmark-marker-highlight { border: solid #48565a; border-radius: 50%; background: #c18b38; }
 .map-landmark-target.is-highlighted > * { visibility: visible; }
 .map-label-target:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
-.map-marker { position: absolute; z-index: 1; width: 48px; height: 48px; transform: translate(-50%, -50%); pointer-events: none; }
+.map-marker { position: absolute; z-index: 1; width: 48px; height: 48px; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+
+/* Ping halo draws the eye to start and destination; the heading arrow wags so
+   the start reads as a direction, not just a dot. Staggered so the two markers
+   never pulse together. */
+.map-marker-halo { fill: none; stroke-width: 2; transform-box: view-box; transform-origin: 24px 24px; transform: scale(.55); opacity: 0; animation: marker-ping 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
+#map-start-marker .map-marker-halo { stroke: var(--blue); }
+#map-destination-marker .map-marker-halo { stroke: var(--orange-d); }
+.map-marker-halo + .map-marker-halo { animation-delay: 1.2s; }
+#map-destination-marker .map-marker-halo { animation-delay: .8s; }
+#map-destination-marker .map-marker-halo + .map-marker-halo { animation-delay: 2s; }
+#map-start-marker path { transform-box: view-box; transform-origin: 24px 24px; animation: marker-waggle 2.8s ease-in-out infinite; }
+
+@keyframes marker-ping {
+  0% { transform: scale(.55); opacity: .9; }
+  70% { opacity: 0; }
+  100% { transform: scale(3.6); opacity: 0; }
+}
+@keyframes marker-waggle {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-marker-halo { animation: none; transform: scale(1.6); opacity: .35; }
+  #map-start-marker path { animation: none; }
+}
 .map-edge { position: absolute; z-index: 2; max-width: 45%; margin: 0; padding: .4rem .6rem; border: 2px solid white; border-radius: 2rem; color: white; font-size: .75rem; box-shadow: 0 2px 6px var(--shadow); }
 .map-start-edge { background: var(--blue); }
 .map-destination-edge { background: var(--orange-d); }
