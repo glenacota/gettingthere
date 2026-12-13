@@ -25,7 +25,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'seed', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
+  'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
   'gap-form', 'gaps', 'check', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
@@ -36,7 +36,6 @@ const suppliedSeed = new URLSearchParams(location.search).get('seed');
 const seed = suppliedSeed === null
   ? Array.from(crypto.getRandomValues(new Uint32Array(2)), (value) => value.toString(16).padStart(8, '0')).join('')
   : suppliedSeed;
-elements.seed.textContent = seed || '(empty seed)';
 const random = seededRandom(seed);
 // The portrait picks from its own stream so it never shifts task selection for a given seed.
 const portraitRandom = seededRandom(`${seed}:portrait`);
