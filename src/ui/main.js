@@ -2,6 +2,7 @@ import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, se
 import { germanLanguagePack as pack } from '../languages/de/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
+import { focusTaskStart } from './focus.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
@@ -122,7 +123,7 @@ function renderGaps() {
   }
 }
 
-function beginTask() {
+function beginTask({ moveFocus = false } = {}) {
   task = chooseTask(pool, random, previous);
   previous = { startId: task.start.id, destinationId: task.destination.id };
   elements['traveler-portrait'].innerHTML = pickTravelerPortrait(portraitRandom).markup;
@@ -153,6 +154,7 @@ function beginTask() {
   elements.feedback.textContent = '';
   renderGaps();
   showMap([], { fit: true });
+  if (moveFocus) focusTaskStart(elements);
 }
 
 function feedbackFor(result) {
@@ -214,10 +216,10 @@ elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
 });
 
 elements.skip.addEventListener(EVENTS.CLICK, () => {
-  if (stage === 'gaps' || stage === 'writing') beginTask();
+  if (stage === 'gaps' || stage === 'writing') beginTask({ moveFocus: true });
 });
 elements.next.addEventListener(EVENTS.CLICK, () => {
-  if (stage === 'complete') beginTask();
+  if (stage === 'complete') beginTask({ moveFocus: true });
 });
 
 try {
