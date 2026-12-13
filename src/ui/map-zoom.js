@@ -397,6 +397,9 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   const onZoomIn = () => setZoom(zoom * ZOOM_STEP);
   const onZoomOut = () => setZoom(zoom / ZOOM_STEP);
   const onWheel = (event) => {
+    // Ctrl/⌘ + wheel (and trackpad pinch, which reports ctrlKey) zooms the map.
+    // A plain wheel scrolls the map region natively so the page is not trapped.
+    if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const point = localPoint(event);
     setZoom(zoom * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), point.x, point.y);

@@ -21,7 +21,7 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .map-tools .map-zoom { min-width: 2.5rem; margin: 0; padding: .45rem .7rem; }
 .map-tools .map-zoom:disabled { opacity: .5; cursor: default; }
 .map-shell { position: relative; }
-.map-scroll-region { max-width: 100%; height: 750px; overflow: auto; border: 6px solid #fffefa; background: #dcebcf; box-shadow: 0 5px 16px #51462b20; touch-action: none; cursor: grab; }
+.map-scroll-region { max-width: 100%; height: 750px; overflow: auto; overscroll-behavior: contain; border: 6px solid #fffefa; background: #dcebcf; box-shadow: 0 5px 16px #51462b20; touch-action: none; cursor: grab; }
 .map-scroll-region.dragging { cursor: grabbing; }
 .map-content { position: relative; width: 2500px; height: 2500px; min-width: 100%; min-height: 100%; }
 .map-river-extension { position: absolute; left: 0; top: 0; pointer-events: none; }

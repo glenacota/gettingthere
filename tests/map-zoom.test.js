@@ -225,20 +225,35 @@ test('off-screen indicators remain distinct and return to their locations', () =
   navigation.destroy();
 });
 
-test('wheel zoom preserves the point under the pointer and cleanup removes handlers', () => {
+test('ctrl or meta wheel zoom preserves the point under the pointer and cleanup removes handlers', () => {
   const { canvas, region, navigation } = setup();
   region.scrollLeft = 400;
   region.scrollTop = 300;
   let prevented = false;
-  region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, preventDefault() { prevented = true; } });
+  region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, ctrlKey: true, preventDefault() { prevented = true; } });
   const zoom = parseFloat(canvas.style.width) / MAP_LAYOUT.width;
   assert.ok(prevented);
   assert.ok(Math.abs((region.scrollLeft + 120) / zoom - 520) < 1e-8);
   assert.ok(Math.abs((region.scrollTop + 90) / zoom - 390) < 1e-8);
-  navigation.destroy();
   const width = canvas.style.width;
-  region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, preventDefault() {} });
+  region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, metaKey: true, preventDefault() {} });
+  assert.notEqual(canvas.style.width, width);
+  navigation.destroy();
+  const afterDestroy = canvas.style.width;
+  region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, ctrlKey: true, preventDefault() {} });
+  assert.equal(canvas.style.width, afterDestroy);
+});
+
+test('a plain wheel scrolls the map region instead of zooming', () => {
+  const { canvas, region, navigation } = setup();
+  const width = canvas.style.width;
+  let prevented = false;
+  region.dispatch('wheel', { clientX: 120, clientY: 90, deltaY: -120, preventDefault() { prevented = true; } });
+
+  // No preventDefault so the browser can scroll the region natively; overscroll-behavior keeps it off the page.
+  assert.equal(prevented, false);
   assert.equal(canvas.style.width, width);
+  navigation.destroy();
 });
 
 test('drag pans and a two-pointer pinch zooms', () => {
