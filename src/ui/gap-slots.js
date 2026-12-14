@@ -2,8 +2,7 @@
 export const GAP_FILLED_CLASS = 'filled';
 
 // Native select chrome that text measurement cannot see: arrow (~16px), 2 x .35rem padding and the 1px underline.
-// 34 leaves slack for the wider arrows some platforms draw.
-const SLOT_CHROME_PX = 34;
+const SLOT_CHROME_PX = 50;
 
 /**
  * Reflect whether a gap select holds a real choice, so the slot can show it.
