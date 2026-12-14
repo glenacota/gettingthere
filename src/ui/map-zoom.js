@@ -514,23 +514,35 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     : null;
   observer?.observe(region);
 
+  function resetTargetState() {
+    clearTimeout(touchTimer);
+    touchTimer = null;
+    touchedTarget = null;
+    hoveredTarget = null;
+    focusedTarget = null;
+    hideCaption();
+  }
+
   return {
     setGeometry(next) {
       geometry = next;
       if (labelLayer && (targets.length !== next.labels.length ||
           targets.some((target, index) => target.getAttribute('aria-label') !== next.labels[index].text))) {
-        clearTimeout(touchTimer);
-        touchTimer = null;
-        touchedTarget = null;
-        hoveredTarget = null;
-        focusedTarget = null;
-        hideCaption();
+        resetTargetState();
         createTargets(next.labels);
       }
       positionTargets();
       positionMarkers();
       positionRiverExtension();
       updateEdges();
+    },
+    // Highlight canvases bake their sign text at creation, so a language change needs fresh targets.
+    setSigns(nextSigns) {
+      signs = nextSigns;
+      if (!labelLayer || !geometry) return;
+      resetTargetState();
+      createTargets(geometry.labels);
+      positionTargets();
     },
     fitTask,
     destroy() {

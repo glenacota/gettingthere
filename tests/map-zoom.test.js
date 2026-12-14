@@ -327,3 +327,49 @@ test('captions appear only below the readable threshold', () => {
     globalThis.document = previousDocument;
   }
 });
+
+test('setSigns redraws landmark highlights with the new signs', () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    activeElement: null,
+    createElement: () => {
+      const node = element();
+      const calls = [];
+      node.contextCalls = calls;
+      node.getContext = () => new Proxy({}, {
+        get: (_, key) => (key === 'fillText' ? (text) => calls.push(text) : () => {}),
+        set: () => true,
+      });
+      return node;
+    },
+  };
+  try {
+    const layer = element();
+    const { navigation } = setup({ labelLayer: layer, signs: { theater: 'THEATER' } });
+    navigation.setGeometry({
+      labels: [{
+        text: 'Teatro',
+        fontSize: 12,
+        box: { left: 50, right: 90, top: 100, bottom: 118 },
+        landmark: {
+          id: 'theater',
+          kind: 'theater',
+          box: { left: 50, right: 90, top: 50, bottom: 90 },
+          marker: { x: 70, y: 145 },
+        },
+      }],
+      start: null,
+      destination: null,
+    });
+    const first = layer.children[0];
+    assert.deepEqual(first.children[0].contextCalls, ['THEATER']);
+
+    navigation.setSigns({ theater: 'TEATRO' });
+    const second = layer.children[0];
+    assert.notEqual(second, first);
+    assert.deepEqual(second.children[0].contextCalls, ['TEATRO']);
+    navigation.destroy();
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});

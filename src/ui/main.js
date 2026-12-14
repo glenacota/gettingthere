@@ -1,10 +1,11 @@
 import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, seededRandom } from '../core/gameplay.js';
 import { routeOverlay } from '../core/route-feedback.js';
-import { germanLanguagePack as pack } from '../languages/de/index.js';
+import { getLanguage, LANGUAGE_CODES } from '../languages/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
 import { focusTaskStart } from './focus.js';
 import { syncFilledState, fitSelectWidth, splitSentenceEnd } from './gap-slots.js';
+import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
@@ -27,10 +28,10 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
+  'language', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
-  'gap-form', 'gaps', 'check', 'text-form', 'directions', 'phrases', 'reference', 'reference-text',
+  'gap-form', 'gaps', 'check', 'text-form', 'directions', 'directions-label', 'composer-heading', 'phrases', 'reference', 'reference-text',
   'feedback', 'model', 'model-text', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
 
@@ -41,6 +42,16 @@ const seed = suppliedSeed === null
 const random = seededRandom(seed);
 // The portrait picks from its own stream so it never shifts task selection for a given seed.
 const portraitRandom = seededRandom(`${seed}:portrait`);
+// Accessing localStorage can itself throw when storage is blocked, so guard the getter too.
+const storage = (() => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+})();
+let language = resolveLanguage({ search: location.search, storage });
+let pack = getLanguage(language).pack;
 let pool;
 let task;
 let previous = null;
@@ -49,9 +60,9 @@ let stage = 'loading';
 let unmountMap;
 let mapNavigation;
 
-function german(text) {
+function inTargetLanguage(text) {
   const span = document.createElement('span');
-  span.lang = 'de';
+  span.lang = getLanguage(language).htmlLang;
   span.textContent = text;
   return span;
 }
@@ -70,7 +81,7 @@ function renderTaskSummary() {
   const list = document.createElement('ul');
   list.className = 'task-chips';
   list.setAttribute('aria-label', 'Task details');
-  for (const { kind, label, value, lang } of taskSummary(task, pack.labels)) {
+  for (const { kind, label, value } of taskSummary(task, pack.labels)) {
     const item = document.createElement('li');
     item.className = `task-chip task-chip-${kind}`;
     const labelNode = document.createElement('span');
@@ -78,7 +89,8 @@ function renderTaskSummary() {
     labelNode.textContent = `${label}:`;
     const valueNode = document.createElement('span');
     valueNode.className = 'task-chip-value';
-    valueNode.lang = lang;
+    // The heading is an English token; landmark names follow the active language.
+    valueNode.lang = kind === 'heading' ? 'en' : getLanguage(language).htmlLang;
     valueNode.textContent = value;
     item.append(labelNode, valueNode);
     list.append(item);
@@ -125,7 +137,7 @@ function renderGaps() {
       } else if (partIndex === task.gaps[index].index) {
         const select = document.createElement('select');
         select.required = true;
-        // The field's accessible name is English interface copy; its options are German.
+        // The field's accessible name is English interface copy; its options are in the target language.
         select.lang = 'en';
         select.setAttribute('aria-label', `Instruction ${index + 1}, missing phrase`);
         const placeholder = document.createElement('option');
@@ -139,7 +151,7 @@ function renderGaps() {
         labels.forEach((label, choiceIndex) => {
           const option = document.createElement('option');
           option.value = String(choiceIndex);
-          option.lang = 'de';
+          option.lang = getLanguage(language).htmlLang;
           option.textContent = label;
           select.append(option);
         });
@@ -168,7 +180,7 @@ function beginTask({ moveFocus = false } = {}) {
   const title = document.createElement('h2');
   title.id = 'task-heading';
   title.className = 'task-heading';
-  title.append(german(pack.taskQuestion(task.start, task.destination)));
+  title.append(inTargetLanguage(pack.taskQuestion(task.start, task.destination)));
   elements.task.append(title);
   elements['task-summary'].replaceChildren(renderTaskSummary());
   elements['gap-form'].hidden = false;
@@ -262,6 +274,56 @@ elements.next.addEventListener(EVENTS.CLICK, () => {
   if (stage === 'complete') beginTask({ moveFocus: true });
 });
 
+function renderPhrasePocket() {
+  elements.phrases.replaceChildren();
+  for (const phrase of getPocketPhrases(pack, town)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'phrase';
+    button.lang = getLanguage(language).htmlLang;
+    button.textContent = phrase;
+    button.addEventListener(EVENTS.CLICK, () => {
+      const field = elements.directions;
+      const result = insertPhrase(field.value, field.selectionStart, field.selectionEnd, phrase);
+      field.value = result.text;
+      field.focus();
+      field.setSelectionRange(result.caret, result.caret);
+    });
+    elements.phrases.append(button);
+  }
+}
+
+// Switch language without touching the score or the seeded stream.
+function startLanguage(code) {
+  const metadata = getLanguage(code);
+  language = code;
+  pack = metadata.pack;
+  elements.language.value = code;
+  elements['composer-heading'].textContent = metadata.composerHeading;
+  elements['composer-heading'].lang = metadata.htmlLang;
+  elements['directions-label'].textContent = `Your directions in ${metadata.englishName}`;
+  for (const id of ['gaps', 'directions', 'reference-text', 'model-text', 'map-labels', 'map-label-caption']) {
+    elements[id].lang = metadata.htmlLang;
+  }
+  mapNavigation.setSigns(pack.labels.signs);
+  renderPhrasePocket();
+  pool = createTaskPool(town, pack);
+  previous = null;
+  beginTask();
+}
+
+for (const code of LANGUAGE_CODES) {
+  const option = document.createElement('option');
+  option.value = code;
+  option.textContent = getLanguage(code).englishName;
+  elements.language.append(option);
+}
+// Only a user change is persisted; ?lang= stays a per-load override.
+elements.language.addEventListener(EVENTS.CHANGE, () => {
+  saveLanguage(storage, elements.language.value);
+  startLanguage(elements.language.value);
+});
+
 try {
   mapNavigation = mountMapZoom(elements['town-map'], elements['map-region'], {
     zoomIn: elements['zoom-in'],
@@ -279,23 +341,7 @@ try {
     destinationMarker: elements['map-destination-marker'],
     signs: pack.labels.signs,
   });
-  for (const phrase of getPocketPhrases(pack, town)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'phrase';
-    button.lang = 'de';
-    button.textContent = phrase;
-    button.addEventListener(EVENTS.CLICK, () => {
-      const field = elements.directions;
-      const result = insertPhrase(field.value, field.selectionStart, field.selectionEnd, phrase);
-      field.value = result.text;
-      field.focus();
-      field.setSelectionRange(result.caret, result.caret);
-    });
-    elements.phrases.append(button);
-  }
-  pool = createTaskPool(town, pack);
-  beginTask();
+  startLanguage(language);
 } catch (error) {
   console.error('Unable to start gameplay:', error);
   elements.task.textContent = 'Could not prepare playable tasks. Please reload or check the console.';
