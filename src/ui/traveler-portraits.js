@@ -2,7 +2,7 @@
  * Traveler portraits shown next to the task bubble.
  * Every entry is the inner markup of the shared 52 x 62 SVG canvas.
  */
-export const TRAVELER_PORTRAITS = Object.freeze([
+const PORTRAITS = [
   {
     name: 'Original',
     markup: `
@@ -352,12 +352,22 @@ export const TRAVELER_PORTRAITS = Object.freeze([
       <circle cx="27" cy="47" r="2" fill="#c9e86a"/>
     `,
   },
-]);
+];
+
+/**
+ * Every portrait wears its clothes as the fill of the first shape, the torso.
+ * Exposing that colour lets the task balloon borrow it without a second copy
+ * of the hex values drifting from the drawing.
+ */
+export const TRAVELER_PORTRAITS = Object.freeze(PORTRAITS.map((portrait) => ({
+  ...portrait,
+  clothes: portrait.markup.match(/<path[^>]*?fill="(#[0-9a-f]{6})"/)[1],
+})));
 
 /**
  * Picks one portrait from the pool.
  * @param {() => number} random Returns a number in [0, 1).
- * @returns {{ name: string, markup: string }}
+ * @returns {{ name: string, markup: string, clothes: string }}
  */
 export function pickTravelerPortrait(random) {
   return TRAVELER_PORTRAITS[Math.floor(random() * TRAVELER_PORTRAITS.length)];

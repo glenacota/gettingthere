@@ -33,6 +33,13 @@ test('picking maps the whole random range onto the pool', () => {
   assert.equal(pickTravelerPortrait(() => 0.999999).name, 'Nova');
 });
 
+test('every portrait exposes the clothes colour drawn on its torso', () => {
+  for (const { name, markup, clothes } of TRAVELER_PORTRAITS) {
+    assert.match(clothes, /^#[0-9a-f]{6}$/, name);
+    assert.ok(markup.includes(clothes), `${name} clothes colour is not drawn`);
+  }
+});
+
 test('a seeded stream picks deterministically and stays inside the pool', () => {
   const sequence = (seed) => {
     const random = seededRandom(seed);

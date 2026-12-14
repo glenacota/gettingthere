@@ -140,7 +140,10 @@ function renderGaps() {
 function beginTask({ moveFocus = false } = {}) {
   task = chooseTask(pool, random, previous);
   previous = { startId: task.start.id, destinationId: task.destination.id };
-  elements['traveler-portrait'].innerHTML = pickTravelerPortrait(portraitRandom).markup;
+  const portrait = pickTravelerPortrait(portraitRandom);
+  elements['traveler-portrait'].innerHTML = portrait.markup;
+  // The balloon wears the traveler's clothes colour so each task reads as theirs.
+  elements.task.style.setProperty('--task-bg', portrait.clothes);
   stage = 'gaps';
   elements.task.replaceChildren();
   const title = document.createElement('h2');

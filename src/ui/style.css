@@ -102,7 +102,7 @@ main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 #feedback, #model { flex: 0 0 auto; }
 .traveler { display: flex; align-items: end; gap: .6rem; margin-bottom: .8rem; }
 .traveler-portrait { flex: 0 0 52px; width: 52px; height: 62px; }
-.task { min-width: 0; padding: .9rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: var(--teal-l); font-size: .88rem; line-height: 1.45; }
+.task { min-width: 0; padding: .9rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: color-mix(in srgb, var(--task-bg, var(--teal)) 20%, transparent); font-size: .88rem; line-height: 1.45; }
 .task-heading { margin: 0; font-size: inherit; font-weight: 700; letter-spacing: 0; font-size: 16px}
 .task-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .task-chip { display: inline-flex; align-items: baseline; gap: .3rem; padding: .2rem .55rem; border: 1px solid transparent; border-radius: 2rem; font-size: .72rem; line-height: 1.35; }
