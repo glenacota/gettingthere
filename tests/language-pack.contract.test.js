@@ -404,3 +404,28 @@ test('correct article produces no grammar hint', () => {
     assert.deepEqual(germanLanguagePack.parse(text, riversideGridTown).diagnostics, [], text);
   }
 });
+
+test('typo suggestions cover the newly accepted words', () => {
+  for (const [text, suggestion] of [
+    ['Gehen Sie weitr geradeaus.', 'Gehen Sie geradeaus.'],
+    ['Nehmen Sie die zweiti Straße links.', 'Nehmen Sie die zweite Straße links.'],
+    ['Nehmen Sie die dritti Straße rechts.', 'Nehmen Sie die dritte Straße rechts.'],
+  ]) {
+    const result = germanLanguagePack.parse(text, riversideGridTown);
+
+    assert.equal(result.diagnostics[0].code, 'TYPO_SUGGESTION', text);
+    assert.equal(result.diagnostics[0].suggestion, suggestion, text);
+  }
+});
+
+test('shared one-edit neighbours resolve to the only correction that parses', () => {
+  // "weite" is one edit from both "weiter" and "zweite"; the rest of the clause decides which one parses.
+  assert.equal(
+    germanLanguagePack.parse('Gehen Sie weite geradeaus.', riversideGridTown).diagnostics[0].suggestion,
+    'Gehen Sie geradeaus.',
+  );
+  assert.equal(
+    germanLanguagePack.parse('Nehmen Sie die weite Straße links.', riversideGridTown).diagnostics[0].suggestion,
+    'Nehmen Sie die zweite Straße links.',
+  );
+});
