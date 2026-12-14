@@ -92,7 +92,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .map-start-edge { background: var(--blue); }
 .map-destination-edge { background: var(--orange-d); }
 .map-label-caption { position: absolute; z-index: 3; max-width: calc(100% - 1rem); padding: .45rem .65rem; border-radius: .4rem; background: var(--ink); color: white; font-size: 1rem; font-weight: bold; }
-.map-figure figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin: 1rem 1rem .6rem; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.map-figure figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin: 1.2rem 1rem; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .map-help { margin: 0; }
 .map-help summary { color: var(--teal-d); font-size: .78rem; }
 .map-help span { display: block; max-width: 100ch; margin-top: .35rem; }
