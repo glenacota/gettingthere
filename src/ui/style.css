@@ -103,7 +103,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .answer .composer { display: block; background: transparent; }
 .answer .composer-log { overflow: visible; }
 #feedback, #model { flex: 0 0 auto; }
-.traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 1rem}
+.traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 2rem}
 .traveler-turn { display: flex; flex: 1 1 auto; flex-direction: column; gap: .3rem; min-width: 0; }
 .turn-label { margin: 0 0 0 .2rem; color: var(--muted); font-size: .68rem; font-weight: 700; }
 .answer-head { display: flex; justify-content: flex-end; padding: 0.2rem 0}
