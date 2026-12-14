@@ -4,6 +4,7 @@ import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import {
   gapFillTemplates,
   italianLanguagePack,
+  parse,
   render,
   taskQuestion,
 } from '../src/languages/it/index.js';
@@ -121,4 +122,138 @@ test('the pack exposes the shared contract', () => {
     Object.keys(italianLanguagePack).sort(),
     ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render', 'taskQuestion'].sort(),
   );
+});
+
+test('render then parse round-trips every instruction form', () => {
+  const instructions = [
+    { type: 'TURN', turn: 'left' },
+    { type: 'TURN', turn: 'right' },
+    { type: 'TURN', turn: 'around' },
+    { type: 'STRAIGHT' },
+    { type: 'TAKE_NTH', n: 2, side: 'left' },
+    { type: 'TURN_AT', landmark: byKind('church').id, side: 'right' },
+    { type: 'UNTIL', landmark: byKind('hospital').id },
+    { type: 'UNTIL', target: 'junction' },
+    { type: 'PASS', landmark: byKind('zoo').id },
+    { type: 'CROSS', kind: 'bridge' },
+    { type: 'CROSS', kind: 'street' },
+    { type: 'ALONG', feature: 'river' },
+  ];
+  for (const instruction of instructions) {
+    const text = render([instruction], town);
+    const result = parse(text, town);
+    assert.equal(result.success, true, text);
+    assert.deepEqual(result.instructions, [instruction], text);
+    assert.deepEqual(result.diagnostics, [], text);
+  }
+  assert.deepEqual(parse('È arrivato.', town), {
+    success: true,
+    instructions: [{ type: 'ARRIVE' }],
+    diagnostics: [],
+  });
+});
+
+test('tu forms score with an INFORMAL_REGISTER note', () => {
+  const forms = [
+    ['Gira a sinistra.', { type: 'TURN', turn: 'left' }],
+    ['Torna indietro.', { type: 'TURN', turn: 'around' }],
+    ['Vai dritto.', { type: 'STRAIGHT' }],
+    ['Prendi la seconda strada a destra.', { type: 'TAKE_NTH', n: 2, side: 'right' }],
+    ["Vai fino all'ospedale.", { type: 'UNTIL', landmark: byKind('hospital').id }],
+    ['Passa davanti alla chiesa.', { type: 'PASS', landmark: byKind('church').id }],
+    ['Attraversa il ponte.', { type: 'CROSS', kind: 'bridge' }],
+    ['Vai lungo il fiume.', { type: 'ALONG', feature: 'river' }],
+    ['Sei arrivato.', { type: 'ARRIVE' }],
+  ];
+  for (const [text, instruction] of forms) {
+    const result = parse(text, town);
+    assert.equal(result.success, true, text);
+    assert.deepEqual(result.instructions, [instruction], text);
+    assert.ok(
+      result.diagnostics.some(({ code, severity }) => code === 'INFORMAL_REGISTER' && severity === 'note'),
+      text,
+    );
+  }
+});
+
+test('wrong or missing articles are accepted with a note', () => {
+  for (const text of ['Vada fino al chiesa.', 'Vada fino a la chiesa.', 'Vada fino a chiesa.', 'Vada fino la chiesa.']) {
+    const result = parse(text, town);
+    assert.equal(result.success, true, text);
+    assert.deepEqual(result.instructions, [{ type: 'UNTIL', landmark: byKind('church').id }], text);
+    assert.ok(
+      result.diagnostics.some(({ code, severity }) => code === 'WRONG_ARTICLE_OR_CASE' && severity === 'note'),
+      text,
+    );
+  }
+});
+
+test('elided phrases match without a space', () => {
+  const result = parse("Vada fino all'ospedale.", town);
+  assert.equal(result.success, true);
+  assert.deepEqual(result.instructions, [{ type: 'UNTIL', landmark: byKind('hospital').id }]);
+  assert.deepEqual(result.diagnostics, []);
+});
+
+test('ordinal words and digit forms parse', () => {
+  for (const ordinal of ['seconda', '2ª', '2a', '2°']) {
+    const result = parse(`Prenda la ${ordinal} strada a sinistra.`, town);
+    assert.equal(result.success, true, ordinal);
+    assert.deepEqual(result.instructions, [{ type: 'TAKE_NTH', n: 2, side: 'left' }], ordinal);
+  }
+});
+
+test('è arrivato stays one clause and must be final', () => {
+  const ok = parse('Giri a sinistra. È arrivato.', town);
+  assert.equal(ok.success, true);
+  assert.deepEqual(ok.instructions, [{ type: 'TURN', turn: 'left' }, { type: 'ARRIVE' }]);
+
+  const noAccent = parse('E arrivato.', town);
+  assert.equal(noAccent.success, true);
+  assert.deepEqual(noAccent.instructions, [{ type: 'ARRIVE' }]);
+
+  const bad = parse('È arrivato. Giri a sinistra.', town);
+  assert.equal(bad.success, false);
+  assert.deepEqual(bad.instructions, []);
+  assert.ok(bad.diagnostics.some(({ code }) => code === 'ARRIVE_NOT_FINAL'));
+});
+
+test('repeated kinds are ambiguous until the proper name is used', () => {
+  const ambiguous = parse('Vada fino al caffè.', town);
+  assert.equal(ambiguous.success, false);
+  assert.ok(ambiguous.diagnostics.some(({ code }) => code === 'AMBIGUOUS_LANDMARK'));
+
+  const named = parse('Vada fino al caffè Brückenkante.', town);
+  assert.equal(named.success, true);
+  assert.deepEqual(named.instructions, [{ type: 'UNTIL', landmark: 'bridge-cafe' }]);
+});
+
+test('typos suggest only a unique correction', () => {
+  const typo = parse('Giri a sinistr.', town);
+  assert.equal(typo.success, false);
+  assert.equal(typo.diagnostics[0].code, 'TYPO_SUGGESTION');
+  assert.equal(typo.diagnostics[0].suggestion, 'Giri a sinistra.');
+
+  // "giro" fits both "giri" and "gira", so no suggestion is made.
+  const ambiguousTypo = parse('Giro a sinistra.', town);
+  assert.equal(ambiguousTypo.success, false);
+  assert.equal(ambiguousTypo.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+});
+
+test('per favore is accepted only at clause start', () => {
+  const result = parse('Per favore, giri a sinistra.', town);
+  assert.equal(result.success, true);
+  assert.deepEqual(result.instructions, [{ type: 'TURN', turn: 'left' }]);
+
+  const trailing = parse('Giri a sinistra per favore.', town);
+  assert.equal(trailing.success, false);
+});
+
+test('parse rejects invalid inputs all-or-nothing', () => {
+  assert.equal(parse('', town).diagnostics[0].code, 'EMPTY_DIRECTIONS');
+  assert.equal(parse(42, town).diagnostics[0].code, 'INVALID_TEXT');
+  assert.equal(parse('Giri a sinistra.', null).diagnostics[0].code, 'INVALID_TOWN_CONTEXT');
+  const unknown = parse('Voli a sinistra.', town);
+  assert.equal(unknown.success, false);
+  assert.deepEqual(unknown.instructions, []);
 });

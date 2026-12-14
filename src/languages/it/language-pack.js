@@ -53,6 +53,16 @@ function ordinalText(n) {
   return n <= ORDINAL_WORDS.length ? ORDINAL_WORDS[n - 1] : `${n}ª`;
 }
 
+function ordinalValue(token) {
+  const digits = token.match(/^(\d+)(?:ª|a|°)$/);
+  if (digits) {
+    const n = Number(digits[1]);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+  const index = ORDINAL_WORDS.indexOf(token);
+  return index === -1 ? null : index + 1;
+}
+
 // User-facing diagnostics are in Italian for the Italian pack.
 const DIAGNOSTIC_MESSAGES = Object.freeze({
   ambiguousLandmark: 'Indichi il luogo con il suo nome proprio.',
@@ -251,9 +261,256 @@ export function render(instructions, town) {
     .join(' ');
 }
 
+const ARRIVE_SENTINEL = '\uE000';
+const ORDINAL_SENTINEL = '\uE001';
+
+// Longer prefixes first: "all'" must win over "al", "a la" over "a".
+const LANDMARK_PREFIXES = Object.freeze([
+  "a l'", 'alla', 'allo', "all'", 'al',
+  'a la', 'a lo', 'a il',
+  "l'", 'la', 'lo', 'il',
+  'a',
+]);
+
+const LEI_FORMS = Object.freeze({
+  'giri a sinistra': { type: 'TURN', turn: 'left' },
+  'giri a destra': { type: 'TURN', turn: 'right' },
+  'torni indietro': { type: 'TURN', turn: 'around' },
+  'vada dritto': { type: 'STRAIGHT' },
+  'vada lungo il fiume': { type: 'ALONG', feature: 'river' },
+  'vada fino al prossimo incrocio': { type: 'UNTIL', target: 'junction' },
+  'e arrivato': { type: 'ARRIVE' },
+});
+
+const TU_FORMS = Object.freeze({
+  'gira a sinistra': { type: 'TURN', turn: 'left' },
+  'gira a destra': { type: 'TURN', turn: 'right' },
+  'torna indietro': { type: 'TURN', turn: 'around' },
+  'vai dritto': { type: 'STRAIGHT' },
+  'vai lungo il fiume': { type: 'ALONG', feature: 'river' },
+  'vai fino al prossimo incrocio': { type: 'UNTIL', target: 'junction' },
+  'sei arrivato': { type: 'ARRIVE' },
+});
+
+const TYPO_VOCABULARY = Object.freeze([
+  'giri', 'gira', 'vada', 'vai', 'torni', 'torna', 'indietro',
+  'dritto', 'prenda', 'prendi', 'la', 'strada', 'a', 'sinistra', 'destra',
+  'fino', 'passi', 'passa', 'davanti', 'attraversi', 'attraversa',
+  'il', 'ponte', 'lungo', 'fiume', 'sei', 'arrivato', 'prossimo', 'incrocio',
+  'al', 'allo', 'alla', "all'", 'per', 'favore',
+]);
+
+function stripAccents(text) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function matchText(text) {
+  return stripAccents(normalize(text));
+}
+
+// Split before stripping accents: "è arrivato" must not become "e arrivato" and then split on "e".
+function splitClauses(text) {
+  return normalize(text)
+    .replace(/(\d+)([ªa°])/g, (_, digits, suffix) => `${digits}${ORDINAL_SENTINEL}${suffix}`)
+    .replace(/(^|\s)(?:è|e) arrivato\b/g, (_, before) => `${before}${ARRIVE_SENTINEL}`)
+    .split(/(?:[.,;]|\b(?:e|poi|dopo|quindi)\b)/)
+    .map((clause) => clause
+      .replaceAll(ORDINAL_SENTINEL, '')
+      .replaceAll(ARRIVE_SENTINEL, 'e arrivato')
+      .trim())
+    .map((clause) => clause.replace(/^per favore(?:\s+|$)/, '').trim())
+    .filter(Boolean);
+}
+
+function informalNote() {
+  return makeDiagnostic(DIAGNOSTIC_CODES.INFORMAL_REGISTER, DIAGNOSTIC_MESSAGES.informalRegister, 'note');
+}
+
+function correctPrefix(landmark) {
+  const article = definiteArticle(landmark).trimEnd();
+  if (article === 'il') return 'al';
+  if (article === 'lo') return 'allo';
+  if (article === 'la') return 'alla';
+  return "all'";
+}
+
+function grammarHint(landmark) {
+  return `Controlli l’articolo: si dice “${aPhrase(landmark)}”.`;
+}
+
+// Elision joins prefix and noun ("all'ospedale"), so prefixes ending in an apostrophe need no space.
+function matchLandmarkPhrase(text, town) {
+  const prefix = LANDMARK_PREFIXES.find((candidate) => (candidate.endsWith("'")
+    ? text.startsWith(candidate)
+    : text.startsWith(`${candidate} `)));
+  if (!prefix) return { status: 'none' };
+
+  const noun = matchText(text.slice(prefix.length));
+  const namedMatches = town.landmarks.filter((landmark) => matchText(landmarkNoun(landmark)) === noun);
+  const kindMatches = namedMatches.length > 0
+    ? namedMatches
+    : town.landmarks.filter((landmark) => matchText(labels.landmarks[landmark.kind]) === noun);
+
+  if (kindMatches.length === 0) return { status: 'none' };
+  if (kindMatches.length > 1) return { status: 'ambiguous' };
+
+  const landmark = kindMatches[0];
+  return {
+    status: 'matched',
+    landmark,
+    diagnostics: prefix === correctPrefix(landmark)
+      ? []
+      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, grammarHint(landmark), 'note')],
+  };
+}
+
+function matchCrossing(text) {
+  const match = text.match(/^(?:(il|lo|la)\s+)?(ponte|strada)$/);
+  if (!match) return null;
+  const kind = match[2] === 'ponte' ? 'bridge' : 'street';
+  const diagnostics = match[1] === (kind === 'bridge' ? 'il' : 'la')
+    ? []
+    : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note')];
+  return { instruction: { type: 'CROSS', kind }, diagnostics };
+}
+
+function parseClause(clause, town) {
+  if (LEI_FORMS[clause]) return { instruction: LEI_FORMS[clause], diagnostics: [] };
+  if (TU_FORMS[clause]) return { instruction: TU_FORMS[clause], diagnostics: [informalNote()] };
+
+  const nthMatch = clause.match(/^(prenda|prendi) la (\S+) strada a (sinistra|destra)$/);
+  if (nthMatch) {
+    const n = ordinalValue(nthMatch[2]);
+    if (n !== null) {
+      return {
+        instruction: { type: 'TAKE_NTH', n, side: nthMatch[3] === 'sinistra' ? 'left' : 'right' },
+        diagnostics: nthMatch[1] === 'prenda' ? [] : [informalNote()],
+      };
+    }
+  }
+
+  const turnAtMatch = clause.match(/^(giri|gira) a (sinistra|destra) (.+)$/);
+  if (turnAtMatch) {
+    const landmark = matchLandmarkPhrase(turnAtMatch[3], town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instruction: {
+          type: 'TURN_AT',
+          landmark: landmark.landmark.id,
+          side: turnAtMatch[2] === 'sinistra' ? 'left' : 'right',
+        },
+        diagnostics: [
+          ...(turnAtMatch[1] === 'giri' ? [] : [informalNote()]),
+          ...landmark.diagnostics,
+        ],
+      };
+    }
+  }
+
+  const untilMatch = clause.match(/^(vada|vai) fino (.+)$/);
+  if (untilMatch) {
+    const landmark = matchLandmarkPhrase(untilMatch[2], town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instruction: { type: 'UNTIL', landmark: landmark.landmark.id },
+        diagnostics: [
+          ...(untilMatch[1] === 'vada' ? [] : [informalNote()]),
+          ...landmark.diagnostics,
+        ],
+      };
+    }
+  }
+
+  const passMatch = clause.match(/^(passi|passa) davanti (.+)$/);
+  if (passMatch) {
+    const landmark = matchLandmarkPhrase(passMatch[2], town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instruction: { type: 'PASS', landmark: landmark.landmark.id },
+        diagnostics: [
+          ...(passMatch[1] === 'passi' ? [] : [informalNote()]),
+          ...landmark.diagnostics,
+        ],
+      };
+    }
+  }
+
+  const crossMatch = clause.match(/^(attraversi|attraversa) (.+)$/);
+  if (crossMatch) {
+    const crossing = matchCrossing(crossMatch[2]);
+    if (crossing) {
+      return {
+        instruction: crossing.instruction,
+        diagnostics: [
+          ...(crossMatch[1] === 'attraversi' ? [] : [informalNote()]),
+          ...crossing.diagnostics,
+        ],
+      };
+    }
+  }
+
+  return null;
+}
+
+function editDistanceIsOne(first, second) {
+  if (Math.abs(first.length - second.length) > 1) return false;
+  let firstIndex = 0;
+  let secondIndex = 0;
+  let edits = 0;
+  while (firstIndex < first.length && secondIndex < second.length) {
+    if (first[firstIndex] === second[secondIndex]) {
+      firstIndex += 1;
+      secondIndex += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (first.length > second.length) firstIndex += 1;
+    else if (second.length > first.length) secondIndex += 1;
+    else {
+      firstIndex += 1;
+      secondIndex += 1;
+    }
+  }
+  if (firstIndex < first.length || secondIndex < second.length) edits += 1;
+  return edits === 1;
+}
+
+function typoVocabulary(town) {
+  const words = new Set(TYPO_VOCABULARY);
+  for (const landmark of town.landmarks) {
+    for (const word of matchText(landmarkNoun(landmark)).split(' ')) words.add(word);
+  }
+  return [...words];
+}
+
+function findTypoSuggestion(clause, town) {
+  const words = clause.split(' ');
+  const vocabulary = typoVocabulary(town);
+  const corrections = new Map();
+
+  for (let index = 0; index < words.length; index += 1) {
+    if (/\d/.test(words[index])) continue;
+    for (const candidate of vocabulary) {
+      if (!editDistanceIsOne(words[index], candidate)) continue;
+      const correctedWords = [...words];
+      correctedWords[index] = candidate;
+      const correctedClause = correctedWords.join(' ');
+      const parsed = parseClause(correctedClause, town);
+      if (parsed?.instruction) corrections.set(correctedClause, parsed.instruction);
+    }
+  }
+
+  if (corrections.size !== 1) return null;
+  const [instruction] = corrections.values();
+  return renderInstruction(instruction, town);
+}
+
 /**
  * Parse Italian directions into abstract instructions.
- * The full parser lands in step 4; until then every input fails all-or-nothing.
  */
 export function parse(text, town) {
   if (typeof text !== 'string') {
@@ -264,9 +521,59 @@ export function parse(text, town) {
       makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TOWN_CONTEXT, DIAGNOSTIC_MESSAGES.invalidTown),
     ]);
   }
-  return parseFailure([
-    makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, DIAGNOSTIC_MESSAGES.unrecognizedText),
-  ]);
+
+  const clauses = splitClauses(text).map(stripAccents);
+  if (clauses.length === 0) {
+    return parseFailure([
+      makeDiagnostic(DIAGNOSTIC_CODES.EMPTY_DIRECTIONS, DIAGNOSTIC_MESSAGES.emptyDirections),
+    ]);
+  }
+
+  const parsedInstructions = [];
+  const diagnostics = [];
+  let failed = false;
+
+  for (const [index, clause] of clauses.entries()) {
+    const parsed = parseClause(clause, town);
+    if (parsed?.instruction) {
+      parsedInstructions.push(parsed.instruction);
+      diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
+      continue;
+    }
+
+    failed = true;
+    if (parsed?.error === DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK) {
+      diagnostics.push(
+        makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, DIAGNOSTIC_MESSAGES.ambiguousLandmark, 'error', {
+          clauseIndex: index,
+        }),
+      );
+      continue;
+    }
+
+    const suggestion = findTypoSuggestion(clause, town);
+    diagnostics.push(
+      suggestion
+        ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Intendeva “${suggestion}”?`, 'error', {
+            clauseIndex: index,
+            suggestion,
+          })
+        : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, DIAGNOSTIC_MESSAGES.unrecognizedText, 'error', {
+            clauseIndex: index,
+          }),
+    );
+  }
+
+  const arriveIndex = parsedInstructions.findIndex(({ type }) => type === 'ARRIVE');
+  if (arriveIndex !== -1 && arriveIndex !== parsedInstructions.length - 1) {
+    failed = true;
+    diagnostics.push(
+      makeDiagnostic(DIAGNOSTIC_CODES.ARRIVE_NOT_FINAL, DIAGNOSTIC_MESSAGES.arriveNotFinal),
+    );
+  }
+
+  if (failed) return parseFailure(diagnostics);
+  return { success: true, instructions: parsedInstructions, diagnostics };
 }
 
 function textPart(text) {
