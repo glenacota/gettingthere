@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { germanMapLabels } from '../src/languages/de/map-labels.js';
+import { italianMapLabels } from '../src/languages/it/map-labels.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import { renderTownMap } from '../src/render/town-canvas.js';
 
@@ -444,4 +445,21 @@ test('every Riverside landmark gets an illustration without moving task anchors'
   const nextJunction = operations.filter(({ type, radius }) => type === 'arc' && radius === 4.5)[1];
   assert.equal(overlay[1].x, (junction.x + nextJunction.x) / 2);
   assert.equal(overlay[1].y, junction.y);
+});
+
+test('Italian labels render at 2400x2400 and draw Italian sign text', () => {
+  const { canvas, operations } = makeMockCanvas();
+  assert.doesNotThrow(() => renderTownMap(canvas, riversideGridTown, italianMapLabels, {
+    width: 2400,
+    height: 2400,
+  }));
+  const texts = operations.filter(({ type }) => type === 'fillText').map(({ text }) => text);
+  for (const [key, value] of Object.entries(italianMapLabels.signs)) {
+    if (key === 'cinema') {
+      // The cinema sign is drawn vertically, one character at a time.
+      for (const character of value) assert.ok(texts.includes(character), `cinema character ${character}`);
+    } else {
+      assert.ok(texts.includes(value), `sign ${key} “${value}”`);
+    }
+  }
 });

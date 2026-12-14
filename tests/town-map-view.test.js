@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { germanMapLabels } from '../src/languages/de/map-labels.js';
+import { italianMapLabels } from '../src/languages/it/map-labels.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import {
   getAccessibleMapDescription,
@@ -98,4 +99,19 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
 
   disconnect();
   assert.equal(disconnected, true);
+});
+
+test('accessible map description lists Italian streets and all destinations', () => {
+  const description = getAccessibleMapDescription(riversideGridTown, italianMapLabels);
+
+  assert.match(description, /Riverside Grid map/);
+  assert.match(description, /Via del Mercato/);
+  assert.match(description, /Caffè Brückenkante/);
+  assert.match(description, /Porto/);
+  for (const street of riversideGridTown.streets) {
+    assert.ok(description.includes(italianMapLabels.streets[street.id]));
+  }
+  for (const landmark of riversideGridTown.landmarks) {
+    assert.ok(description.includes(italianMapLabels.landmarks[landmark.kind]));
+  }
 });

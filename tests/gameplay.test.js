@@ -3,60 +3,69 @@ import assert from 'node:assert/strict';
 import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, seededRandom } from '../src/core/gameplay.js';
 import { findSimplestRoute } from '../src/core/routing.js';
 import { germanLanguagePack } from '../src/languages/de/index.js';
+import { LANGUAGES } from '../src/languages/index.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 
-const pool = createTaskPool(riversideGridTown, germanLanguagePack);
+const pools = Object.entries(LANGUAGES).map(([code, { pack }]) => ({
+  code,
+  pack,
+  pool: createTaskPool(riversideGridTown, pack),
+}));
+const germanPool = pools.find(({ code }) => code === 'de').pool;
 
 function findTask(startId, destinationId, heading) {
-  const pair = pool.find((item) => item.startId === startId && item.destinationId === destinationId);
+  const pair = germanPool.find((item) => item.startId === startId && item.destinationId === destinationId);
   return pair?.tasks.find((task) => task.heading === heading);
 }
 
-test('eligible tasks round-trip their model and have usable gap choices', () => {
-  assert.ok(pool.length > 0);
-  for (const pair of pool) {
-    for (const task of pair.tasks) {
-      assert.ok(task.route.turns >= 1 && task.route.turns <= 2);
-      assert.ok(task.instructions.length <= 6);
-      assert.equal(evaluateDirections(riversideGridTown, germanLanguagePack, task, task.text).points, 2);
-      assert.ok(task.slots.every((slot) => slot.options.length >= 2));
+for (const { code, pack, pool } of pools) {
+  test(`${code}: eligible tasks round-trip their model and have usable gap choices`, () => {
+    assert.ok(pool.length > 0);
+    for (const pair of pool) {
+      for (const task of pair.tasks) {
+        assert.ok(task.route.turns >= 1 && task.route.turns <= 2);
+        assert.ok(task.instructions.length <= 6);
+        assert.equal(evaluateDirections(riversideGridTown, pack, task, task.text).points, 2);
+        assert.ok(task.slots.every((slot) => slot.options.length >= 2));
+        assert.ok(task.slots.every((slot) => new Set(slot.options.map(({ text }) => text)).size >= 2));
+      }
     }
-  }
-  assert.ok(pool.some((pair) => pair.tasks.some((task) => task.destination.anchor.type === 'segment')));
-});
+    assert.ok(pool.some((pair) => pair.tasks.some((task) => task.destination.anchor.type === 'segment')));
+  });
 
-test('every Riverside landmark can appear as a task start and destination', () => {
-  const starts = new Set(pool.map(({ startId }) => startId));
-  const destinations = new Set(pool.map(({ destinationId }) => destinationId));
-  for (const { id } of riversideGridTown.landmarks) {
-    assert.ok(starts.has(id), `${id} is not a task start`);
-    assert.ok(destinations.has(id), `${id} is not a task destination`);
-  }
-});
+  test(`${code}: every Riverside landmark can appear as a task start and destination`, () => {
+    const starts = new Set(pool.map(({ startId }) => startId));
+    const destinations = new Set(pool.map(({ destinationId }) => destinationId));
+    for (const { id } of riversideGridTown.landmarks) {
+      assert.ok(starts.has(id), `${id} is not a task start`);
+      assert.ok(destinations.has(id), `${id} is not a task destination`);
+    }
+  });
 
-test('seeded selection is repeatable and avoids the preceding pair', () => {
-  function sequence() {
-    const random = seededRandom('repeatable');
-    let previous = null;
-    return Array.from({ length: 5 }, () => {
-      const task = chooseTask(pool, random, previous);
-      previous = { startId: task.start.id, destinationId: task.destination.id };
-      return { ...previous, heading: task.heading, choices: task.gaps.map((gap) => gap.choices.map(({ text }) => text)) };
-    });
-  }
-  const first = sequence();
-  assert.deepEqual(first, sequence());
-  for (let index = 1; index < first.length; index += 1) {
-    assert.notDeepEqual(
-      [first[index - 1].startId, first[index - 1].destinationId],
-      [first[index].startId, first[index].destinationId],
-    );
-  }
-  assert.throws(() => chooseTask([], seededRandom('empty')), /No playable tasks/);
-});
+  test(`${code}: seeded selection is repeatable and avoids the preceding pair`, () => {
+    function sequence() {
+      const random = seededRandom('repeatable');
+      let previous = null;
+      return Array.from({ length: 5 }, () => {
+        const task = chooseTask(pool, random, previous);
+        previous = { startId: task.start.id, destinationId: task.destination.id };
+        return { ...previous, heading: task.heading, choices: task.gaps.map((gap) => gap.choices.map(({ text }) => text)) };
+      });
+    }
+    const first = sequence();
+    assert.deepEqual(first, sequence());
+    for (let index = 1; index < first.length; index += 1) {
+      assert.notDeepEqual(
+        [first[index - 1].startId, first[index - 1].destinationId],
+        [first[index].startId, first[index].destinationId],
+      );
+    }
+    assert.throws(() => chooseTask([], seededRandom('empty')), /No playable tasks/);
+  });
+}
 
 test('gap choices reconstruct a valid model and allow equivalent alternate commands', () => {
-  const task = chooseTask(pool, seededRandom('demo'));
+  const task = chooseTask(germanPool, seededRandom('demo'));
   const correct = task.gaps.map((gap, index) =>
     gap.choices.findIndex(({ text }) => text === task.slots[index].options[0].text));
   const text = renderGapDirections(task, correct);
