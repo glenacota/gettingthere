@@ -62,6 +62,14 @@ test('the long map caption folds into a help disclosure', () => {
   assert.match(html, /<figcaption id="map-caption"><strong>Riverside Grid<\/strong>\s*<details class="map-help"><summary>Map help<\/summary>/);
 });
 
+test('the footer credits the repository and links support', () => {
+  const footer = html.match(/<footer class="game-footer">([\s\S]*?)<\/footer>/);
+  assert.ok(footer, 'expected a .game-footer');
+  assert.match(footer[1], /href="https:\/\/github\.com\/glenacota\/gettingthere"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(footer[1], /href="https:\/\/ko-fi\.com\/A6C827EN29"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(footer[1], /2026/);
+});
+
 test('the map canvas has the town-map identifier', () => {
   assert.match(html, /<canvas id="town-map"/);
   assert.ok(!ids.includes('map'));

@@ -28,10 +28,10 @@
   background: var(--bg);
   font-family: "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
 }
-body { margin: 0; }
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; }
 .skip-link { position: absolute; z-index: 20; left: 1rem; top: 1rem; padding: .6rem .9rem; border-radius: .5rem; background: var(--ink); color: #fff; font-weight: 700; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-main { max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .game-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .game-header h1 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.25rem; letter-spacing: -.04em; }
 .brand-mark { display: grid; width: 2rem; height: 2rem; place-items: center; }
@@ -146,8 +146,18 @@ summary { cursor: pointer; }
 #feedback:not(:empty) { margin-top: 1rem; padding: .75rem; border-left: 4px solid var(--teal); background: var(--teal-l); line-height: 1.45; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 [hidden] { display: none !important; }
+.game-footer { flex: 0 0 auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; background: var(--shadow)}
+.game-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; max-width: 1540px; margin: 0 auto; padding: .7rem 2rem; }
+.footer-credit { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.footer-credit a { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink); text-decoration: none; }
+.footer-credit a:hover { color: var(--teal-d); }
+.footer-icon { width: 1rem; height: 1rem; fill: currentColor; }
+.footer-support { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .7rem; border-radius: 2rem; background: var(--orange-l); color: var(--orange-d); font-weight: 700; text-decoration: none; }
+.footer-support:hover { background: var(--orange); color: var(--card); }
+.footer-support .footer-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 800px) {
   main { padding: .75rem .75rem 1rem; }
+  .game-footer-inner { padding: .7rem .75rem; }
   .workspace { display: flex; flex-direction: column; gap: 0; height: calc(100dvh - 7rem); min-height: 480px; margin-top: .25rem; padding: .25rem 0 0; }
   .map-column { order: 2; flex: 1 1 0; min-height: 0; }
   .map-figure figcaption { margin: .35rem .1rem 0; font-size: .7rem; }
