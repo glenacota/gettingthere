@@ -1,0 +1,30 @@
+import { germanLanguagePack } from './de/index.js';
+
+/**
+ * Language metadata and pack, keyed by code.
+ * Packs stay pure: display metadata lives here, never on the pack object.
+ */
+export const LANGUAGES = Object.freeze({
+  de: Object.freeze({
+    code: 'de',
+    englishName: 'German',
+    htmlLang: 'de',
+    composerHeading: 'auf Deutsch',
+    pack: germanLanguagePack,
+  }),
+});
+
+/** Code used when no valid preference is available. */
+export const DEFAULT_LANGUAGE = 'de';
+
+/** Registered codes in display order. */
+export const LANGUAGE_CODES = Object.freeze(Object.keys(LANGUAGES));
+
+/**
+ * Look up language metadata by code.
+ * @param {string} code
+ * @returns the registry entry, or null for an unknown code
+ */
+export function getLanguage(code) {
+  return Object.hasOwn(LANGUAGES, code) ? LANGUAGES[code] : null;
+}
