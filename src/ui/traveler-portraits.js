@@ -354,20 +354,12 @@ const PORTRAITS = [
   },
 ];
 
-/**
- * Every portrait wears its clothes as the fill of the first shape, the torso.
- * Exposing that colour lets the task balloon borrow it without a second copy
- * of the hex values drifting from the drawing.
- */
-export const TRAVELER_PORTRAITS = Object.freeze(PORTRAITS.map((portrait) => ({
-  ...portrait,
-  clothes: portrait.markup.match(/<path[^>]*?fill="(#[0-9a-f]{6})"/)[1],
-})));
+export const TRAVELER_PORTRAITS = Object.freeze(PORTRAITS);
 
 /**
  * Picks one portrait from the pool.
  * @param {() => number} random Returns a number in [0, 1).
- * @returns {{ name: string, markup: string, clothes: string }}
+ * @returns {{ name: string, markup: string }}
  */
 export function pickTravelerPortrait(random) {
   return TRAVELER_PORTRAITS[Math.floor(random() * TRAVELER_PORTRAITS.length)];

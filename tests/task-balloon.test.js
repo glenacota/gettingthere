@@ -16,11 +16,12 @@ test('the loading task balloon has no border or shadow', () => {
   assert.doesNotMatch(rule('.task'), /box-shadow:/);
 });
 
-test('a loaded task balloon gets a rim of its clothes colour at 20%', () => {
-  assert.match(rule('.task-loaded'), /border:[^;]*color-mix\(in srgb, var\(--task-bg\) 20%, transparent\)/);
+test('the task balloon has a fixed white background and no border', () => {
+  assert.match(rule('.task'), /background:\s*#fff;/);
+  assert.doesNotMatch(rule('.task-loaded'), /border(?:-width|-color|-style)?:/);
 });
 
-test('a loaded task balloon lifts off the band with a soft shadow', () => {
+test('a loaded task balloon lifts off the page with a soft shadow', () => {
   assert.match(rule('.task-loaded'), /box-shadow:[^;]*var\(--shadow\)/);
 });
 
