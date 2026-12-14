@@ -42,7 +42,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .exchange-column { display: flex; grid-area: 1 / 1 / 3 / 2; min-width: 0; min-height: 0; }
 .exchange { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .thread { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 1rem; overflow: auto; }
-#task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; }
+#task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; margin-top: 1rem}
 .map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:.2rem;}
 .map-figure { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; min-height: 0; margin: 0; }
 .map-tools { position: absolute; z-index: 4; top: .6rem; right: .6rem; display: flex; gap: .35rem; margin: 0; }
