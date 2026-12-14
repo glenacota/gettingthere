@@ -290,3 +290,76 @@ test('a proper name that already contains the kind is not repeated', () => {
     'Gehen Sie bis zum Rosenpark.',
   );
 });
+
+test('parser accepts "weiter geradeaus" as a straight instruction', () => {
+  const result = germanLanguagePack.parse('Gehen Sie weiter geradeaus.', riversideGridTown);
+
+  assert.equal(result.success, true);
+  assert.deepEqual(result.instructions, [{ type: 'STRAIGHT' }]);
+});
+
+test('"weiter geradeaus" produces no diagnostics', () => {
+  const result = germanLanguagePack.parse('Gehen Sie weiter geradeaus.', riversideGridTown);
+
+  assert.deepEqual(result.diagnostics, []);
+});
+
+test('parser turns at the next junction without a landmark', () => {
+  for (const [side, turn] of [['links', 'left'], ['rechts', 'right']]) {
+    const result = germanLanguagePack.parse(
+      `Biegen Sie an der nächsten Kreuzung ${side} ab.`,
+      riversideGridTown,
+    );
+
+    assert.equal(result.success, true, side);
+    assert.deepEqual(result.instructions, [{ type: 'TURN', turn }]);
+  }
+});
+
+test('parser accepts colloquial "die zweite links"', () => {
+  const result = germanLanguagePack.parse('Nehmen Sie die zweite links.', riversideGridTown);
+
+  assert.equal(result.success, true);
+  assert.deepEqual(result.instructions, [{ type: 'TAKE_NTH', n: 2, side: 'left' }]);
+});
+
+test('"die zweite links" parses like "die zweite Straße links"', () => {
+  const colloquial = germanLanguagePack.parse('Nehmen Sie die zweite links.', riversideGridTown);
+  const canonical = germanLanguagePack.parse('Nehmen Sie die zweite Straße links.', riversideGridTown);
+
+  assert.deepEqual(colloquial.instructions, canonical.instructions);
+});
+
+test('parser accepts "nach links" and "nach rechts" as plain turns', () => {
+  for (const [side, turn] of [['links', 'left'], ['rechts', 'right']]) {
+    const result = germanLanguagePack.parse(`Gehen Sie nach ${side}.`, riversideGridTown);
+
+    assert.equal(result.success, true, side);
+    assert.deepEqual(result.instructions, [{ type: 'TURN', turn }]);
+  }
+});
+
+test('accepted phrasings round-trip through canonical German', () => {
+  for (const text of [
+    'Gehen Sie weiter geradeaus.',
+    'Biegen Sie an der nächsten Kreuzung links ab.',
+    'Nehmen Sie die zweite links.',
+    'Gehen Sie nach links.',
+  ]) {
+    const parsed = germanLanguagePack.parse(text, riversideGridTown);
+    assert.equal(parsed.success, true, text);
+
+    const rendered = germanLanguagePack.render(parsed.instructions, riversideGridTown);
+    const reparsed = germanLanguagePack.parse(rendered, riversideGridTown);
+    assert.equal(reparsed.success, true, rendered);
+    assert.deepEqual(reparsed.instructions, parsed.instructions, rendered);
+  }
+});
+
+test('parser still rejects unknown phrasing with an existing diagnostic', () => {
+  const result = germanLanguagePack.parse('Gehen Sie rückwärts.', riversideGridTown);
+
+  assert.equal(result.success, false);
+  assert.deepEqual(result.instructions, []);
+  assert.equal(result.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+});

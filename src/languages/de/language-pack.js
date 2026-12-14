@@ -76,6 +76,18 @@ const ARRIVE_PHRASES = Object.freeze([
   'sie sind da', 'sind sie da', 'sie sind angekommen', 'sind sie angekommen',
 ]);
 
+// "weiter" is optional filler in spoken German; it does not change the instruction.
+const STRAIGHT_PATTERN = /^gehen sie (?:weiter )?geradeaus$/;
+
+// The next junction is not a landmark, so this stays a plain TURN instead of TURN_AT.
+const TURN_AT_NEXT_JUNCTION_PATTERN = /^biegen sie an der naechsten kreuzung (links|rechts) ab$/;
+
+// Colloquial German drops "Straße" after the ordinal. Rendering still writes it.
+const TAKE_NTH_COLLOQUIAL_PATTERN = /^nehmen sie die (\S+) (links|rechts)$/;
+
+// "nach links" names a direction, not a landmark, so no landmark clause can be meant.
+const WALK_TO_SIDE_PATTERN = /^gehen sie nach (links|rechts)$/;
+
 const TYPO_VOCABULARY = Object.freeze([
   'biegen',
   'sie',
@@ -368,8 +380,15 @@ function parseClause(clause, town) {
   if (clause === 'kehren sie um') {
     return { instruction: { type: 'TURN', turn: 'around' }, diagnostics: [] };
   }
-  if (clause === 'gehen sie geradeaus') {
+  if (STRAIGHT_PATTERN.test(clause)) {
     return { instruction: { type: 'STRAIGHT' }, diagnostics: [] };
+  }
+  const walkSideMatch = clause.match(WALK_TO_SIDE_PATTERN);
+  if (walkSideMatch) {
+    return {
+      instruction: { type: 'TURN', turn: walkSideMatch[1] === 'links' ? 'left' : 'right' },
+      diagnostics: [],
+    };
   }
   if (clause === 'gehen sie bis zur naechsten kreuzung') {
     return { instruction: { type: 'UNTIL', target: 'junction' }, diagnostics: [] };
@@ -396,6 +415,25 @@ function parseClause(clause, town) {
         diagnostics: [],
       };
     }
+  }
+
+  const colloquialNthMatch = clause.match(TAKE_NTH_COLLOQUIAL_PATTERN);
+  if (colloquialNthMatch) {
+    const n = ordinalValue(colloquialNthMatch[1]);
+    if (n !== null) {
+      return {
+        instruction: { type: 'TAKE_NTH', n, side: colloquialNthMatch[2] === 'links' ? 'left' : 'right' },
+        diagnostics: [],
+      };
+    }
+  }
+
+  const junctionTurnMatch = clause.match(TURN_AT_NEXT_JUNCTION_PATTERN);
+  if (junctionTurnMatch) {
+    return {
+      instruction: { type: 'TURN', turn: junctionTurnMatch[1] === 'links' ? 'left' : 'right' },
+      diagnostics: [],
+    };
   }
 
   const turnAtMatch = clause.match(/^biegen sie (.+) (links|rechts) ab$/);
