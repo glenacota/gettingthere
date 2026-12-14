@@ -257,3 +257,16 @@ test('parse rejects invalid inputs all-or-nothing', () => {
   assert.equal(unknown.success, false);
   assert.deepEqual(unknown.instructions, []);
 });
+
+test('all 36 landmark kinds round-trip UNTIL', () => {
+  const kinds = [...new Set(town.landmarks.map(({ kind }) => kind))];
+  assert.equal(kinds.length, 36);
+  for (const kind of kinds) {
+    const landmark = town.landmarks.find((candidate) => candidate.kind === kind);
+    const instructions = [{ type: 'UNTIL', landmark: landmark.id }];
+    const text = render(instructions, town);
+    const result = parse(text, town);
+    assert.equal(result.success, true, `${kind}: ${text}`);
+    assert.deepEqual(result.instructions, instructions, `${kind}: ${text}`);
+  }
+});

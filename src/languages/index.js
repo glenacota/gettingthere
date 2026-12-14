@@ -1,4 +1,5 @@
 import { germanLanguagePack } from './de/index.js';
+import { italianLanguagePack } from './it/index.js';
 
 /**
  * Language metadata and pack, keyed by code.
@@ -11,6 +12,13 @@ export const LANGUAGES = Object.freeze({
     htmlLang: 'de',
     composerHeading: 'auf Deutsch',
     pack: germanLanguagePack,
+  }),
+  it: Object.freeze({
+    code: 'it',
+    englishName: 'Italian',
+    htmlLang: 'it',
+    composerHeading: 'in italiano',
+    pack: italianLanguagePack,
   }),
 });
 

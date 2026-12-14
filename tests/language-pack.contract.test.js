@@ -6,8 +6,9 @@ import {
   landmarkGenders,
 } from '../src/languages/de/index.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
+import { LANGUAGES } from '../src/languages/index.js';
 
-const languagePacks = [germanLanguagePack];
+const languageEntries = Object.entries(LANGUAGES);
 
 const cafe = riversideGridTown.landmarks.find(({ name }) => name === 'Brückenkante');
 const station = riversideGridTown.landmarks.find(({ kind }) => kind === 'station');
@@ -46,8 +47,8 @@ const roundTripInstructions = [
   { type: 'ARRIVE' },
 ];
 
-for (const pack of languagePacks) {
-  test('language pack exports the shared contract', () => {
+for (const [code, { pack }] of languageEntries) {
+  test(`${code}: language pack exports the shared contract`, () => {
     assert.deepEqual(
       Object.keys(pack).sort(),
       ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render', 'taskQuestion'].sort(),
@@ -56,7 +57,7 @@ for (const pack of languagePacks) {
     assert.ok(Object.values(pack.labels.landmarks).every((label) => typeof label === 'string'));
   });
 
-  test('render and parse round-trip every instruction form', () => {
+  test(`${code}: render and parse round-trip every instruction form`, () => {
     const directions = pack.render(roundTripInstructions, riversideGridTown);
     const result = pack.parse(directions, riversideGridTown);
 
