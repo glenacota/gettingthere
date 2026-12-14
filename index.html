@@ -16,16 +16,51 @@
       <p class="score">Score <strong id="score">0</strong></p>
     </header>
     <div class="workspace" id="play-area" tabindex="-1">
-      <div class="task-band">
-        <div class="traveler">
-          <svg class="traveler-portrait" id="traveler-portrait" viewBox="0 0 52 62" aria-hidden="true"></svg>
-          <div class="traveler-turn">
-            <p class="turn-label">A traveler asks</p>
-            <div class="task" id="task" aria-live="polite"><span class="task-spinner" aria-hidden="true"></span><span class="visually-hidden">Preparing tasks&hellip;</span></div>
+      <div class="exchange-column">
+        <div class="exchange">
+          <div class="thread">
+            <div class="traveler">
+              <svg class="traveler-portrait" id="traveler-portrait" viewBox="0 0 52 62" aria-hidden="true"></svg>
+              <div class="traveler-turn">
+                <p class="turn-label">A traveler asks</p>
+                <div class="task" id="task" aria-live="polite"><span class="task-spinner" aria-hidden="true"></span><span class="visually-hidden">Preparing tasks&hellip;</span></div>
+              </div>
+            </div>
+            <div class="answer-head">
+              <p class="turn-label" id="answer-heading">You answer <span lang="de">auf Deutsch</span></p>
+            </div>
+            <section class="answer" aria-labelledby="answer-heading">
+              <div class="composer">
+                <div class="composer-log">
+                  <form id="gap-form" hidden>
+                    <div id="gaps" lang="de"></div>
+                  </form>
+                  <form id="text-form" hidden>
+                    <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text" lang="de"></p></details>
+                    <label for="directions">Your directions in German</label>
+                    <textarea id="directions" rows="6" lang="de"></textarea>
+                    <div class="phrase-pocket" role="group" aria-labelledby="phrase-heading">
+                      <h3 id="phrase-heading">Phrase pocket</h3>
+                      <p>Add a phrase or write your own.</p>
+                      <div id="phrases" class="phrases"></div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
+            <div id="feedback" role="status" aria-live="polite"></div>
+            <details id="model" hidden><summary>Show model answer</summary><p id="model-text" lang="de"></p></details>
+          </div>
+          <div class="composer-footer">
+            <button id="skip" class="link" type="button" hidden>Skip</button>
+            <div class="dock-actions">
+              <button id="check" type="submit" form="gap-form" hidden>Check</button>
+              <button id="next" type="button" hidden>Next task</button>
+            </div>
           </div>
         </div>
-        <div id="task-summary"></div>
       </div>
+      <div id="task-summary"></div>
       <section class="map-column" aria-label="Map">
         <figure class="map-figure">
           <div id="map-shell" class="map-shell">
@@ -64,35 +99,6 @@
           <p id="map-description" class="visually-hidden"></p>
         </figure>
       </section>
-      <div class="answer-column">
-        <p class="turn-label" id="answer-heading">You answer</p>
-        <section class="answer" aria-labelledby="answer-heading">
-          <div class="composer">
-            <div class="composer-log">
-              <form id="gap-form" hidden>
-                <div id="gaps" lang="de"></div>
-              </form>
-              <form id="text-form" hidden>
-                <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text" lang="de"></p></details>
-                <label for="directions">Your directions in German</label>
-                <textarea id="directions" rows="6" lang="de"></textarea>
-                <div class="phrase-pocket" role="group" aria-labelledby="phrase-heading">
-                  <h3 id="phrase-heading">Phrase pocket</h3>
-                  <p>Add a phrase or write your own.</p>
-                  <div id="phrases" class="phrases"></div>
-                </div>
-              </form>
-            </div>
-            <div class="composer-footer">
-              <button id="check" type="submit" form="gap-form" hidden>Check directions</button>
-              <button id="next" type="button" hidden>Next task</button>
-              <button id="skip" class="link" type="button" hidden>Skip task</button>
-            </div>
-          </div>
-          <div id="feedback" role="status" aria-live="polite"></div>
-          <details id="model" hidden><summary>Show model answer</summary><p id="model-text" lang="de"></p></details>
-        </section>
-      </div>
     </div>
   </main>
   <footer class="game-footer">

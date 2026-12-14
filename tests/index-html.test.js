@@ -30,24 +30,26 @@ test('the document is English and German content is marked', () => {
   assert.match(html, /id="map-label-caption"[^>]*lang="de"/);
 });
 
-test('task summary sits between the dialog balloon and the composer', () => {
-  const task = html.indexOf('id="task"');
+test('task summary sits above the map', () => {
+  const exchange = html.indexOf('class="exchange"');
   const summary = html.indexOf('id="task-summary"');
-  const composer = html.indexOf('class="composer"');
+  const map = html.indexOf('class="map-column"');
 
-  assert.ok(task < summary && summary < composer, 'expected #task, then #task-summary, then .composer');
+  assert.ok(exchange < summary && summary < map, 'expected .exchange, then #task-summary, then .map-column');
 });
 
 test('the task balloon starts with a spinner and accessible loading text', () => {
   assert.match(html, /<div class="task" id="task" aria-live="polite"><span class="task-spinner" aria-hidden="true"><\/span><span class="visually-hidden">Preparing tasks&hellip;<\/span><\/div>/);
 });
 
-test('the task band precedes the map and the answer', () => {
-  const band = html.indexOf('class="task-band"');
-  const map = html.indexOf('class="map-column"');
-  const composer = html.indexOf('class="composer"');
+test('the traveler and the answer share one exchange', () => {
+  const exchange = html.indexOf('class="exchange"');
+  const traveler = html.indexOf('class="traveler"');
+  const answer = html.indexOf('class="answer"');
+  const dock = html.indexOf('class="composer-footer"');
 
-  assert.ok(band !== -1 && band < map && map < composer, 'expected .task-band, then .map-column, then .composer');
+  assert.ok(exchange !== -1 && exchange < traveler && traveler < answer && answer < dock,
+    'expected .exchange to wrap .traveler, .answer and .composer-footer');
 });
 
 test('map zoom controls overlay the map shell', () => {

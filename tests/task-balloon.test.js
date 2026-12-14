@@ -26,5 +26,5 @@ test('a loaded task balloon lifts off the page with a soft shadow', () => {
 });
 
 test('the task balloon hugs its text instead of stretching', () => {
-  assert.match(rule('.task-band .task'), /flex: 0 1 auto/);
+  assert.match(rule('.traveler .task'), /flex: 0 1 auto/);
 });
