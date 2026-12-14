@@ -23,3 +23,7 @@ test('a loaded task balloon gets a rim of its clothes colour at 20%', () => {
 test('a loaded task balloon lifts off the band with a soft shadow', () => {
   assert.match(rule('.task-loaded'), /box-shadow:[^;]*var\(--shadow\)/);
 });
+
+test('the task balloon hugs its text instead of stretching', () => {
+  assert.match(rule('.task-band .task'), /flex: 0 1 auto/);
+});
