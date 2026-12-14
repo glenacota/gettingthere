@@ -24,9 +24,10 @@ test('halo colours come from the start and destination palette tokens', () => {
   assert.match(css, /#map-destination-marker \.map-marker-halo \{[^}]*stroke: var\(--orange-d\)/);
 });
 
-test('marker motion stops under reduced motion', () => {
+test('motion stops under reduced motion', () => {
   const block = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/);
   assert.ok(block, 'expected a reduced-motion block');
   assert.match(block[1], /\.map-marker-halo \{[^}]*animation: none/);
   assert.match(block[1], /#map-start-marker path \{[^}]*animation: none/);
+  assert.match(block[1], /\.task-spinner \{[^}]*animation: none/);
 });

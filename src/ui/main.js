@@ -144,6 +144,7 @@ function beginTask({ moveFocus = false } = {}) {
   elements['traveler-portrait'].innerHTML = portrait.markup;
   // The balloon wears the traveler's clothes colour so each task reads as theirs.
   elements.task.style.setProperty('--task-bg', portrait.clothes);
+  elements.task.classList.add('task-loaded');
   stage = 'gaps';
   elements.task.replaceChildren();
   const title = document.createElement('h2');

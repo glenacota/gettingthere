@@ -38,6 +38,10 @@ test('task summary sits between the dialog balloon and the composer', () => {
   assert.ok(task < summary && summary < composer, 'expected #task, then #task-summary, then .composer');
 });
 
+test('the task balloon starts with a spinner and accessible loading text', () => {
+  assert.match(html, /<div class="task" id="task" aria-live="polite"><span class="task-spinner" aria-hidden="true"><\/span><span class="visually-hidden">Preparing tasks&hellip;<\/span><\/div>/);
+});
+
 test('the task band precedes the map and the answer', () => {
   const band = html.indexOf('class="task-band"');
   const map = html.indexOf('class="map-column"');
