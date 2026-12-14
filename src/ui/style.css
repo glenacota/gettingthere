@@ -40,7 +40,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .score strong { margin-left: .3rem; }
 .workspace { display: grid; grid-template-columns: minmax(330px, 420px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1rem 1.25rem; align-items: stretch; height: min(820px, calc(100dvh - 11rem)); min-height: 540px; padding: 1rem 0 0; margin-top: .5rem; }
 .exchange-column { display: flex; grid-area: 1 / 1 / 3 / 2; min-width: 0; min-height: 0; }
-.exchange { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); }
+.exchange { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .thread { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 1rem; overflow: auto; }
 #task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; }
 .map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:.2rem;}
@@ -96,7 +96,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .map-help { margin: 0; }
 .map-help summary { color: var(--teal-d); font-size: .78rem; }
 .map-help span { display: block; max-width: 100ch; margin-top: .35rem; }
-.answer { position: relative; min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line-teal); border-radius: 1.1rem 1.1rem 0 1.1rem; background: var(--teal-l); }
+.answer { position: relative; min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line-teal); border-radius: 1.1rem 1.1rem 0 1.1rem; background: var(--teal-l); margin-bottom: 2rem}
 /* A rotated square: its right and bottom borders become the two tail edges,
    so the 1px outline meets the balloon border exactly at the base. */
 .answer::after { content: ""; position: absolute; right: -8px; bottom: 7px; width: 10px; height: 10px; background: var(--teal-l); border-right: 1px solid var(--line-teal); border-bottom: 1px solid var(--line-teal); transform: rotate(-45deg); transform-origin: 100% 100%; }
@@ -132,7 +132,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .composer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .9rem; border-bottom: 1px solid var(--line); color: var(--teal-d); font-size: .72rem; font-weight: 700; }
 .composer-head span { color: var(--muted); font-weight: 400; }
 .composer-log { padding: 0; }
-.composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border-top: 1px solid var(--line); background: var(--bg); }
+.composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 0; }
 .dock-actions { display: flex; align-items: center; gap: .4rem; margin-left: auto; }
 .composer-footer button { margin: 0; }
 .composer-footer .link { padding: .4rem; border: 0; background: none; color: var(--teal-d); font-size: .8rem; font-weight: 400; text-decoration: underline; }
