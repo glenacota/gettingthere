@@ -141,7 +141,7 @@ test('parser diagnostics use English interface copy', () => {
   const typo = germanLanguagePack.parse('Nehmen Sie die 2. Strase links.', riversideGridTown);
 
   assert.equal(empty.diagnostics[0].message, 'Enter some directions.');
-  assert.equal(grammar.diagnostics[0].message, 'Check the article and case.');
+  assert.match(grammar.diagnostics[0].message, /^After “bis” use “zum”.*“bis zum Bahnhof”\.$/);
   assert.match(typo.diagnostics[0].message, /^Did you mean “.+”\?$/);
 });
 
@@ -362,4 +362,45 @@ test('parser still rejects unknown phrasing with an existing diagnostic', () => 
   assert.equal(result.success, false);
   assert.deepEqual(result.instructions, []);
   assert.equal(result.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+});
+
+// One wrong article per phrase kind, with a landmark of each gender.
+const articleCases = {
+  at: [
+    ['Biegen Sie an der Bahnhof links ab.', 'am Bahnhof'],
+    ['Biegen Sie an dem Schule links ab.', 'an der Schule'],
+    ['Biegen Sie an der Café Brückenkante links ab.', 'am Café Brückenkante'],
+  ],
+  until: [
+    ['Gehen Sie bis zur Bahnhof.', 'bis zum Bahnhof'],
+    ['Gehen Sie bis zum Schule.', 'bis zur Schule'],
+    ['Gehen Sie bis zur Café Brückenkante.', 'bis zum Café Brückenkante'],
+  ],
+  pass: [
+    ['Gehen Sie an der Markt vorbei.', 'am Markt vorbei'],
+    ['Gehen Sie an dem Schule vorbei.', 'an der Schule vorbei'],
+    ['Gehen Sie an der Café Brückenkante vorbei.', 'am Café Brückenkante vorbei'],
+  ],
+};
+
+for (const [kind, cases] of Object.entries(articleCases)) {
+  test(`wrong article hint for ${kind} names the correct phrase in every gender`, () => {
+    for (const [text, expected] of cases) {
+      const result = germanLanguagePack.parse(text, riversideGridTown);
+
+      assert.equal(result.success, true, text);
+      assert.deepEqual(result.diagnostics.map(({ code }) => code), ['WRONG_ARTICLE_OR_CASE'], text);
+      assert.ok(result.diagnostics[0].message.includes(`“${expected}”`), result.diagnostics[0].message);
+    }
+  });
+}
+
+test('correct article produces no grammar hint', () => {
+  for (const text of [
+    'Biegen Sie an der Schule links ab.',
+    'Gehen Sie bis zum Bahnhof.',
+    'Gehen Sie am Markt vorbei.',
+  ]) {
+    assert.deepEqual(germanLanguagePack.parse(text, riversideGridTown).diagnostics, [], text);
+  }
 });

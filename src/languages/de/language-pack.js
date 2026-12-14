@@ -43,9 +43,13 @@ export const landmarkGenders = Object.freeze({
   castle: 'neuter',
 });
 
+const AT_PREFIXES = Object.freeze(['an dem', 'an der', 'an den', 'an die', 'an das', 'an des', 'am', 'an']);
+
 const ARTICLE_PREFIXES = Object.freeze({
-  at: Object.freeze(['an dem', 'an der', 'an den', 'an die', 'an das', 'an des', 'am', 'an']),
+  at: AT_PREFIXES,
   until: Object.freeze(['zu dem', 'zu der', 'zu den', 'zu die', 'zu das', 'zu des', 'zum', 'zur', 'zu']),
+  // "vorbei an" takes the same article forms as "an", so it shares the check.
+  pass: AT_PREFIXES,
 });
 
 const ORDINAL_WORDS = Object.freeze([
@@ -133,6 +137,22 @@ const DIAGNOSTIC_MESSAGES = Object.freeze({
   invalidText: 'Directions must be text.',
   grammarNote: 'Check the article and case.',
   unrecognizedText: 'This phrasing was not recognized.',
+});
+
+// Each hint names the rule and quotes the correct phrase for this landmark, so it is never generic.
+const GRAMMAR_HINTS = Object.freeze({
+  at: (landmark) =>
+    landmarkGender(landmark) === 'feminine'
+      ? `After “an” use “an der” for a feminine place, e.g. “${atPhrase(landmark)}”.`
+      : `After “an” use “am” for a masculine or neuter place, e.g. “${atPhrase(landmark)}”.`,
+  until: (landmark) =>
+    landmarkGender(landmark) === 'feminine'
+      ? `After “bis” use “zur” for a feminine place, e.g. “bis ${untilPhrase(landmark)}”.`
+      : `After “bis” use “zum” for a masculine or neuter place, e.g. “bis ${untilPhrase(landmark)}”.`,
+  pass: (landmark) =>
+    landmarkGender(landmark) === 'feminine'
+      ? `Before “vorbei” use “an der” for a feminine place, e.g. “${passPhrase(landmark)}”.`
+      : `Before “vorbei” use “am” for a masculine or neuter place, e.g. “${passPhrase(landmark)}”.`,
 });
 
 const DIAGNOSTIC_CODES = Object.freeze({
@@ -355,7 +375,7 @@ function matchLandmarkPhrase(text, role, town) {
     landmark,
     diagnostics: equivalentPrefixes.includes(prefix)
       ? []
-      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note')],
+      : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, GRAMMAR_HINTS[role](landmark), 'note')],
   };
 }
 
@@ -466,7 +486,7 @@ function parseClause(clause, town) {
 
   const passMatch = clause.match(/^gehen sie (.+) vorbei$/);
   if (passMatch) {
-    const landmark = matchLandmarkPhrase(passMatch[1], 'at', town);
+    const landmark = matchLandmarkPhrase(passMatch[1], 'pass', town);
     if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
     if (landmark.status === 'matched') {
       return {
