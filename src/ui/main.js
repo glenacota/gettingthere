@@ -4,13 +4,14 @@ import { germanLanguagePack as pack } from '../languages/de/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
 import { focusTaskStart } from './focus.js';
+import { syncFilledState, fitSelectWidth, splitSentenceEnd } from './gap-slots.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
 import { taskSummary } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 
-const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
+const EVENTS = Object.freeze({ CHANGE: 'change', CLICK: 'click', SUBMIT: 'submit' });
 const FAILURE_MESSAGES = Object.freeze({
   no_exit: 'There is no street ahead.',
   no_turn: 'There is no street in that direction.',
@@ -53,6 +54,16 @@ function german(text) {
   span.lang = 'de';
   span.textContent = text;
   return span;
+}
+
+const slotCanvas = document.createElement('canvas');
+const slotContext = slotCanvas.getContext('2d');
+
+// Width of a gap option in the slot's own font, so the select hugs its chosen text.
+function measureSlotText(select, text) {
+  const style = getComputedStyle(select);
+  slotContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return slotContext.measureText(text).width;
 }
 
 function renderTaskSummary() {
@@ -119,22 +130,31 @@ function renderGaps() {
         select.setAttribute('aria-label', `Instruction ${index + 1}, missing phrase`);
         const placeholder = document.createElement('option');
         placeholder.value = '';
-        placeholder.textContent = 'Choose…';
+        placeholder.textContent = '...';
         select.append(placeholder);
-        task.gaps[index].choices.forEach((choice, choiceIndex) => {
+        const labelTexts = task.gaps[index].choices.map((choice) =>
+          partIndex === 0 ? template.formatFirstPart(choice.text) : choice.text);
+        // The final dot belongs to the sentence, so it stays as fixed text outside the dropdown.
+        const { labels, sentenceEnd } = splitSentenceEnd(labelTexts);
+        labels.forEach((label, choiceIndex) => {
           const option = document.createElement('option');
           option.value = String(choiceIndex);
           option.lang = 'de';
-          option.textContent = partIndex === 0 ? template.formatFirstPart(choice.text) : choice.text;
+          option.textContent = label;
           select.append(option);
         });
         row.append(select);
+        if (sentenceEnd) {
+          select.classList.add('sentence-end');
+          row.append('.');
+        }
       } else {
         row.append(part.renderValue(part.value));
       }
     }
     elements.gaps.append(row);
   }
+  for (const select of elements.gaps.querySelectorAll('select')) fitSelectWidth(select, measureSlotText);
 }
 
 function beginTask({ moveFocus = false } = {}) {
@@ -178,6 +198,12 @@ function feedbackFor(result) {
   const message = FAILURE_MESSAGES[simulation.reason] ?? `The route cannot continue (${simulation.reason}).`;
   return `Instruction ${simulation.failedAt + 1}: ${message} The walker is at ${location}. Try again.`;
 }
+
+elements.gaps.addEventListener(EVENTS.CHANGE, (event) => {
+  if (!event.target.matches('select')) return;
+  syncFilledState(event.target);
+  fitSelectWidth(event.target, measureSlotText);
+});
 
 elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   event.preventDefault();

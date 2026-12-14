@@ -122,12 +122,20 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .composer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .9rem; border-bottom: 1px solid var(--line); color: var(--teal-d); font-size: .72rem; font-weight: 700; }
 .composer-head span { color: var(--muted); font-weight: 400; }
 .composer-log { padding: 0 1rem; }
-#gaps .gap:first-child { border-top: 0; }
 .composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem; border-radius: 0 0 .25rem .9rem; background: var(--bg) }
 .composer-footer button { margin: 0; }
 .composer-footer .link { padding: .4rem; border: 0; background: none; color: var(--teal-d); font-size: .8rem; font-weight: 400; text-decoration: underline; }
 .composer-footer .link:hover { color: var(--ink); }
-.gap { padding: .5rem 0; border-top: 1px solid var(--line); line-height: 2; }
+#gaps { padding: .6rem 0; }
+.gap { display: inline; line-height: 2.3; margin-right: .5em}
+.gap + .gap { margin-left: .35em; }
+#gaps select { display: inline-block; max-width: 100%; border: none; border-bottom: 1px solid var(--field); border-radius: 0; background: var(--card); color: var(--ink); vertical-align: baseline; }
+#gaps select:not(.filled) { color: var(--field); font-size: .9rem; font-style: italic; }
+#gaps select option { color: var(--ink); }
+#gaps select option[value=""] { color: var(--muted); }
+#gaps select:hover { border-color: var(--teal); }
+#gaps select.sentence-end { margin-right: .1rem; }
+#gaps select.filled { border-color: var(--teal); background: var(--teal-l); }
 label { display: block; margin: 1rem 0 .4rem; font-weight: 700; font-size: .85rem; }
 select, textarea, button { font: inherit; }
 select { max-width: 100%; padding: .35rem; border: 1px solid var(--field); border-radius: .4rem; background: var(--card); color: var(--ink); }
@@ -174,5 +182,4 @@ summary { cursor: pointer; }
   .answer .composer { display: block; }
   .answer .composer-log { overflow: visible; }
   .answer .composer-footer { position: sticky; bottom: 0; z-index: 2; }
-  .gap { padding: .55rem 0; line-height: 2.1; }
 }
