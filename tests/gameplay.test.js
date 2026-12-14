@@ -17,6 +17,7 @@ test('eligible tasks round-trip their model and have usable gap choices', () => 
   for (const pair of pool) {
     for (const task of pair.tasks) {
       assert.ok(task.route.turns >= 1 && task.route.turns <= 2);
+      assert.ok(task.instructions.length <= 6);
       assert.equal(evaluateDirections(riversideGridTown, germanLanguagePack, task, task.text).points, 2);
       assert.ok(task.slots.every((slot) => slot.options.length >= 2));
     }
@@ -71,7 +72,7 @@ test('gap choices reconstruct a valid model and allow equivalent alternate comma
 });
 
 test('scores longer routes and reports parse or simulation failures', () => {
-  const task = findTask('castle', 'old-church', 'west');
+  const task = findTask('castle', 'fire-station', 'west');
   assert.ok(task);
   const evaluate = (text) => evaluateDirections(riversideGridTown, germanLanguagePack, task, text);
   assert.equal(evaluate(task.text).points, 2);

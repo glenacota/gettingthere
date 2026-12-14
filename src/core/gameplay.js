@@ -4,6 +4,8 @@ import { simulateInstructions } from './simulation.js';
 
 const MIN_TURNS = 1;
 const MAX_TURNS = 2;
+// Six sentences is as much as a player can hold in mind while planning an answer.
+const MAX_INSTRUCTIONS = 6;
 const MAX_CHOICES = 3;
 const COMMAND_CHOICES = Object.freeze([
   Object.freeze({ type: 'STRAIGHT' }),
@@ -86,7 +88,7 @@ export function createTaskPool(town, pack) {
         const route = findSimplestRoute(town, start.anchor, destination.anchor, heading);
         if (!route || route.turns < MIN_TURNS || route.turns > MAX_TURNS) continue;
         const instructions = modelInstructions(town, route, destination);
-        if (!instructions) continue;
+        if (!instructions || instructions.length > MAX_INSTRUCTIONS) continue;
         const text = pack.render(instructions, town);
         const parsed = pack.parse(text, town);
         if (!parsed.success || !simulateInstructions(town, start.anchor, destination.id, heading, parsed.instructions).success) continue;
