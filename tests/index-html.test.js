@@ -61,7 +61,7 @@ test('map zoom controls overlay the map shell', () => {
 });
 
 test('the long map caption folds into a help disclosure', () => {
-  assert.match(html, /<figcaption id="map-caption"><strong>Riverside Grid<\/strong>\s*<details class="map-help"><summary>Map help<\/summary>/);
+  assert.match(html, /<figcaption id="map-caption"><strong>Riverside Map<\/strong>\s*<details class="map-help"><summary>Map help<\/summary>/);
 });
 
 test('the footer credits the repository and links support', () => {

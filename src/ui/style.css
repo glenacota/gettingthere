@@ -43,7 +43,7 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .exchange { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); }
 .thread { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 1rem; overflow: auto; }
 #task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; }
-.map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:1rem;}
+.map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:.2rem;}
 .map-figure { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; min-height: 0; margin: 0; }
 .map-tools { position: absolute; z-index: 4; top: .6rem; right: .6rem; display: flex; gap: .35rem; margin: 0; }
 .map-tools .map-zoom { min-width: 2.5rem; margin: 0; padding: .45rem .7rem; box-shadow: 0 2px 6px var(--shadow); }
@@ -92,10 +92,10 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .map-start-edge { background: var(--blue); }
 .map-destination-edge { background: var(--orange-d); }
 .map-label-caption { position: absolute; z-index: 3; max-width: calc(100% - 1rem); padding: .45rem .65rem; border-radius: .4rem; background: var(--ink); color: white; font-size: 1rem; font-weight: bold; }
-.map-figure figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin: .6rem .25rem 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.map-figure figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin: 1rem 1rem .6rem; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .map-help { margin: 0; }
 .map-help summary { color: var(--teal-d); font-size: .78rem; }
-.map-help span { display: block; max-width: 80ch; margin-top: .35rem; }
+.map-help span { display: block; max-width: 100ch; margin-top: .35rem; }
 .answer { position: relative; min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line-teal); border-radius: 1.1rem 1.1rem 0 1.1rem; background: var(--teal-l); }
 /* A rotated square: its right and bottom borders become the two tail edges,
    so the 1px outline meets the balloon border exactly at the base. */
