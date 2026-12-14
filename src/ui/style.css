@@ -38,13 +38,13 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .brand-mark svg { display: block; width: 100%; height: 100%; }
 .score { margin: 0; padding: .55rem .85rem; border-radius: 2rem; background: var(--orange-l); color: var(--orange-d); font-size: .85rem; }
 .score strong { margin-left: .3rem; }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 420px); grid-template-rows: auto minmax(0, 1fr); gap: 1rem 1.25rem; align-items: stretch; height: min(820px, calc(100dvh - 11rem)); min-height: 540px; padding: 1rem 0 0; margin-top: .5rem; }
+.workspace { display: grid; grid-template-columns: minmax(330px, 420px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1rem 1.25rem; align-items: stretch; height: min(820px, calc(100dvh - 11rem)); min-height: 540px; padding: 1rem 0 0; margin-top: .5rem; }
 .task-band { display: contents; }
 .task-band .traveler { grid-area: 1 / 1 / 2 / 2; align-items: start; min-width: 0; margin: 0; }
 .task-band .task { flex: 0 1 auto; padding: .8rem; }
 .task-band .task-chips { margin: 0; }
 #task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; }
-.map-column { display: flex; grid-area: 2 / 1 / 3 / 2; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:1rem;}
+.map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:1rem;}
 .map-figure { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; min-height: 0; margin: 0; }
 .map-tools { position: absolute; z-index: 4; top: .6rem; right: .6rem; display: flex; gap: .35rem; margin: 0; }
 .map-tools .map-zoom { min-width: 2.5rem; margin: 0; padding: .45rem .7rem; box-shadow: 0 2px 6px var(--shadow); }
@@ -97,14 +97,14 @@ main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3
 .map-help { margin: 0; }
 .map-help summary { color: var(--teal-d); font-size: .78rem; }
 .map-help span { display: block; max-width: 80ch; margin-top: .35rem; }
-.answer { display: flex; flex-direction: column; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; padding: 1rem; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); }
+.answer { display: flex; flex-direction: column; grid-area: 2 / 1 / 3 / 2; min-width: 0; min-height: 0; padding: 1rem; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); }
 .answer .composer { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .answer .composer-log { flex: 1 1 auto; overflow: auto; min-height: 0; }
 .answer .composer-footer { margin-top: auto; }
 #feedback, #model { flex: 0 0 auto; }
 .traveler { display: flex; align-items: end; gap: .6rem; margin-bottom: .8rem; }
 .traveler-portrait { flex: 0 0 62.4px; width: 62.4px; height: 74.4px} 
-.task { min-width: 0; padding: .9rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: #fff; font-size: .88rem; line-height: 1.45; }
+.task { min-width: 0; padding: .9rem 1rem; border-radius: .2rem 1rem 1rem 1rem; background: #fff; font-size: .88rem; line-height: 1.45; }
 .task-loaded { box-shadow: 0 2px 4px var(--shadow); }
 /* .8s keeps the wheel visibly turning without strobing. */
 .task-spinner { display: inline-block; width: 1.25rem; height: 1.25rem; border: .2rem solid var(--line-teal); border-top-color: var(--teal-d); border-radius: 50%; animation: task-spin .8s linear infinite; }
