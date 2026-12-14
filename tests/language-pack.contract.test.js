@@ -50,7 +50,7 @@ for (const pack of languagePacks) {
   test('language pack exports the shared contract', () => {
     assert.deepEqual(
       Object.keys(pack).sort(),
-      ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render'].sort(),
+      ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render', 'taskQuestion'].sort(),
     );
     assert.ok(Object.values(pack.labels.streets).every((label) => typeof label === 'string'));
     assert.ok(Object.values(pack.labels.landmarks).every((label) => typeof label === 'string'));
@@ -95,7 +95,7 @@ test('German renderer uses landmark gender and preserves proper names', () => {
   );
   assert.equal(
     render([{ type: 'UNTIL', target: 'junction' }], riversideGridTown),
-    'Gehen Sie bis zum nächsten Knotenpunkt.',
+    'Gehen Sie bis zur nächsten Kreuzung.',
   );
 });
 
@@ -151,7 +151,7 @@ test('parser suggests one unique edit-distance-one word correction', () => {
   assert.equal(result.success, false);
   assert.deepEqual(result.instructions, []);
   assert.equal(result.diagnostics[0].code, 'TYPO_SUGGESTION');
-  assert.equal(result.diagnostics[0].suggestion, 'Nehmen Sie die 2. Straße links.');
+  assert.equal(result.diagnostics[0].suggestion, 'Nehmen Sie die zweite Straße links.');
 });
 
 test('parser does not guess when typo has multiple valid corrections', () => {
@@ -233,7 +233,60 @@ test('gap-fill continuation text is formatted by the language pack', () => {
   const phrase = (template) =>
     template.prefix + template.formatFirstPart(template.parts[0].renderValue(template.parts[0].value));
   assert.equal(phrase(templates[0]), 'Biegen Sie links ab.');
-  assert.equal(phrase(templates[1]), 'Dann gehen Sie geradeaus.');
-  assert.equal(phrase(templates[2]), 'Dann sind Sie angekommen.');
+  assert.equal(phrase(templates[1]), 'Danach gehen Sie geradeaus.');
+  assert.equal(phrase(templates[2]), 'Dann sind Sie da.');
   assert.equal(germanLanguagePack.parse(templates.map(phrase).join(' '), riversideGridTown).success, true);
+});
+
+test('ordinal words and digits parse to the same street number', () => {
+  const words = germanLanguagePack.parse('Nehmen Sie die zweite Straße links.', riversideGridTown);
+  const digits = germanLanguagePack.parse('Nehmen Sie die 2. Straße links.', riversideGridTown);
+
+  assert.deepEqual(words.instructions, [{ type: 'TAKE_NTH', n: 2, side: 'left' }]);
+  assert.deepEqual(digits.instructions, words.instructions);
+  assert.equal(
+    germanLanguagePack.render([{ type: 'TAKE_NTH', n: 13, side: 'right' }], riversideGridTown),
+    'Nehmen Sie die 13. Straße rechts.',
+  );
+});
+
+test('the river article note appears only for unidiomatic articles', () => {
+  const idiomatic = germanLanguagePack.parse('Gehen Sie an dem Fluss entlang.', riversideGridTown);
+  const unidiomatic = germanLanguagePack.parse('Gehen Sie an der Fluss entlang.', riversideGridTown);
+
+  assert.equal(idiomatic.success, true);
+  assert.deepEqual(idiomatic.diagnostics, []);
+  assert.deepEqual(unidiomatic.diagnostics.map(({ code }) => code), ['WRONG_ARTICLE_OR_CASE']);
+});
+
+test('connectors follow the sequence and parse back to the same instructions', () => {
+  const instructions = [
+    { type: 'TURN', turn: 'left' },
+    { type: 'UNTIL', target: 'junction' },
+    { type: 'TURN', turn: 'right' },
+    { type: 'STRAIGHT' },
+  ];
+  const text = germanLanguagePack.render(instructions, riversideGridTown);
+
+  assert.equal(
+    text,
+    'Biegen Sie links ab. Danach gehen Sie bis zur nächsten Kreuzung. Dort biegen Sie rechts ab. Danach gehen Sie geradeaus.',
+  );
+  assert.deepEqual(germanLanguagePack.parse(text, riversideGridTown).instructions, instructions);
+});
+
+test('German task question names both landmarks with the right article', () => {
+  assert.equal(
+    germanLanguagePack.taskQuestion(station, school),
+    'Entschuldigung! Ich bin am Bahnhof. Wie komme ich zur Schule?',
+  );
+  assert.throws(() => germanLanguagePack.taskQuestion(station, { kind: 'unknown' }), RangeError);
+});
+
+test('a proper name that already contains the kind is not repeated', () => {
+  const park = riversideGridTown.landmarks.find(({ id }) => id === 'rose-park');
+  assert.equal(
+    germanLanguagePack.render([{ type: 'UNTIL', landmark: park.id }], riversideGridTown),
+    'Gehen Sie bis zum Rosenpark.',
+  );
 });

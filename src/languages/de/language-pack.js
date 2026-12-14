@@ -48,6 +48,34 @@ const ARTICLE_PREFIXES = Object.freeze({
   until: Object.freeze(['zu dem', 'zu der', 'zu den', 'zu die', 'zu das', 'zu des', 'zum', 'zur', 'zu']),
 });
 
+const ORDINAL_WORDS = Object.freeze([
+  'erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste',
+  'siebte', 'achte', 'neunte', 'zehnte', 'elfte', 'zwölfte',
+]);
+
+// Spoken German uses ordinal words; digits are kept for streets beyond twelve.
+function ordinalText(n) {
+  return n <= ORDINAL_WORDS.length ? ORDINAL_WORDS[n - 1] : `${n}.`;
+}
+
+function ordinalValue(token) {
+  const digits = token.match(/^(\d+)\.$/);
+  if (digits) {
+    const n = Number(digits[1]);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+  const index = ORDINAL_WORDS.indexOf(token);
+  return index === -1 ? null : index + 1;
+}
+
+// Only these article forms are idiomatic for the river; others are accepted with a note.
+const RIVER_PATTERN = /^gehen sie (am|an dem|den|an den|an der|an die|an das|an des|dem|der|die|das) fluss entlang$/;
+const RIVER_PHRASES_WITHOUT_NOTE = Object.freeze(['am', 'an dem', 'den']);
+
+const ARRIVE_PHRASES = Object.freeze([
+  'sie sind da', 'sind sie da', 'sie sind angekommen', 'sind sie angekommen',
+]);
+
 const TYPO_VOCABULARY = Object.freeze([
   'biegen',
   'sie',
@@ -80,7 +108,8 @@ const TYPO_VOCABULARY = Object.freeze([
   'sind',
   'angekommen',
   'naechsten',
-  'knotenpunkt',
+  'kreuzung',
+  'über',
 ]);
 
 // User-facing diagnostics stay in the interface language (English), never the target language.
@@ -145,7 +174,10 @@ function requireLandmark(town, landmarkId) {
 
 function landmarkNoun(landmark) {
   const label = labels.landmarks[landmark.kind];
-  return landmark.name ? `${label} ${landmark.name}` : label;
+  if (!landmark.name) return label;
+  // A name that already ends in the kind ("Rosenpark") reads as one word, so the kind is not repeated.
+  if (normalize(landmark.name).endsWith(normalize(label))) return landmark.name;
+  return `${label} ${landmark.name}`;
 }
 
 function landmarkGender(landmark) {
@@ -188,7 +220,7 @@ function renderInstruction(instruction, town) {
       if (instruction.side !== 'left' && instruction.side !== 'right') {
         throw new RangeError('TAKE_NTH requires left or right.');
       }
-      return `Nehmen Sie die ${instruction.n}. Straße ${instruction.side === 'left' ? 'links' : 'rechts'}.`;
+      return `Nehmen Sie die ${ordinalText(instruction.n)} Straße ${instruction.side === 'left' ? 'links' : 'rechts'}.`;
     case 'TURN_AT': {
       if (instruction.side !== 'left' && instruction.side !== 'right') {
         throw new RangeError('TURN_AT requires left or right.');
@@ -198,7 +230,7 @@ function renderInstruction(instruction, town) {
     }
     case 'UNTIL':
       if (instruction.target === 'junction') {
-        return 'Gehen Sie bis zum nächsten Knotenpunkt.';
+        return 'Gehen Sie bis zur nächsten Kreuzung.';
       }
       if (typeof instruction.landmark === 'string') {
         return `Gehen Sie bis ${untilPhrase(requireLandmark(town, instruction.landmark))}.`;
@@ -207,14 +239,14 @@ function renderInstruction(instruction, town) {
     case 'PASS':
       return `Gehen Sie ${passPhrase(requireLandmark(town, instruction.landmark))}.`;
     case 'CROSS':
-      if (instruction.kind === 'bridge') return 'Überqueren Sie die Brücke.';
-      if (instruction.kind === 'street') return 'Überqueren Sie die Straße.';
+      if (instruction.kind === 'bridge') return 'Gehen Sie über die Brücke.';
+      if (instruction.kind === 'street') return 'Gehen Sie über die Straße.';
       throw new RangeError('CROSS requires bridge or street.');
     case 'ALONG':
       if (instruction.feature !== 'river') throw new RangeError('ALONG requires the river feature.');
       return 'Gehen Sie am Fluss entlang.';
     case 'ARRIVE':
-      return 'Sie sind angekommen.';
+      return 'Sie sind da.';
     default:
       throw new RangeError(`Unknown instruction type "${instruction.type}".`);
   }
@@ -228,6 +260,20 @@ function validateArrivePosition(instructions) {
   ) {
     throw new RangeError('ARRIVE must be the final instruction.');
   }
+}
+
+// Connectors make each sentence follow from the last: a turn happens where the walker stands.
+function connectorFor(instructions, index) {
+  const isTurn = (instruction) => instruction?.type === 'TURN' || instruction?.type === 'TURN_AT';
+  if (isTurn(instructions[index]) && !isTurn(instructions[index - 1])) return 'Dort ';
+  if (isTurn(instructions[index - 1])) return 'Danach ';
+  return 'Dann ';
+}
+
+// A sentence that follows a connector is no longer capitalized, and "Sie sind" becomes "sind Sie".
+function continueSentence(sentence) {
+  if (sentence.startsWith('Sie sind')) return sentence.replace('Sie sind', 'sind Sie');
+  return sentence.charAt(0).toLowerCase() + sentence.slice(1);
 }
 
 /**
@@ -249,13 +295,18 @@ export function normalize(text) {
 export function render(instructions, town) {
   if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
   validateArrivePosition(instructions);
-  return instructions.map((instruction) => renderInstruction(instruction, town)).join(' ');
+  return instructions
+    .map((instruction, index) => {
+      const sentence = renderInstruction(instruction, town);
+      return index === 0 ? sentence : `${connectorFor(instructions, index)}${continueSentence(sentence)}`;
+    })
+    .join(' ');
 }
 
 function splitClauses(text) {
   const ordinalProtected = normalize(text).replace(/\b(\d+)\./g, '$1\uE000');
   return ordinalProtected
-    .split(/(?:[.,;]|\b(?:und|dann|danach)\b)/)
+    .split(/(?:[.,;]|\b(?:und|dann|danach|dort|anschliessend|zuerst)\b)/)
     .map((clause) => clause.replace(/\uE000/g, '.').trim())
     .map((clause) => clause.replace(/^bitte(?:\s+|$)/, '').trim())
     .filter(Boolean);
@@ -320,28 +371,26 @@ function parseClause(clause, town) {
   if (clause === 'gehen sie geradeaus') {
     return { instruction: { type: 'STRAIGHT' }, diagnostics: [] };
   }
-  if (clause === 'gehen sie bis zum naechsten knotenpunkt') {
+  if (clause === 'gehen sie bis zur naechsten kreuzung') {
     return { instruction: { type: 'UNTIL', target: 'junction' }, diagnostics: [] };
   }
-  if (clause === 'gehen sie am fluss entlang') {
-    return { instruction: { type: 'ALONG', feature: 'river' }, diagnostics: [] };
-  }
-  if (/^gehen sie an (?:dem|der|den|die|das|des)? ?fluss entlang$/.test(clause)) {
+  const riverMatch = clause.match(RIVER_PATTERN);
+  if (riverMatch) {
     return {
       instruction: { type: 'ALONG', feature: 'river' },
-      diagnostics: [
-        makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note'),
-      ],
+      diagnostics: RIVER_PHRASES_WITHOUT_NOTE.includes(riverMatch[1])
+        ? []
+        : [makeDiagnostic(DIAGNOSTIC_CODES.WRONG_ARTICLE_OR_CASE, DIAGNOSTIC_MESSAGES.grammarNote, 'note')],
     };
   }
-  if (clause === 'sie sind angekommen' || clause === 'sind sie angekommen') {
+  if (ARRIVE_PHRASES.includes(clause)) {
     return { instruction: { type: 'ARRIVE' }, diagnostics: [] };
   }
 
-  const nthMatch = clause.match(/^nehmen sie die (\d+)\. strasse (links|rechts)$/);
+  const nthMatch = clause.match(/^nehmen sie die (\S+) strasse (links|rechts)$/);
   if (nthMatch) {
-    const n = Number(nthMatch[1]);
-    if (Number.isSafeInteger(n) && n > 0) {
+    const n = ordinalValue(nthMatch[1]);
+    if (n !== null) {
       return {
         instruction: { type: 'TAKE_NTH', n, side: nthMatch[2] === 'links' ? 'left' : 'right' },
         diagnostics: [],
@@ -389,7 +438,7 @@ function parseClause(clause, town) {
     }
   }
 
-  const crossMatch = clause.match(/^überqueren sie (.+)$/);
+  const crossMatch = clause.match(/^(?:überqueren sie|gehen sie über) (.+)$/);
   if (crossMatch) {
     const crossing = matchCrossing(crossMatch[1]);
     if (crossing) return crossing;
@@ -574,7 +623,7 @@ export function gapFillTemplates(instructions, town) {
             textPart('Nehmen Sie die '),
             slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
               if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
-              return `${n}.`;
+              return ordinalText(n);
             }),
             textPart(' Straße '),
             slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
@@ -611,7 +660,7 @@ export function gapFillTemplates(instructions, town) {
           ]);
         case 'CROSS':
           return makeTemplate(instruction, [
-            textPart('Überqueren Sie '),
+            textPart('Gehen Sie über '),
             slotPart(SLOT_TYPES.CROSSING, instruction.kind, (kind) => {
               if (kind === 'bridge') return 'die Brücke';
               if (kind === 'street') return 'die Straße';
@@ -624,12 +673,22 @@ export function gapFillTemplates(instructions, town) {
       }
     }).map((template, index) => Object.freeze({
       ...template,
-      prefix: index === 0 ? '' : 'Dann ',
-      formatFirstPart: index === 0 ? (text) => text : (text) =>
-        text.startsWith('Sie sind') ? text.replace('Sie sind', 'sind Sie') :
-          text.charAt(0).toLowerCase() + text.slice(1),
+      prefix: index === 0 ? '' : connectorFor(instructions, index),
+      formatFirstPart: index === 0 ? (text) => text : continueSentence,
     })),
   );
+}
+
+/**
+ * Word the opening question of a Task: where the walker is, and where they want to go.
+ */
+export function taskQuestion(start, destination) {
+  for (const landmark of [start, destination]) {
+    if (!labels.landmarks[landmark?.kind] || !landmarkGenders[landmark.kind]) {
+      throw new RangeError('Task landmarks need a German label and gender.');
+    }
+  }
+  return `Entschuldigung! Ich bin ${atPhrase(start)}. Wie komme ich ${untilPhrase(destination)}?`;
 }
 
 /** German language pack implementing the shared language-pack contract. */
@@ -639,4 +698,5 @@ export const germanLanguagePack = Object.freeze({
   parse,
   render,
   gapFillTemplates,
+  taskQuestion,
 });

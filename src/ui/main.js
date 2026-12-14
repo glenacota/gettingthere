@@ -146,13 +146,7 @@ function beginTask({ moveFocus = false } = {}) {
   const title = document.createElement('h2');
   title.id = 'task-heading';
   title.className = 'task-heading';
-  title.append(
-    'Excuse me! How do I get from ',
-    german(landmarkName(pack.labels, task.start)),
-    ' to ',
-    german(landmarkName(pack.labels, task.destination)),
-    '?',
-  );
+  title.append(german(pack.taskQuestion(task.start, task.destination)));
   elements.task.append(title);
   elements['task-summary'].replaceChildren(renderTaskSummary());
   elements['gap-form'].hidden = false;

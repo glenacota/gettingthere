@@ -147,16 +147,17 @@ export function chooseTask(pool, random, previous = null) {
 
 /** Reconstruct text from the chosen gap values and visible template parts. */
 export function renderGapDirections(task, choices) {
-  return task.templates.map((template, instructionIndex) =>
-    template.parts.map((part, partIndex) => {
+  return task.templates.map((template, instructionIndex) => {
+    const body = template.parts.map((part, partIndex) => {
       if (part.type === 'text') return part.text;
       const choice = partIndex === task.gaps[instructionIndex].index
         ? task.gaps[instructionIndex].choices[choices[instructionIndex]]
         : { value: part.value };
       if (!choice) throw new Error('Choose an answer for every gap.');
       return part.renderValue(choice.value);
-    }).join(''),
-  ).join(' ');
+    }).join('');
+    return template.prefix + template.formatFirstPart(body);
+  }).join(' ');
 }
 
 /** Parse and simulate an answer; valid routes are scored against the simplest route. */

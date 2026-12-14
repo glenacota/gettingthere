@@ -6,4 +6,5 @@ export {
   normalize,
   parse,
   render,
+  taskQuestion,
 } from './language-pack.js';

@@ -61,10 +61,10 @@ test('gap choices reconstruct a valid model and allow equivalent alternate comma
   const text = renderGapDirections(task, correct);
   assert.equal(evaluateDirections(riversideGridTown, germanLanguagePack, task, text).points, 2);
   const commandIndex = task.gaps.findIndex((gap) =>
-    gap.choices.some(({ text: option }) => option === 'Gehen Sie bis zum nächsten Knotenpunkt.'));
+    gap.choices.some(({ text: option }) => option === 'Gehen Sie bis zur nächsten Kreuzung.'));
   assert.notEqual(commandIndex, -1);
   correct[commandIndex] = task.gaps[commandIndex].choices.findIndex(
-    ({ text: option }) => option === 'Gehen Sie bis zum nächsten Knotenpunkt.',
+    ({ text: option }) => option === 'Gehen Sie bis zur nächsten Kreuzung.',
   );
   assert.equal(evaluateDirections(riversideGridTown, germanLanguagePack, task, renderGapDirections(task, correct)).points, 2);
   assert.throws(() => renderGapDirections(task, []), /Choose an answer/);
