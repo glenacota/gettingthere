@@ -8,6 +8,7 @@ import { italianLanguagePack } from './it/index.js';
 export const LANGUAGES = Object.freeze({
   de: Object.freeze({
     code: 'de',
+    nativeName: 'Deutsch',
     englishName: 'German',
     htmlLang: 'de',
     composerHeading: 'auf Deutsch',
@@ -15,6 +16,7 @@ export const LANGUAGES = Object.freeze({
   }),
   it: Object.freeze({
     code: 'it',
+    nativeName: 'Italiano',
     englishName: 'Italian',
     htmlLang: 'it',
     composerHeading: 'in italiano',

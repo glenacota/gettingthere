@@ -30,6 +30,19 @@ test('the document is English and German content is marked', () => {
   assert.match(html, /id="map-label-caption"[^>]*lang="de"/);
 });
 
+test('the language picker is an accessible listbox popover', () => {
+  const trigger = html.match(/<button[^>]*id="language-trigger"[^>]*>/)[0];
+  assert.match(trigger, /aria-haspopup="listbox"/);
+  assert.match(trigger, /aria-expanded="false"/);
+  assert.match(trigger, /aria-controls="language-menu"/);
+  assert.match(html, /<span class="language-name" id="language-name" lang="de">Deutsch<\/span>/);
+
+  const menu = html.match(/<ul[^>]*id="language-menu"[^>]*>/)[0];
+  assert.match(menu, /role="listbox"/);
+  assert.match(menu, /aria-label="Language"/);
+  assert.match(menu, /\shidden/);
+});
+
 test('task summary sits above the map', () => {
   const exchange = html.indexOf('class="exchange"');
   const summary = html.indexOf('id="task-summary"');

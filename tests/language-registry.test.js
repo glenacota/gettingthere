@@ -16,6 +16,7 @@ test('the default language is registered', () => {
 test('a known code returns its metadata and pack', () => {
   const language = getLanguage('de');
   assert.equal(language.code, 'de');
+  assert.equal(language.nativeName, 'Deutsch');
   assert.equal(language.englishName, 'German');
   assert.equal(language.htmlLang, 'de');
   assert.equal(language.composerHeading, 'auf Deutsch');

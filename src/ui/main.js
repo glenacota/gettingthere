@@ -6,6 +6,7 @@ import { mountTownMap } from './town-map-view.js';
 import { focusTaskStart } from './focus.js';
 import { syncFilledState, fitSelectWidth, splitSentenceEnd } from './gap-slots.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
+import { mountLanguageSwitcher } from './language-switcher.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
@@ -28,7 +29,7 @@ const FAILURE_MESSAGES = Object.freeze({
   arrive_not_final: 'Arrival must be the final instruction.',
 });
 const elements = Object.fromEntries([
-  'language', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
+  'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
   'gap-form', 'gaps', 'check', 'text-form', 'directions', 'directions-label', 'composer-heading', 'phrases', 'reference', 'reference-text',
@@ -298,7 +299,7 @@ function startLanguage(code) {
   const metadata = getLanguage(code);
   language = code;
   pack = metadata.pack;
-  elements.language.value = code;
+  languageSwitcher.setLanguage(code);
   elements['composer-heading'].textContent = metadata.composerHeading;
   elements['composer-heading'].lang = metadata.htmlLang;
   elements['directions-label'].textContent = `Your directions in ${metadata.englishName}`;
@@ -312,16 +313,17 @@ function startLanguage(code) {
   beginTask();
 }
 
-for (const code of LANGUAGE_CODES) {
-  const option = document.createElement('option');
-  option.value = code;
-  option.textContent = getLanguage(code).englishName;
-  elements.language.append(option);
-}
 // Only a user change is persisted; ?lang= stays a per-load override.
-elements.language.addEventListener(EVENTS.CHANGE, () => {
-  saveLanguage(storage, elements.language.value);
-  startLanguage(elements.language.value);
+const languageSwitcher = mountLanguageSwitcher({
+  trigger: elements['language-trigger'],
+  menu: elements['language-menu'],
+  label: elements['language-name'],
+  codes: LANGUAGE_CODES,
+  selected: language,
+  onSelect(code) {
+    saveLanguage(storage, code);
+    startLanguage(code);
+  },
 });
 
 try {

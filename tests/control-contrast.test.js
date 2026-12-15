@@ -10,6 +10,7 @@ const CONTROLS = [
   { selector: 'textarea', background: '#fffdf7' },
   { selector: '.phrase', background: '#fffdf7' },
   { selector: 'button.secondary', background: '#fffdf7' },
+  { selector: '.language-trigger', background: '#fffdf7' },
 ];
 
 function relativeLuminance(color) {

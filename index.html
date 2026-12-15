@@ -14,9 +14,14 @@
     <header class="game-header">
       <h1><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M33 44v12l11-12Z" fill="#ef8a2b"/><rect x="22" y="24" width="32" height="22" rx="8" fill="#ef8a2b"/><path d="M18 52V31a13 13 0 0 1 13-13h7" fill="none" stroke="#1f7a77" stroke-width="11"/><path d="M38 6l20 12-20 12Z" fill="#1f7a77"/></svg></span> Getting There</h1>
       <div class="header-tools">
-        <div class="language-control">
-          <label for="language">Language</label>
-          <select id="language"></select>
+        <div class="language-picker">
+          <button type="button" class="language-trigger" id="language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="language-menu">
+            <svg class="language-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9Z"/></svg>
+            <span class="visually-hidden">Language:</span>
+            <span class="language-name" id="language-name" lang="de">Deutsch</span>
+            <svg class="language-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="language-menu" id="language-menu" role="listbox" aria-label="Language" hidden></ul>
         </div>
         <p class="score">Score <strong id="score">0</strong></p>
       </div>
