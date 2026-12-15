@@ -194,16 +194,33 @@ test('fits task endpoints with padding and refits when requested', () => {
   navigation.setGeometry({ labels: [], start: { x: 0, y: 1200 }, destination: { x: MAP_LAYOUT.width, y: 1200 }, heading: 'east' });
   navigation.fitTask();
   const zoom = parseFloat(canvas.style.width) / MAP_LAYOUT.width;
-  assert.equal(50 + 0 * zoom - region.scrollLeft, 50);
-  assert.equal(50 + MAP_LAYOUT.width * zoom - region.scrollLeft, 650);
+  // The 375 px short side caps padding at 12% (45 px), below the 50 px cap.
+  assert.equal(50 + 0 * zoom - region.scrollLeft, 45);
+  assert.equal(50 + MAP_LAYOUT.width * zoom - region.scrollLeft, 655);
   assert.equal(startMarker.style.left, '50px');
   assert.equal(startMarker.getAttribute('hidden'), null);
   assert.equal(destinationMarker.getAttribute('hidden'), null);
   assert.equal(startMarker.style.transform, 'translate(-50%, -50%) rotate(90deg)');
-  assert.equal(destinationMarker.style.left, '650px');
+  assert.equal(destinationMarker.style.left, '660px');
   zoomIn.click();
   reset.click();
   assert.equal(parseFloat(canvas.style.width) / MAP_LAYOUT.width, zoom);
+  navigation.destroy();
+});
+
+test('fit-task padding scales down in a short map region', () => {
+  const content = element();
+  const startMarker = element();
+  const destinationMarker = element();
+  const { region, navigation } = setup({ content, startMarker, destinationMarker });
+  region.clientWidth = 345;
+  region.clientHeight = 138;
+  navigation.setGeometry({ labels: [], start: { x: 0, y: 1200 }, destination: { x: MAP_LAYOUT.width, y: 1200 }, heading: 'east' });
+  navigation.fitTask();
+  const padding = 0.12 * 138;
+  const viewportLeft = (marker) => parseFloat(marker.style.left) - region.scrollLeft;
+  assert.ok(Math.abs(viewportLeft(startMarker) - padding) < 1e-6);
+  assert.ok(Math.abs(viewportLeft(destinationMarker) - (345 - padding)) < 1e-6);
   navigation.destroy();
 });
 

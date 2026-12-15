@@ -12,6 +12,9 @@ const EVENTS = Object.freeze({
 const HEADING_ROTATION = Object.freeze({ north: 0, east: 90, south: 180, west: 270 });
 // Leave space for the task markers without requiring a full-Town overview.
 const TASK_PADDING = 50;
+// On a short region, 50 px each side would leave no map; 12% of the shorter
+// side keeps markers off the edge without eating the region.
+const TASK_PADDING_RATIO = 0.12;
 // Below this rendered size, expose a readable caption and larger hit target.
 const CAPTION_THRESHOLD = 13;
 const MIN_TARGET_SIZE = 20;
@@ -368,8 +371,9 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   function fitTask() {
     if (!geometry?.start || !geometry?.destination) return;
     const { start, destination } = geometry;
-    const width = Math.max(1, region.clientWidth - TASK_PADDING * 2);
-    const height = Math.max(1, region.clientHeight - TASK_PADDING * 2);
+    const padding = Math.min(TASK_PADDING, TASK_PADDING_RATIO * Math.min(region.clientWidth, region.clientHeight));
+    const width = Math.max(1, region.clientWidth - padding * 2);
+    const height = Math.max(1, region.clientHeight - padding * 2);
     const next = Math.min(
       MAX_ZOOM,
       width / Math.max(1, Math.abs(start.x - destination.x)),
