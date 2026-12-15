@@ -270,3 +270,55 @@ test('all 36 landmark kinds round-trip UNTIL', () => {
     assert.deepEqual(result.instructions, instructions, `${kind}: ${text}`);
   }
 });
+
+const UNTIL_JUNCTION = { type: 'UNTIL', target: 'junction' };
+const TURN_RIGHT = { type: 'TURN', turn: 'right' };
+
+test('free text with synonyms, fillers and elliptical turns parses like the model answer', () => {
+  const hotel = byKind('hotel');
+  const model = parse(
+    'Vada fino al prossimo incrocio. Poi giri a destra. Poi vada fino al prossimo incrocio. '
+      + 'Poi giri a destra. Poi vada fino all’albergo.',
+    town,
+  );
+  const free = parse(
+    'Vada dritto fino all’incrocio, poi a destra, e ancora a destra all’incrocio successivo. '
+      + 'Poi prosegua fino all’albergo',
+    town,
+  );
+
+  assert.equal(free.success, true, JSON.stringify(free.diagnostics));
+  assert.deepEqual(free.instructions, model.instructions);
+  assert.deepEqual(free.instructions, [
+    UNTIL_JUNCTION, TURN_RIGHT, UNTIL_JUNCTION, TURN_RIGHT, { type: 'UNTIL', landmark: hotel.id },
+  ]);
+  assert.deepEqual(free.diagnostics, []);
+});
+
+test('one clause may expand to several instructions', () => {
+  for (const text of [
+    'A destra al prossimo incrocio.',
+    'Giri a destra all’incrocio successivo.',
+    'All’incrocio svolti a destra.',
+  ]) {
+    const result = parse(text, town);
+    assert.equal(result.success, true, text);
+    assert.deepEqual(result.instructions, [UNTIL_JUNCTION, TURN_RIGHT], text);
+  }
+});
+
+test('movement verb synonyms are accepted and tu forms are noted', () => {
+  assert.deepEqual(parse('Continui dritto.', town).instructions, [{ type: 'STRAIGHT' }]);
+  const informal = parse('Prosegui fino al prossimo incrocio.', town);
+  assert.deepEqual(informal.instructions, [UNTIL_JUNCTION]);
+  assert.deepEqual(informal.diagnostics.map(({ code }) => code), ['INFORMAL_REGISTER']);
+});
+
+test('flexible clauses stay all-or-nothing and still reject nonsense', () => {
+  const result = parse('A destra, poi qualcosa di strano.', town);
+  assert.equal(result.success, false);
+  assert.deepEqual(result.instructions, []);
+  assert.equal(result.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+  assert.equal(parse('Prosegua.', town).success, false);
+  assert.equal(parse('A destra al prossimo semaforo.', town).success, false);
+});

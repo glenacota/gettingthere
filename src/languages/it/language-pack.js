@@ -455,6 +455,89 @@ function parseClause(clause, town) {
   return null;
 }
 
+// Fillers that only add emphasis or sequencing; "poi" and "e" are already clause separators.
+const LEADING_FILLERS = /^(?:(?:ancora|quindi|allora|infine|dopo|poi)\s+)+/;
+// Formal verbs first, then the tu forms that earn a register note.
+const MOVE_VERBS = Object.freeze({
+  vada: false, prosegua: false, continui: false, proceda: false,
+  vai: true, prosegui: true, continua: true, procedi: true,
+});
+const TURN_VERBS = Object.freeze({ giri: false, svolti: false, gira: true, svolta: true });
+const FORWARD_WORDS = '(?:dritto|diritto|avanti)';
+// "al prossimo incrocio", "all'incrocio", "all'incrocio successivo".
+const JUNCTION_PHRASE = "(?:al|all')\\s?(?:prossimo )?incrocio(?: successivo| seguente)?";
+const JUNCTION_ONLY = new RegExp(`^${JUNCTION_PHRASE}$`);
+
+function sideOf(word) {
+  return word === 'sinistra' ? 'left' : 'right';
+}
+
+// "a destra", "giri a destra", plus an optional junction: "a destra al prossimo incrocio".
+function parseFlexibleTurn(clause) {
+  const match = clause.match(/^(?:(giri|svolti|gira|svolta) )?a (sinistra|destra)(?: (.+))?$/);
+  if (!match) return null;
+  const [, verb, side, rest] = match;
+  const turn = { type: 'TURN', turn: sideOf(side) };
+  const diagnostics = verb && TURN_VERBS[verb] ? [informalNote()] : [];
+  if (rest === undefined) return { instructions: [turn], diagnostics };
+  if (!JUNCTION_ONLY.test(rest)) return null;
+  return { instructions: [{ type: 'UNTIL', target: 'junction' }, turn], diagnostics };
+}
+
+// "all'incrocio svolti a destra": the junction comes first, then a turn.
+function parseJunctionThenTurn(clause) {
+  const match = clause.match(new RegExp(`^(${JUNCTION_PHRASE}) (.+)$`));
+  if (!match) return null;
+  const turn = parseFlexibleTurn(match[2]);
+  if (!turn || turn.instructions.length !== 1) return null;
+  return {
+    instructions: [{ type: 'UNTIL', target: 'junction' }, ...turn.instructions],
+    diagnostics: turn.diagnostics,
+  };
+}
+
+// "prosegua dritto", "vada dritto fino all'incrocio", "continui fino all'albergo".
+function parseFlexibleMove(clause, town) {
+  const match = clause.match(new RegExp(`^(${Object.keys(MOVE_VERBS).join('|')})(?: ${FORWARD_WORDS})?(?: (.+))?$`));
+  if (!match) return null;
+  const [whole, verb, rest] = match;
+  const diagnostics = MOVE_VERBS[verb] ? [informalNote()] : [];
+  if (rest === undefined) {
+    // A bare verb says nothing about where to stop, so only "dritto" makes it an instruction.
+    return new RegExp(`${FORWARD_WORDS}$`).test(whole)
+      ? { instructions: [{ type: 'STRAIGHT' }], diagnostics }
+      : null;
+  }
+  if (rest.startsWith('fino ')) {
+    const target = rest.slice('fino '.length);
+    if (JUNCTION_ONLY.test(target)) {
+      return { instructions: [{ type: 'UNTIL', target: 'junction' }], diagnostics };
+    }
+    const landmark = matchLandmarkPhrase(target, town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched') {
+      return {
+        instructions: [{ type: 'UNTIL', landmark: landmark.landmark.id }],
+        diagnostics: [...diagnostics, ...landmark.diagnostics],
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Fallback for clauses the strict forms miss: synonyms, fillers, a missing verb, or one clause
+ * that stands for several instructions. It runs only after parseClause finds nothing, so the
+ * canonical rendering always parses exactly as before.
+ */
+function parseFlexibleClause(clause, town) {
+  const stripped = clause.replace(LEADING_FILLERS, '').trim();
+  if (!stripped) return null;
+  return parseFlexibleMove(stripped, town)
+    ?? parseFlexibleTurn(stripped)
+    ?? parseJunctionThenTurn(stripped);
+}
+
 function editDistanceIsOne(first, second) {
   if (Math.abs(first.length - second.length) > 1) return false;
   let firstIndex = 0;
@@ -534,9 +617,10 @@ export function parse(text, town) {
   let failed = false;
 
   for (const [index, clause] of clauses.entries()) {
-    const parsed = parseClause(clause, town);
-    if (parsed?.instruction) {
-      parsedInstructions.push(parsed.instruction);
+    const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
+    const instructions = parsed?.instructions ?? (parsed?.instruction ? [parsed.instruction] : null);
+    if (instructions) {
+      parsedInstructions.push(...instructions);
       diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
       continue;
     }
