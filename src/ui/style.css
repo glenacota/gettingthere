@@ -235,6 +235,9 @@ summary { cursor: pointer; }
      while leaving the question and gap-fill room. The 460 px cap stops the
      map dominating a tall iPad portrait screen. */
   .map-shell { flex: 0 0 auto; height: clamp(260px, 42dvh, 460px); }
+  /* The keyboard leaves little height, so the map becomes a strip and the
+     writing field keeps the rest of the visual viewport. */
+  body.keyboard-open .map-shell { height: 96px; }
   .exchange-column { order: 3; flex: 0 1 auto; min-height: 0; }
 }
 

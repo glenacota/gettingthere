@@ -12,8 +12,9 @@ import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
 import { taskSummary } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
+import { KEYBOARD_OPEN_CLASS, KEYBOARD_SETTLE_MS, trackSoftKeyboard } from './soft-keyboard.js';
 
-const EVENTS = Object.freeze({ CHANGE: 'change', CLICK: 'click', SUBMIT: 'submit' });
+const EVENTS = Object.freeze({ CHANGE: 'change', CLICK: 'click', SUBMIT: 'submit', FOCUS: 'focus', BLUR: 'blur', RESIZE: 'resize' });
 const FAILURE_MESSAGES = Object.freeze({
   no_exit: 'There is no street ahead.',
   no_turn: 'There is no street in that direction.',
@@ -279,6 +280,26 @@ elements.skip.addEventListener(EVENTS.CLICK, () => {
 });
 elements.next.addEventListener(EVENTS.CLICK, () => {
   if (stage === 'complete') beginTask({ moveFocus: true });
+});
+
+// Once the phone keyboard opens, the sticky map becomes a strip and the
+// writing field is scrolled back into the visual viewport.
+const keyboard = trackSoftKeyboard({ visualViewport: window.visualViewport });
+function setKeyboardOpen(open) {
+  const wasOpen = document.body.classList.contains(KEYBOARD_OPEN_CLASS);
+  document.body.classList.toggle(KEYBOARD_OPEN_CLASS, open);
+  if (open && !wasOpen) {
+    setTimeout(() => elements.directions.scrollIntoView({ block: 'center' }), KEYBOARD_SETTLE_MS);
+  }
+}
+elements.directions.addEventListener(EVENTS.FOCUS, () => keyboard.focus());
+elements.directions.addEventListener(EVENTS.BLUR, () => {
+  keyboard.blur();
+  setKeyboardOpen(false);
+});
+window.visualViewport?.addEventListener(EVENTS.RESIZE, () => {
+  if (document.activeElement !== elements.directions) return;
+  setKeyboardOpen(keyboard.isOpen());
 });
 
 function renderPhrasePocket() {
