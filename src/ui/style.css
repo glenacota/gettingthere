@@ -31,7 +31,7 @@
 body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; }
 .skip-link { position: absolute; z-index: 20; left: 1rem; top: 1rem; padding: .6rem .9rem; border-radius: .5rem; background: var(--ink); color: #fff; font-weight: 700; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-main { flex: 1 0 auto; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .game-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
 .game-header h1 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.25rem; letter-spacing: -.04em; }
 .header-tools { display: flex; align-items: center; gap: .75rem; }
@@ -195,17 +195,14 @@ summary { cursor: pointer; }
 .footer-support { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .7rem; border-radius: 2rem; background: var(--orange-l); color: var(--orange-d); font-weight: 700; text-decoration: none; }
 .footer-support:hover { background: var(--orange); color: var(--card); }
 .footer-support .footer-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 800px) {
-  main { padding: .75rem .75rem 1rem; }
-  .game-footer-inner { padding: .7rem .75rem; }
-  .workspace { display: flex; flex-direction: column; gap: .35rem; height: calc(100dvh - 7rem); min-height: 480px; margin-top: .25rem; padding: .25rem 0 0; }
-  #task-summary { order: 1; align-self: stretch; }
-  .map-column { order: 2; flex: 1 1 0; min-height: 0; }
+/* Small-screen component sizing. Phone portrait and short landscape both
+   need tighter chips, bubbles and map controls; wider portrait tablets keep
+   the desktop sizing. */
+@media (max-width: 800px), (orientation: landscape) and (max-height: 520px) {
   .map-figure figcaption { margin: .35rem .1rem 0; font-size: .7rem; }
   .map-scroll-region { border-width: 4px; }
   .map-tools { top: .4rem; right: .4rem; }
   .map-tools .map-zoom { min-width: 2.2rem; padding: .35rem .5rem; font-size: .8rem; }
-  .exchange-column { order: 3; flex: 0 1 auto; max-height: 58%; min-height: 0; }
   .exchange { border-radius: 1rem; }
   .thread { padding: .6rem; }
   .traveler { gap: .45rem; }
@@ -214,4 +211,32 @@ summary { cursor: pointer; }
   .task-chips { gap: .25rem; }
   .task-chip { padding: .12rem .4rem; font-size: .64rem; }
   .answer { padding: .55rem .65rem; }
+}
+
+/* Stacked layout: portrait phones and tablets. One column with the map above
+   the exchange so the map gets the full width of the screen. */
+@media (max-width: 1024px) and (orientation: portrait) {
+  main { padding: .75rem .75rem 1rem; }
+  .game-footer-inner { padding: .7rem .75rem; }
+  .workspace { display: flex; flex-direction: column; gap: .35rem; height: calc(100dvh - 7rem); min-height: 480px; margin-top: .25rem; padding: .25rem 0 0; }
+  #task-summary { order: 1; align-self: stretch; }
+  .map-column { order: 2; flex: 1 1 0; min-height: 0; }
+  .exchange-column { order: 3; flex: 0 1 auto; max-height: 58%; min-height: 0; }
+}
+
+/* Compact landscape: a phone on its side. Two columns with no fixed
+   min-height; the flex chain makes the workspace fill 100dvh minus the
+   header and footer, and the exchange scrolls inside itself so the page
+   never scrolls behind the touch-capturing map. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { height: 100dvh; overflow: hidden; }
+  main { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: .5rem .75rem; }
+  .game-footer-inner { padding: .35rem .75rem; }
+  .game-header { flex-wrap: nowrap; gap: .5rem; }
+  .game-header h1 { min-width: 0; font-size: 1.1rem; }
+  .workspace { display: grid; flex: 1 1 auto; grid-template-columns: minmax(280px, 42%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: .5rem .75rem; height: auto; min-height: 0; margin-top: .25rem; padding: 0; }
+  #task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; margin-top: 0; }
+  .map-column { grid-area: 2 / 2 / 3 / 3; min-height: 0; }
+  .exchange-column { grid-area: 1 / 1 / 3 / 2; min-height: 0; }
+  .exchange { min-height: 0; }
 }
