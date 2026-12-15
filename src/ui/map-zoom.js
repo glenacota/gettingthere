@@ -23,6 +23,9 @@ const TOUCH_HIGHLIGHT_MS = 4000;
 // Match the existing zoom range while keeping wheel gestures gradual.
 const ZOOM_STEP = 1.25;
 const MAX_ZOOM = 1.5;
+// A landmark illustration stays recognizable at 24 px wide. The fit floor
+// keeps the median landmark from shrinking below that on a small map.
+const TARGET_LANDMARK_PX = 24;
 const WHEEL_ZOOM_RATE = 0.002;
 // Allow ordinary double taps without treating a drag as a tap.
 const DOUBLE_TAP_MS = 350;
@@ -37,6 +40,13 @@ function distance(a, b) {
 
 function midpoint(a, b) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function median(values) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /** Mount map navigation and return methods for updating and framing a task. */
@@ -368,17 +378,27 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     updateEdges();
   }
 
+  function minimumFitZoom() {
+    const widths = (geometry?.labels ?? [])
+      .filter(({ landmark }) => landmark)
+      .map(({ landmark }) => landmark.box.right - landmark.box.left)
+      .filter((width) => width > 0);
+    const medianWidth = median(widths);
+    return medianWidth > 0 ? TARGET_LANDMARK_PX / medianWidth : 0;
+  }
+
   function fitTask() {
     if (!geometry?.start || !geometry?.destination) return;
     const { start, destination } = geometry;
     const padding = Math.min(TASK_PADDING, TASK_PADDING_RATIO * Math.min(region.clientWidth, region.clientHeight));
     const width = Math.max(1, region.clientWidth - padding * 2);
     const height = Math.max(1, region.clientHeight - padding * 2);
-    const next = Math.min(
+    const fitted = Math.min(
       MAX_ZOOM,
       width / Math.max(1, Math.abs(start.x - destination.x)),
       height / Math.max(1, Math.abs(start.y - destination.y)),
     );
+    const next = Math.min(MAX_ZOOM, Math.max(fitted, minimumFitZoom()));
     setZoom(next);
     region.scrollLeft = mapPadding + (start.x + destination.x) * zoom / 2 - region.clientWidth / 2;
     region.scrollTop = mapPadding + (start.y + destination.y) * zoom / 2 - region.clientHeight / 2;

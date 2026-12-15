@@ -224,6 +224,31 @@ test('fit-task padding scales down in a short map region', () => {
   navigation.destroy();
 });
 
+test('fit-task zoom never drops below the landmark legibility floor', () => {
+  const content = element();
+  const { canvas, region, navigation } = setup({ content });
+  region.clientWidth = 345;
+  region.clientHeight = 138;
+  const landmarkLabel = (left, width) => ({
+    text: `Landmark ${left}`, fontSize: 12,
+    box: { left, right: left + width, top: 100, bottom: 118 },
+    landmark: { id: `landmark-${left}`, kind: 'unknown', box: { left, right: left + width, top: 50, bottom: 90 }, marker: { x: left + width / 2, y: 145 } },
+  });
+  navigation.setGeometry({
+    // The street label is wider than any landmark but must not affect the floor.
+    labels: [landmarkLabel(0, 40), landmarkLabel(100, 60), landmarkLabel(200, 80), { text: 'Street', fontSize: 12, box: { left: 0, right: 300, top: 0, bottom: 20 } }],
+    start: { x: 0, y: 1200 }, destination: { x: MAP_LAYOUT.width, y: 1200 }, heading: 'east',
+  });
+  navigation.fitTask();
+  // Median landmark width is 60, so the floor is 24 / 60.
+  const zoom = 0.4;
+  assert.ok(Math.abs(parseFloat(canvas.style.width) / MAP_LAYOUT.width - zoom) < 1e-9);
+  // At the floor the far task no longer fits, so it is centred on the midpoint.
+  assert.ok(Math.abs(region.scrollLeft - (50 + 1200 * zoom - 345 / 2)) < 1e-9);
+  assert.ok(Math.abs(region.scrollTop - (50 + 1200 * zoom - 138 / 2)) < 1e-9);
+  navigation.destroy();
+});
+
 test('off-screen indicators remain distinct and return to their locations', () => {
   const startEdge = element();
   const destinationEdge = element();
