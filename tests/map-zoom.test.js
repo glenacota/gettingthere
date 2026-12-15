@@ -185,6 +185,73 @@ test('landmark hover, keyboard focus, and touch highlights follow input rules', 
   }
 });
 
+test('coarse pointers enlarge label targets only at the legibility floor', () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null, createElement: () => element() };
+  try {
+    const layer = element();
+    let coarse = true;
+    const { zoomIn, navigation } = setup({
+      labelLayer: layer,
+      matchMedia: (query) => ({ matches: coarse && query === '(pointer: coarse)' }),
+    });
+    const labels = [{
+      text: 'Rathaus', fontSize: 12, box: { left: 100, right: 120, top: 100, bottom: 118 },
+      landmark: {
+        id: 'town-hall', kind: 'unknown',
+        box: { left: 100, right: 120, top: 100, bottom: 120 }, marker: { x: 110, y: 110 },
+      },
+    }];
+    navigation.setGeometry({ labels, start: null, destination: null });
+    const target = layer.children[0];
+    // Zoom 1 is below the 1.2 floor (24 / 20 px landmark), so targets stay small.
+    assert.equal(target.style.width, '20px');
+    assert.equal(target.style.height, '20px');
+    while (!zoomIn.disabled) zoomIn.click();
+    assert.equal(target.style.width, '44px');
+    assert.equal(target.style.height, '44px');
+    coarse = false;
+    navigation.setGeometry({ labels, start: null, destination: null });
+    assert.equal(target.style.width, '30px'); // 20 x 1.5: a mouse keeps the drawn size.
+    assert.equal(target.style.height, '27px');
+    navigation.destroy();
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
+test('the landmark nearest the tap wins when touch targets overlap', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null, createElement: () => element() };
+  try {
+    const layer = element();
+    const caption = element();
+    const { region, navigation } = setup({
+      labelLayer: layer, caption, shell: element(),
+      matchMedia: () => ({ matches: true }),
+    });
+    const landmark = (id, left) => ({
+      text: id, fontSize: 12, box: { left, right: left + 40, top: 100, bottom: 118 },
+      landmark: {
+        id, kind: 'unknown',
+        box: { left, right: left + 40, top: 100, bottom: 120 }, marker: { x: left + 20, y: 110 },
+      },
+    });
+    navigation.setGeometry({ labels: [landmark('A', 100), landmark('B', 110)], start: null, destination: null });
+    const [, second] = layer.children;
+    // Both 44 px targets contain the point, and B is on top in DOM order.
+    const event = { pointerId: 1, pointerType: 'touch', clientX: 115, clientY: 110, target: second };
+    region.dispatch('pointerdown', event);
+    region.dispatch('pointerup', event);
+    assert.equal(caption.textContent, 'A');
+    navigation.destroy();
+    t.mock.timers.tick(4000);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
 test('fits task endpoints with padding and refits when requested', () => {
   const content = element();
   const startMarker = element();

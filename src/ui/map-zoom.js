@@ -18,6 +18,9 @@ const TASK_PADDING_RATIO = 0.12;
 // Below this rendered size, expose a readable caption and larger hit target.
 const CAPTION_THRESHOLD = 13;
 const MIN_TARGET_SIZE = 20;
+// A finger needs 44 px. Only used at or above the legibility floor: below it
+// the landmark targets would overlap so much that they cover each other.
+const MIN_TOUCH_TARGET_SIZE = 44;
 // Keep touch highlights long enough to identify a landmark without making them permanent.
 const TOUCH_HIGHLIGHT_MS = 4000;
 // Match the existing zoom range while keeping wheel gestures gradual.
@@ -65,6 +68,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   destinationMarker = null,
   signs = {},
   ResizeObserverImplementation = globalThis.ResizeObserver,
+  matchMedia = globalThis.matchMedia,
 } = {}) {
   let zoom = 1;
   let offsetX = 0;
@@ -234,6 +238,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
 
   function positionTargets() {
     if (!labelLayer || !geometry) return;
+    const minimumSize = targetMinimumSize();
     geometry.labels.forEach(({ box, fontSize, landmark }, index) => {
       const target = targets[index];
       const bounds = landmark ? {
@@ -242,8 +247,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
         top: landmark.box.top,
         bottom: box.bottom,
       } : box;
-      const width = Math.max(MIN_TARGET_SIZE, (bounds.right - bounds.left) * zoom);
-      const height = Math.max(MIN_TARGET_SIZE, (bounds.bottom - bounds.top) * zoom);
+      const width = Math.max(minimumSize, (bounds.right - bounds.left) * zoom);
+      const height = Math.max(minimumSize, (bounds.bottom - bounds.top) * zoom);
       target.dataset.fontSize = String(fontSize);
       const left = offsetX + (bounds.left + bounds.right) * zoom / 2 - width / 2;
       const top = offsetY + (bounds.top + bounds.bottom) * zoom / 2 - height / 2;
@@ -274,6 +279,30 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       if (activeTarget.hidden) hideCaption();
       else showCaption(activeTarget);
     }
+  }
+
+  // Overlapping 44 px targets stack in DOM order; the landmark closest to the
+  // tap point is the one the player meant.
+  function landmarkTargetAt(point) {
+    const x = point.x + region.scrollLeft;
+    const y = point.y + region.scrollTop;
+    let nearest = null;
+    let nearestDistance = Infinity;
+    for (const target of targets) {
+      if (!target.dataset.landmarkId || target.hidden) continue;
+      const left = parseFloat(target.style.left);
+      const top = parseFloat(target.style.top);
+      const width = parseFloat(target.style.width);
+      const height = parseFloat(target.style.height);
+      if (![left, top, width, height].every(Number.isFinite)) continue;
+      if (x < left || x > left + width || y < top || y > top + height) continue;
+      const targetDistance = Math.hypot(x - (left + width / 2), y - (top + height / 2));
+      if (targetDistance < nearestDistance) {
+        nearestDistance = targetDistance;
+        nearest = target;
+      }
+    }
+    return nearest;
   }
 
   function positionEdge(button, point) {
@@ -399,6 +428,11 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     return medianWidth > 0 ? TARGET_LANDMARK_PX / medianWidth : 0;
   }
 
+  function targetMinimumSize() {
+    const coarse = Boolean(matchMedia?.('(pointer: coarse)')?.matches);
+    return coarse && zoom >= minimumFitZoom() ? MIN_TOUCH_TARGET_SIZE : MIN_TARGET_SIZE;
+  }
+
   function fitTask() {
     if (!geometry?.start || !geometry?.destination) return;
     beginZoomChange();
@@ -508,7 +542,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const point = pointers.get(event.pointerId);
     if (event.type === EVENTS.POINTER_UP && event.pointerType === 'touch' &&
         pointers.size === 1 && !gesture.moved) {
-      const target = event.target.closest('.map-landmark-target');
+      const target = landmarkTargetAt(point) ?? event.target.closest('.map-landmark-target');
       if (target) {
         selectTouchTarget(target);
         lastTap = null;
