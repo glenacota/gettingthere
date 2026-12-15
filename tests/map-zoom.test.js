@@ -282,6 +282,34 @@ test('centres the map when the canvas is smaller than the region', () => {
   }
 });
 
+test('fit task still frames both markers when they are close', () => {
+  const content = element();
+  const startMarker = element();
+  const destinationMarker = element();
+  const { canvas, region, navigation } = setup({ content, startMarker, destinationMarker });
+  region.clientWidth = 345;
+  region.clientHeight = 138;
+  navigation.setGeometry({
+    labels: [], start: { x: 1200, y: 1200 }, destination: { x: 1220, y: 1210 }, heading: 'east',
+  });
+  navigation.fitTask();
+  const zoom = parseFloat(canvas.style.width) / MAP_LAYOUT.width;
+  assert.equal(zoom, 1.5); // A close task hits the maximum zoom.
+  const viewport = (marker) => ({
+    left: parseFloat(marker.style.left) - region.scrollLeft,
+    top: parseFloat(marker.style.top) - region.scrollTop,
+  });
+  const start = viewport(startMarker);
+  const destination = viewport(destinationMarker);
+  for (const { left, top } of [start, destination]) {
+    assert.ok(left >= 0 && left <= region.clientWidth);
+    assert.ok(top >= 0 && top <= region.clientHeight);
+  }
+  assert.ok(Math.abs((destination.left - start.left) - 20 * zoom) < 1e-9);
+  assert.ok(Math.abs((destination.top - start.top) - 10 * zoom) < 1e-9);
+  navigation.destroy();
+});
+
 test('off-screen indicators remain distinct and return to their locations', () => {
   const startEdge = element();
   const destinationEdge = element();
