@@ -55,6 +55,14 @@ test('short landscape keeps two columns without a fixed minimum height', () => {
   assert.doesNotMatch(block, /min-height:\s*(480|540)px/);
 });
 
+test('phone text stays at or above 12 px', () => {
+  const block = mediaBlock('(max-width: 800px), (orientation: landscape) and (max-height: 520px)');
+  for (const selector of ['.task-chip', '.turn-label', '.map-figure figcaption', '.language-option-text small']) {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(block, new RegExp(`${escaped}\\s*(?:,[^{}]*)?\\{[^}]*font-size:\\s*\\.75rem`), `${selector} is below 12 px`);
+  }
+});
+
 test('coarse pointers get 44 px touch targets', () => {
   const block = mediaBlock('(pointer: coarse)');
   const targets = [

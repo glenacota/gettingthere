@@ -205,7 +205,7 @@ summary { cursor: pointer; }
   /* Hiding the label's glyphs, not its text: screen readers still say "Score". */
   .score { padding: .4rem .6rem; font-size: 0; }
   .score strong { margin-left: 0; font-size: .85rem; }
-  .map-figure figcaption { margin: .35rem .1rem 0; font-size: .7rem; }
+  .map-figure figcaption { margin: .35rem .1rem 0; font-size: .75rem; }
   .map-scroll-region { border-width: 4px; }
   .map-tools { top: .4rem; right: .4rem; }
   .map-tools .map-zoom { min-width: 2.2rem; padding: .35rem .5rem; font-size: .8rem; }
@@ -215,7 +215,9 @@ summary { cursor: pointer; }
   .traveler-portrait { flex-basis: 34px; width: 34px; height: 40px; } /* Small enough to leave the question room on a phone. */
   .task { padding: .5rem .7rem; font-size: .8rem; }
   .task-chips { gap: .25rem; }
-  .task-chip { padding: .12rem .4rem; font-size: .64rem; }
+  /* 12 px is the smallest size that stays legible on a phone; chips wrap if needed. */
+  .task-chip { padding: .12rem .4rem; font-size: .75rem; }
+  .turn-label, .language-option-text small { font-size: .75rem; }
   .answer { padding: .55rem .65rem; }
 }
 
