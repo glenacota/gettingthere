@@ -213,15 +213,19 @@ summary { cursor: pointer; }
   .answer { padding: .55rem .65rem; }
 }
 
-/* Stacked layout: portrait phones and tablets. One column with the map above
-   the exchange so the map gets the full width of the screen. */
+/* Stacked layout: portrait phones and tablets. The page scrolls normally and
+   the map sticks to the top while the answer scrolls underneath it. */
 @media (max-width: 1024px) and (orientation: portrait) {
   main { padding: .75rem .75rem 1rem; }
   .game-footer-inner { padding: .7rem .75rem; }
-  .workspace { display: flex; flex-direction: column; gap: .35rem; height: calc(100dvh - 7rem); min-height: 480px; margin-top: .25rem; padding: .25rem 0 0; }
+  .workspace { display: flex; flex-direction: column; gap: .35rem; height: auto; min-height: 0; margin-top: .25rem; padding: .25rem 0 0; }
   #task-summary { order: 1; align-self: stretch; }
-  .map-column { order: 2; flex: 1 1 0; min-height: 0; }
-  .exchange-column { order: 3; flex: 0 1 auto; max-height: 58%; min-height: 0; }
+  .map-column { order: 2; flex: 0 0 auto; position: sticky; top: 0; z-index: 2; }
+  /* 42dvh is about 40% of a 629 px phone viewport (264 px): enough map to read
+     while leaving the question and gap-fill room. The 460 px cap stops the
+     map dominating a tall iPad portrait screen. */
+  .map-shell { flex: 0 0 auto; height: clamp(260px, 42dvh, 460px); }
+  .exchange-column { order: 3; flex: 0 1 auto; min-height: 0; }
 }
 
 /* Compact landscape: a phone on its side. Two columns with no fixed

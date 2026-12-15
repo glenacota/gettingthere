@@ -24,6 +24,15 @@ test('portrait phones and tablets stack the workspace', () => {
   assert.match(block, /\.exchange-column\s*\{[^}]*order:\s*3/);
 });
 
+test('portrait layout sizes the map and lets the page scroll', () => {
+  const block = mediaBlock('(max-width: 1024px) and (orientation: portrait)');
+  assert.match(block, /\.workspace\s*\{[^}]*height:\s*auto/);
+  assert.match(block, /\.workspace\s*\{[^}]*min-height:\s*0/);
+  assert.doesNotMatch(block, /\.exchange-column\s*\{[^}]*max-height/);
+  assert.match(block, /\.map-column\s*\{[^}]*position:\s*sticky/);
+  assert.match(block, /\.map-shell\s*\{[^}]*height:\s*clamp\(260px,\s*42dvh,\s*460px\)/);
+});
+
 test('short landscape keeps two columns without a fixed minimum height', () => {
   const block = mediaBlock('(orientation: landscape) and (max-height: 520px)');
   assert.match(block, /\.workspace\s*\{[^}]*display:\s*grid/);
