@@ -40,6 +40,14 @@ test('phone header stays on one row', () => {
   assert.doesNotMatch(block, /\.score\s*\{[^}]*display:\s*none/);
 });
 
+test('touch scrolling is captured only by the map region', () => {
+  const selectors = [];
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/touch-action:\s*none/.test(body)) selectors.push(selector.trim());
+  }
+  assert.deepEqual(selectors, ['.map-scroll-region']);
+});
+
 test('short landscape keeps two columns without a fixed minimum height', () => {
   const block = mediaBlock('(orientation: landscape) and (max-height: 520px)');
   assert.match(block, /\.workspace\s*\{[^}]*display:\s*grid/);
