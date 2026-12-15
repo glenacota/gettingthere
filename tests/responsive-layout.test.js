@@ -55,6 +55,26 @@ test('short landscape keeps two columns without a fixed minimum height', () => {
   assert.doesNotMatch(block, /min-height:\s*(480|540)px/);
 });
 
+test('coarse pointers get 44 px touch targets', () => {
+  const block = mediaBlock('(pointer: coarse)');
+  const targets = [
+    '.language-trigger',
+    '#gaps select',
+    '.composer-footer button',
+    '.map-tools .map-zoom',
+    '.map-help summary',
+    '.footer-support',
+    '.footer-credit a',
+    '.phrase',
+  ];
+  for (const target of targets) {
+    assert.ok(block.includes(target), `missing touch target for ${target}`);
+  }
+  assert.match(block, /min-height:\s*44px/);
+  // Desktop stays compact: no 44 px floor outside the coarse-pointer block.
+  assert.doesNotMatch(css.replace(block, ''), /min-height:\s*44px/);
+});
+
 test('the old single 800px breakpoint no longer drives the layout', () => {
   assert.doesNotMatch(css, /@media \(max-width: 800px\) \{/);
 });

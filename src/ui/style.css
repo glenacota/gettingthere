@@ -248,3 +248,29 @@ summary { cursor: pointer; }
   .exchange-column { grid-area: 1 / 1 / 3 / 2; min-height: 0; }
   .exchange { min-height: 0; }
 }
+
+/* Touch targets: a finger needs at least 44 x 44 px. This comes last so it
+   wins over the compact sizing above; mouse pointers keep that sizing. */
+@media (pointer: coarse) {
+  .language-trigger,
+  .footer-support,
+  .footer-credit a,
+  .phrase {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  #gaps select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .composer-footer button,
+  .map-tools .map-zoom {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .map-help summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
