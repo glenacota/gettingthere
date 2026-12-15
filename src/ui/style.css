@@ -165,6 +165,8 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 #gaps select option[value=""] { color: var(--muted); }
 #gaps select:hover { border-color: var(--teal); }
 #gaps select.sentence-end { margin-right: .1rem; }
+/* The final dot must never wrap onto a line of its own. */
+.sentence-end-group { display: inline-block; white-space: nowrap; }
 #gaps select.filled { border-color: var(--teal); background: var(--teal-l); }
 label { display: block; margin: 1rem 0 .4rem; font-weight: 700; font-size: .85rem; }
 select, textarea, button { font: inherit; }

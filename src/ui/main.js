@@ -157,10 +157,15 @@ function renderGaps() {
           option.textContent = label;
           select.append(option);
         });
-        row.append(select);
         if (sentenceEnd) {
           select.classList.add('sentence-end');
-          row.append('.');
+          // The dot belongs to the sentence: keep it on the same line as the select.
+          const group = document.createElement('span');
+          group.className = 'sentence-end-group';
+          group.append(select, '.');
+          row.append(group);
+        } else {
+          row.append(select);
         }
       } else {
         row.append(part.renderValue(part.value));
