@@ -12,6 +12,7 @@ Web game to learn giving directions. A cartoon Town is drawn on a canvas; the pl
 - One street-counting rule: count side streets branching off on that side along the current straight run, excluding the one you stand at. The Town validator flags ambiguous tasks.
 - Simplest route = fewest turns, then shortest distance. A longer valid route is a full pass with a "simpler way exists" hint, both routes drawn, model sentence on request.
 - Language packs are code behind one contract (ADR 0002). German v1: formal imperative only; the pack stores noun + gender and derives zum/zur.
+- Italian accepts informal tu with a note; this is an exception to "informal forms out of v1" and does not apply to German.
 - Answer modes: gap-fill (generated from the canonical route via `render`; distractors from the same slot type), then free text (single multi-sentence box split on `.`, `,`, `und`, `dann`, `danach`, `;`). A route-neutral Phrase pocket offers complete editable instructions during free text.
 - Free-text tolerance: case, ä/ae, ß/ss, fillers, edit-distance-1 typos with "did you mean…". Wrong article/case is accepted with a language note.
 - Scoring: 2 points for the simplest route, 1 for a valid longer route, minus 1 per hint. Phrase pocket is reference material, not a hint, and has no penalty. Streak and language choice persist in `localStorage`.
@@ -42,7 +43,7 @@ tests/          node --test
 - **M3 German pack**: complete the language-pack contract, German parsing/rendering, gap-fill templates, and contract tests. (done)
 - **M4 Gameplay**: gap-fill, then free text, scoring, simpler-route feedback. (implemented; learner playtest pending)
 - **M5 Polish**: hints, vocabulary panel, responsive design, accessibility, localStorage.
-- **M6 Second language** (Italian or English): exit gate for v1, proving the architecture.
+- **M6 Second language** (Italian): exit gate for v1, proving the architecture. Design and work plan: [2026-12-14-m6-italian-design.md](specs/2026-12-14-m6-italian-design.md). (done)
 
 ## M1 design and work plan
 
