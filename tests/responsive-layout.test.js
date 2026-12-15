@@ -88,6 +88,12 @@ test('gap selects use 16 px text so iOS does not zoom on focus', () => {
   assert.doesNotMatch(css, /#gaps select:not\(\.filled\)\s*\{[^}]*font-size/);
 });
 
+test('touch gestures do not select or call out map content', () => {
+  assert.match(css, /\.map-scroll-region\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent/);
+  assert.match(css, /\.map-scroll-region\s*\{[^}]*-webkit-user-select:\s*none/);
+  assert.match(css, /#town-map\s*\{[^}]*-webkit-touch-callout:\s*none/);
+});
+
 test('the old single 800px breakpoint no longer drives the layout', () => {
   assert.doesNotMatch(css, /@media \(max-width: 800px\) \{/);
 });

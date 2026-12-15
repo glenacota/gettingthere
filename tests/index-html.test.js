@@ -85,6 +85,12 @@ test('the footer credits the repository and links support', () => {
   assert.match(footer[1], /2026/);
 });
 
+test('the browser chrome colour matches the page background', () => {
+  const css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8');
+  const background = css.match(/--bg:\s*(#[0-9a-f]{6})/i)[1];
+  assert.match(html, new RegExp(`<meta name="theme-color" content="${background}">`, 'i'));
+});
+
 test('the map canvas has the town-map identifier', () => {
   assert.match(html, /<canvas id="town-map"/);
   assert.ok(!ids.includes('map'));
