@@ -64,6 +64,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   ResizeObserverImplementation = globalThis.ResizeObserver,
 } = {}) {
   let zoom = 1;
+  let offsetX = 0;
+  let offsetY = 0;
   let geometry = null;
   let targets = [];
   let activeTarget = null;
@@ -237,8 +239,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       const width = Math.max(MIN_TARGET_SIZE, (bounds.right - bounds.left) * zoom);
       const height = Math.max(MIN_TARGET_SIZE, (bounds.bottom - bounds.top) * zoom);
       target.dataset.fontSize = String(fontSize);
-      const left = (bounds.left + bounds.right) * zoom / 2 - width / 2;
-      const top = (bounds.top + bounds.bottom) * zoom / 2 - height / 2;
+      const left = offsetX + (bounds.left + bounds.right) * zoom / 2 - width / 2;
+      const top = offsetY + (bounds.top + bounds.bottom) * zoom / 2 - height / 2;
       target.style.left = `${left}px`;
       target.style.top = `${top}px`;
       target.style.width = `${width}px`;
@@ -270,8 +272,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
 
   function positionEdge(button, point) {
     if (!button || !point || !shell) return;
-    const x = mapPadding + point.x * zoom - region.scrollLeft;
-    const y = mapPadding + point.y * zoom - region.scrollTop;
+    const x = offsetX + mapPadding + point.x * zoom - region.scrollLeft;
+    const y = offsetY + mapPadding + point.y * zoom - region.scrollTop;
     const width = region.clientWidth;
     const height = region.clientHeight;
     const margin = EDGE_MARGIN;
@@ -313,8 +315,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       if (!marker) continue;
       marker.toggleAttribute('hidden', !point);
       if (!point) continue;
-      marker.style.left = `${mapPadding + point.x * zoom}px`;
-      marker.style.top = `${mapPadding + point.y * zoom}px`;
+      marker.style.left = `${offsetX + mapPadding + point.x * zoom}px`;
+      marker.style.top = `${offsetY + mapPadding + point.y * zoom}px`;
     }
     if (startMarker && geometry?.heading) {
       startMarker.style.transform = `translate(-50%, -50%) rotate(${HEADING_ROTATION[geometry.heading]}deg)`;
@@ -326,7 +328,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const { river } = geometry;
     const width = Math.max(region.clientWidth, MAP_LAYOUT.width * zoom + 2 * mapPadding);
     const height = Math.max(region.clientHeight, MAP_LAYOUT.height * zoom + 2 * mapPadding);
-    const project = ({ x, y }) => ({ x: mapPadding + x * zoom, y: mapPadding + y * zoom });
+    const project = ({ x, y }) => ({ x: offsetX + mapPadding + x * zoom, y: offsetY + mapPadding + y * zoom });
     const extend = ({ point, inside }) => {
       const edge = project(point);
       const inner = project(inside);
@@ -359,17 +361,21 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
 
   function setZoom(requested, x = region.clientWidth / 2, y = region.clientHeight / 2) {
     const next = Math.max(minimumZoom(), Math.min(MAX_ZOOM, requested));
-    const mapX = (region.scrollLeft + x - mapPadding) / zoom;
-    const mapY = (region.scrollTop + y - mapPadding) / zoom;
+    const mapX = (region.scrollLeft + x - offsetX - mapPadding) / zoom;
+    const mapY = (region.scrollTop + y - offsetY - mapPadding) / zoom;
     zoom = next;
+    // When the map is narrower than the region, centre it instead of leaving
+    // empty green on the right (or bottom).
+    offsetX = Math.max(0, (region.clientWidth - (MAP_LAYOUT.width * zoom + 2 * mapPadding)) / 2);
+    offsetY = Math.max(0, (region.clientHeight - (MAP_LAYOUT.height * zoom + 2 * mapPadding)) / 2);
     canvas.style.width = `${MAP_LAYOUT.width * zoom}px`;
     canvas.style.height = `${MAP_LAYOUT.height * zoom}px`;
     if (content !== canvas) {
       content.style.width = `${MAP_LAYOUT.width * zoom + 2 * mapPadding}px`;
       content.style.height = `${MAP_LAYOUT.height * zoom + 2 * mapPadding}px`;
     }
-    region.scrollLeft = mapPadding + mapX * zoom - x;
-    region.scrollTop = mapPadding + mapY * zoom - y;
+    region.scrollLeft = offsetX + mapPadding + mapX * zoom - x;
+    region.scrollTop = offsetY + mapPadding + mapY * zoom - y;
     zoomIn.disabled = zoom >= MAX_ZOOM;
     zoomOut.disabled = zoom <= minimumZoom();
     positionTargets();
@@ -400,16 +406,16 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     );
     const next = Math.min(MAX_ZOOM, Math.max(fitted, minimumFitZoom()));
     setZoom(next);
-    region.scrollLeft = mapPadding + (start.x + destination.x) * zoom / 2 - region.clientWidth / 2;
-    region.scrollTop = mapPadding + (start.y + destination.y) * zoom / 2 - region.clientHeight / 2;
+    region.scrollLeft = offsetX + mapPadding + (start.x + destination.x) * zoom / 2 - region.clientWidth / 2;
+    region.scrollTop = offsetY + mapPadding + (start.y + destination.y) * zoom / 2 - region.clientHeight / 2;
     hideCaption();
     updateEdges();
   }
 
   function centerOn(point) {
     if (!point) return;
-    region.scrollLeft = mapPadding + point.x * zoom - region.clientWidth / 2;
-    region.scrollTop = mapPadding + point.y * zoom - region.clientHeight / 2;
+    region.scrollLeft = offsetX + mapPadding + point.x * zoom - region.clientWidth / 2;
+    region.scrollTop = offsetY + mapPadding + point.y * zoom - region.clientHeight / 2;
     updateEdges();
   }
 

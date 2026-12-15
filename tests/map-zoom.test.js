@@ -91,9 +91,10 @@ test('river extensions reach viewport edges and stay aligned through zoom and re
   let [startX, startY, topX, topY, endX, endY, bottomX, bottomY] = coordinates();
   assert.equal(Number(riverExtension.getAttribute('width')), 300);
   assert.equal(Number(riverExtension.getAttribute('height')), 800);
-  assert.equal(startY, 50);
+  // The map is 300 px tall inside an 800 px region, so it is centred 250 px down.
+  assert.equal(startY, 300);
   assert.equal(topY, 0);
-  assert.equal(endY, 250);
+  assert.equal(endY, 500);
   assert.equal(bottomY, 800);
   assert.ok(Math.abs((topX - startX) / (topY - startY) - 0.2) < 1e-10);
   assert.ok(Math.abs((bottomX - endX) / (bottomY - endY) - 0.2) < 1e-10);
@@ -247,6 +248,38 @@ test('fit-task zoom never drops below the landmark legibility floor', () => {
   assert.ok(Math.abs(region.scrollLeft - (50 + 1200 * zoom - 345 / 2)) < 1e-9);
   assert.ok(Math.abs(region.scrollTop - (50 + 1200 * zoom - 138 / 2)) < 1e-9);
   navigation.destroy();
+});
+
+test('centres the map when the canvas is smaller than the region', () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null, createElement: () => element() };
+  try {
+    const layer = element();
+    const content = element();
+    const startMarker = element();
+    const destinationMarker = element();
+    const { region, zoomOut, navigation } = setup({ content, labelLayer: layer, startMarker, destinationMarker });
+    region.clientWidth = 1000;
+    region.clientHeight = 600;
+    navigation.setGeometry({
+      labels: [{ text: 'Markt', fontSize: 12, box: { left: 0, right: 40, top: 10, bottom: 20 } }],
+      start: { x: 0, y: 1200 }, destination: { x: MAP_LAYOUT.width, y: 1200 },
+    });
+    while (!zoomOut.disabled) zoomOut.click();
+    // At the minimum zoom the 2400-wide map is 500 px, so the 1000 px region
+    // leaves 200 px of centring offset on each side.
+    const zoom = 500 / MAP_LAYOUT.width;
+    const offsetX = 200;
+    assert.equal(startMarker.style.left, `${offsetX + 50}px`);
+    assert.equal(destinationMarker.style.left, `${offsetX + 50 + MAP_LAYOUT.width * zoom}px`);
+    assert.equal(startMarker.style.top, '300px');
+    const target = layer.children[0];
+    const centre = parseFloat(target.style.left) + parseFloat(target.style.width) / 2;
+    assert.ok(Math.abs(centre - (offsetX + 20 * zoom)) < 1e-9);
+    navigation.destroy();
+  } finally {
+    globalThis.document = previousDocument;
+  }
 });
 
 test('off-screen indicators remain distinct and return to their locations', () => {
