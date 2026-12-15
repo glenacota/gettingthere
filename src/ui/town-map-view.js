@@ -49,6 +49,9 @@ export function mountTownMap(
     layout = null,
     drawMarkers = true,
     onRender = null,
+    zoomActivity = null,
+    requestFrame = (callback) => globalThis.requestAnimationFrame(callback),
+    cancelFrame = (id) => globalThis.cancelAnimationFrame(id),
   } = {},
 ) {
   if (!canvas || typeof canvas.getBoundingClientRect !== 'function') {
@@ -79,8 +82,41 @@ export function mountTownMap(
     onRender?.(geometry);
   };
 
+  // One render per frame at most: several size changes in a frame collapse.
+  let frame = null;
+  let renderAfterZoom = false;
+  const scheduleRender = () => {
+    if (frame !== null) return;
+    frame = requestFrame(() => {
+      frame = null;
+      if (zoomActivity?.isZooming?.()) {
+        renderAfterZoom = true;
+        return;
+      }
+      render();
+    });
+  };
+  const handleResize = () => {
+    // During a pinch the canvas is stretched by CSS; redrawing every step is
+    // what made zooming expensive, so wait for the gesture to settle.
+    if (zoomActivity?.isZooming?.()) {
+      renderAfterZoom = true;
+      return;
+    }
+    scheduleRender();
+  };
+  const unsubscribeSettle = zoomActivity?.onZoomSettled?.(() => {
+    if (!renderAfterZoom) return;
+    renderAfterZoom = false;
+    scheduleRender();
+  }) ?? null;
+
   render();
-  const observer = new ResizeObserverImplementation(render);
+  const observer = new ResizeObserverImplementation(handleResize);
   observer.observe(canvas);
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    unsubscribeSettle?.();
+    if (frame !== null) cancelFrame(frame);
+  };
 }

@@ -105,6 +105,7 @@ function showMap({ routes = [], stop = null } = {}, { fit = false } = {}) {
     overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes, stop },
     layout: MAP_LAYOUT,
     drawMarkers: false,
+    zoomActivity: mapNavigation,
     onRender: (geometry) => mapNavigation.setGeometry(geometry),
   });
   elements['map-description'].textContent += ` Start: ${landmarkName(pack.labels, task.start)}, facing ${task.heading}. Destination: ${landmarkName(pack.labels, task.destination)}.`;

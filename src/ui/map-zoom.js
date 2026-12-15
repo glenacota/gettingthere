@@ -23,6 +23,9 @@ const TOUCH_HIGHLIGHT_MS = 4000;
 // Match the existing zoom range while keeping wheel gestures gradual.
 const ZOOM_STEP = 1.25;
 const MAX_ZOOM = 1.5;
+// A pinch pauses between moves; 150 ms is long enough to treat the pause as
+// the end of the gesture and short enough that the sharp redraw feels immediate.
+const ZOOM_SETTLE_MS = 150;
 // A landmark illustration stays recognizable at 24 px wide. The fit floor
 // keeps the median landmark from shrinking below that on a small map.
 const TARGET_LANDMARK_PX = 24;
@@ -76,6 +79,9 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   let gesture = null;
   let lastTap = null;
   let lastTouchZoom = -Infinity;
+  let zoomSettling = false;
+  let zoomSettleTimer = null;
+  const zoomSettleListeners = new Set();
   const pointers = new Map();
   const mapPadding = content === canvas ? 0 : TASK_PADDING;
 
@@ -395,6 +401,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
 
   function fitTask() {
     if (!geometry?.start || !geometry?.destination) return;
+    beginZoomChange();
     const { start, destination } = geometry;
     const padding = Math.min(TASK_PADDING, TASK_PADDING_RATIO * Math.min(region.clientWidth, region.clientHeight));
     const width = Math.max(1, region.clientWidth - padding * 2);
@@ -424,18 +431,31 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     return { x: event.clientX - rect.left - region.clientLeft, y: event.clientY - rect.top - region.clientTop };
   }
 
-  const onZoomIn = () => setZoom(zoom * ZOOM_STEP);
-  const onZoomOut = () => setZoom(zoom / ZOOM_STEP);
+  // The map view holds its redraws while this is true and renders once on settle.
+  function beginZoomChange() {
+    zoomSettling = true;
+    clearTimeout(zoomSettleTimer);
+    zoomSettleTimer = setTimeout(() => {
+      zoomSettleTimer = null;
+      zoomSettling = false;
+      for (const listener of zoomSettleListeners) listener();
+    }, ZOOM_SETTLE_MS);
+  }
+
+  const onZoomIn = () => { beginZoomChange(); setZoom(zoom * ZOOM_STEP); };
+  const onZoomOut = () => { beginZoomChange(); setZoom(zoom / ZOOM_STEP); };
   const onWheel = (event) => {
     // Ctrl/⌘ + wheel (and trackpad pinch, which reports ctrlKey) zooms the map.
     // A plain wheel scrolls the map region natively so the page is not trapped.
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
+    beginZoomChange();
     const point = localPoint(event);
     setZoom(zoom * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), point.x, point.y);
   };
   const onDoubleClick = (event) => {
     if (event.target.closest('.map-label-target') || performance.now() - lastTouchZoom < 500) return;
+    beginZoomChange();
     const point = localPoint(event);
     setZoom(zoom * ZOOM_STEP, point.x, point.y);
   };
@@ -478,6 +498,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       const span = distance(a, b);
       region.scrollLeft -= center.x - gesture.center.x;
       region.scrollTop -= center.y - gesture.center.y;
+      beginZoomChange();
       setZoom(zoom * span / Math.max(gesture.distance, 1), center.x, center.y);
       gesture = { center, distance: span, moved: true };
     }
@@ -494,6 +515,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       } else {
         const now = performance.now();
         if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && distance(point, lastTap.point) < DOUBLE_TAP_DISTANCE) {
+          beginZoomChange();
           setZoom(zoom * ZOOM_STEP, point.x, point.y);
           lastTouchZoom = now;
           lastTap = null;
@@ -575,6 +597,13 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       positionTargets();
     },
     fitTask,
+    isZooming() {
+      return zoomSettling;
+    },
+    onZoomSettled(listener) {
+      zoomSettleListeners.add(listener);
+      return () => zoomSettleListeners.delete(listener);
+    },
     destroy() {
       zoomIn.removeEventListener(EVENTS.CLICK, onZoomIn);
       zoomOut.removeEventListener(EVENTS.CLICK, onZoomOut);
@@ -592,6 +621,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       caption?.removeEventListener(EVENTS.POINTER_LEAVE, onCaptionLeave);
       observer?.disconnect();
       clearTimeout(touchTimer);
+      clearTimeout(zoomSettleTimer);
+      zoomSettleListeners.clear();
       hideCaption();
       for (const path of riverExtension?.children ?? []) path.removeAttribute('d');
       labelLayer?.replaceChildren();

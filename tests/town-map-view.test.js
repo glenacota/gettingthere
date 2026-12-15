@@ -38,6 +38,29 @@ function makeCanvas() {
   return canvas;
 }
 
+function makeFrames() {
+  let next = 0;
+  const callbacks = new Map();
+  return {
+    request(callback) {
+      next += 1;
+      callbacks.set(next, callback);
+      return next;
+    },
+    cancel(id) {
+      callbacks.delete(id);
+    },
+    flush() {
+      const pending = [...callbacks.values()];
+      callbacks.clear();
+      for (const callback of pending) callback();
+    },
+    get pending() {
+      return callbacks.size;
+    },
+  };
+}
+
 test('accessible map description lists German streets and all destinations', () => {
   const description = getAccessibleMapDescription(riversideGridTown, germanMapLabels);
 
@@ -58,6 +81,7 @@ test('accessible map description lists German streets and all destinations', () 
 test('map view redraws at observed dimensions and disconnects cleanly', () => {
   const canvas = makeCanvas();
   const description = { textContent: '' };
+  const frames = makeFrames();
   let resizeCallback;
   let observedElement;
   let disconnected = false;
@@ -81,6 +105,8 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
     ResizeObserverImplementation: TestResizeObserver,
     getPixelRatio: () => 2,
     onRender: (geometry) => geometries.push(geometry),
+    requestFrame: frames.request,
+    cancelFrame: frames.cancel,
   });
 
   assert.equal(observedElement, canvas);
@@ -93,12 +119,100 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
 
   canvas.setSize(320, 240);
   resizeCallback([{ target: canvas }]);
+  frames.flush();
   assert.equal(canvas.width, 640);
   assert.equal(canvas.height, 480);
   assert.equal(geometries.length, 2);
 
   disconnect();
   assert.equal(disconnected, true);
+});
+
+test('coalesces several size changes in one frame', () => {
+  const canvas = makeCanvas();
+  const description = { textContent: '' };
+  const frames = makeFrames();
+  let resizeCallback;
+  const geometries = [];
+
+  class TestResizeObserver {
+    constructor(callback) {
+      resizeCallback = callback;
+    }
+
+    observe() {}
+
+    disconnect() {}
+  }
+
+  const disconnect = mountTownMap(canvas, description, riversideGridTown, germanMapLabels, {
+    ResizeObserverImplementation: TestResizeObserver,
+    getPixelRatio: () => 2,
+    onRender: (geometry) => geometries.push(geometry),
+    requestFrame: frames.request,
+    cancelFrame: frames.cancel,
+  });
+
+  canvas.setSize(320, 240);
+  resizeCallback([{ target: canvas }]);
+  canvas.setSize(300, 200);
+  resizeCallback([{ target: canvas }]);
+  canvas.setSize(280, 180);
+  resizeCallback([{ target: canvas }]);
+  assert.equal(frames.pending, 1);
+  assert.equal(geometries.length, 1);
+  frames.flush();
+  assert.equal(geometries.length, 2);
+  assert.equal(canvas.width, 560); // The last size wins.
+  disconnect();
+});
+
+test('defers a redraw while zooming and renders once after settle', () => {
+  const canvas = makeCanvas();
+  const description = { textContent: '' };
+  const frames = makeFrames();
+  let resizeCallback;
+  let zooming = true;
+  let settle = null;
+  const geometries = [];
+
+  class TestResizeObserver {
+    constructor(callback) {
+      resizeCallback = callback;
+    }
+
+    observe() {}
+
+    disconnect() {}
+  }
+
+  const zoomActivity = {
+    isZooming: () => zooming,
+    onZoomSettled: (callback) => {
+      settle = callback;
+      return () => {};
+    },
+  };
+
+  const disconnect = mountTownMap(canvas, description, riversideGridTown, germanMapLabels, {
+    ResizeObserverImplementation: TestResizeObserver,
+    getPixelRatio: () => 2,
+    onRender: (geometry) => geometries.push(geometry),
+    zoomActivity,
+    requestFrame: frames.request,
+    cancelFrame: frames.cancel,
+  });
+
+  canvas.setSize(320, 240);
+  resizeCallback([{ target: canvas }]);
+  assert.equal(frames.pending, 0);
+  assert.equal(geometries.length, 1);
+  zooming = false;
+  settle();
+  assert.equal(frames.pending, 1);
+  frames.flush();
+  assert.equal(geometries.length, 2);
+  disconnect();
 });
 
 test('accessible map description lists Italian streets and all destinations', () => {

@@ -431,6 +431,29 @@ test('captions appear only below the readable threshold', () => {
   }
 });
 
+test('reports zooming until the gesture settles', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { zoomIn, navigation } = setup();
+  let settled = 0;
+  const unsubscribe = navigation.onZoomSettled(() => { settled += 1; });
+  assert.equal(navigation.isZooming(), false);
+  zoomIn.click();
+  assert.equal(navigation.isZooming(), true);
+  t.mock.timers.tick(149);
+  assert.equal(settled, 0);
+  zoomIn.click(); // Resets the settle window.
+  t.mock.timers.tick(149);
+  assert.equal(settled, 0);
+  t.mock.timers.tick(1);
+  assert.equal(navigation.isZooming(), false);
+  assert.equal(settled, 1);
+  unsubscribe();
+  zoomIn.click();
+  t.mock.timers.tick(150);
+  assert.equal(settled, 1);
+  navigation.destroy();
+});
+
 test('setSigns redraws landmark highlights with the new signs', () => {
   const previousDocument = globalThis.document;
   globalThis.document = {
