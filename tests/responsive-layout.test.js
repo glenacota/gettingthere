@@ -33,6 +33,13 @@ test('portrait layout sizes the map and lets the page scroll', () => {
   assert.match(block, /\.map-shell\s*\{[^}]*height:\s*clamp\(260px,\s*42dvh,\s*460px\)/);
 });
 
+test('phone header stays on one row', () => {
+  const block = mediaBlock('(max-width: 800px), (orientation: landscape) and (max-height: 520px)');
+  assert.match(block, /\.game-header\s*\{[^}]*flex-wrap:\s*nowrap/);
+  assert.match(block, /\.game-header h1\s*\{[^}]*font-size:\s*1\.1rem/);
+  assert.doesNotMatch(block, /\.score\s*\{[^}]*display:\s*none/);
+});
+
 test('short landscape keeps two columns without a fixed minimum height', () => {
   const block = mediaBlock('(orientation: landscape) and (max-height: 520px)');
   assert.match(block, /\.workspace\s*\{[^}]*display:\s*grid/);

@@ -199,6 +199,12 @@ summary { cursor: pointer; }
    need tighter chips, bubbles and map controls; wider portrait tablets keep
    the desktop sizing. */
 @media (max-width: 800px), (orientation: landscape) and (max-height: 520px) {
+  .game-header { flex-wrap: nowrap; gap: .5rem; }
+  .game-header h1 { min-width: 0; font-size: 1.1rem; }
+  .header-tools { flex: 0 0 auto; gap: .4rem; }
+  /* Hiding the label's glyphs, not its text: screen readers still say "Score". */
+  .score { padding: .4rem .6rem; font-size: 0; }
+  .score strong { margin-left: 0; font-size: .85rem; }
   .map-figure figcaption { margin: .35rem .1rem 0; font-size: .7rem; }
   .map-scroll-region { border-width: 4px; }
   .map-tools { top: .4rem; right: .4rem; }
@@ -236,8 +242,6 @@ summary { cursor: pointer; }
   body { height: 100dvh; overflow: hidden; }
   main { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: .5rem .75rem; }
   .game-footer-inner { padding: .35rem .75rem; }
-  .game-header { flex-wrap: nowrap; gap: .5rem; }
-  .game-header h1 { min-width: 0; font-size: 1.1rem; }
   .workspace { display: grid; flex: 1 1 auto; grid-template-columns: minmax(280px, 42%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: .5rem .75rem; height: auto; min-height: 0; margin-top: .25rem; padding: 0; }
   #task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; margin-top: 0; }
   .map-column { grid-area: 2 / 2 / 3 / 3; min-height: 0; }
