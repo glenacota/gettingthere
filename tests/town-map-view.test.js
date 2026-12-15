@@ -119,6 +119,8 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
 
   canvas.setSize(320, 240);
   resizeCallback([{ target: canvas }]);
+  // No zoom is active, so one frame is queued right away.
+  assert.equal(frames.pending, 1);
   frames.flush();
   assert.equal(canvas.width, 640);
   assert.equal(canvas.height, 480);
