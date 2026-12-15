@@ -1,5 +1,12 @@
 import { renderTownMap } from '../render/town-canvas.js';
 
+// Safari documents a 16,777,216 px canvas limit, so stay just under it. Kept at
+// 16M until a device pass can compare 8M for memory and sharpness.
+const MAX_CANVAS_PIXELS = 16000000;
+// Above 2.5x the eye can't tell on a map this stylised, and the bitmap cost
+// grows with the square of the ratio.
+const MAX_PIXEL_RATIO = 2.5;
+
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -74,7 +81,7 @@ export function mountTownMap(
       width,
       height,
       // Avoid oversized Canvas allocations on high-density mobile screens.
-      pixelRatio: Math.min(getPixelRatio(), Math.sqrt(16000000 / (width * height))),
+      pixelRatio: Math.min(getPixelRatio(), MAX_PIXEL_RATIO, Math.sqrt(MAX_CANVAS_PIXELS / (width * height))),
       overlay,
       layout,
       drawMarkers,

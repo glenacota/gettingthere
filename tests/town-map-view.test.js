@@ -128,6 +128,40 @@ test('map view redraws at observed dimensions and disconnects cleanly', () => {
   assert.equal(disconnected, true);
 });
 
+test('caps the backing-store ratio at 2.5 on dense screens', () => {
+  const canvas = makeCanvas();
+  const description = { textContent: '' };
+  class TestResizeObserver {
+    observe() {}
+
+    disconnect() {}
+  }
+  mountTownMap(canvas, description, riversideGridTown, germanMapLabels, {
+    ResizeObserverImplementation: TestResizeObserver,
+    getPixelRatio: () => 3,
+  });
+  assert.equal(canvas.width, 2000);
+  assert.equal(canvas.height, 1500);
+});
+
+test('keeps the canvas pixel budget cap', () => {
+  const canvas = makeCanvas();
+  canvas.setSize(4000, 4000);
+  const description = { textContent: '' };
+  class TestResizeObserver {
+    observe() {}
+
+    disconnect() {}
+  }
+  mountTownMap(canvas, description, riversideGridTown, germanMapLabels, {
+    ResizeObserverImplementation: TestResizeObserver,
+    getPixelRatio: () => 2,
+  });
+  // 4000 x 4000 is already the 16M budget, so the ratio drops to 1.
+  assert.equal(canvas.width, 4000);
+  assert.equal(canvas.height, 4000);
+});
+
 test('coalesces several size changes in one frame', () => {
   const canvas = makeCanvas();
   const description = { textContent: '' };
