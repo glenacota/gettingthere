@@ -83,6 +83,11 @@ test('coarse pointers get 44 px touch targets', () => {
   assert.doesNotMatch(css.replace(block, ''), /min-height:\s*44px/);
 });
 
+test('gap selects use 16 px text so iOS does not zoom on focus', () => {
+  assert.match(css, /#gaps select\s*\{[^}]*font-size:\s*1rem/);
+  assert.doesNotMatch(css, /#gaps select:not\(\.filled\)\s*\{[^}]*font-size/);
+});
+
 test('the old single 800px breakpoint no longer drives the layout', () => {
   assert.doesNotMatch(css, /@media \(max-width: 800px\) \{/);
 });

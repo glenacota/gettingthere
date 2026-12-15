@@ -159,8 +159,8 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 #gaps { padding: .6rem 0; }
 .gap { display: inline; line-height: 2.3; margin-right: .5em}
 .gap + .gap { margin-left: .35em; }
-#gaps select { display: inline-block; max-width: 100%; border: none; border-bottom: 1px solid var(--field); border-radius: 0; background: var(--card); color: var(--ink); vertical-align: baseline; }
-#gaps select:not(.filled) { color: var(--field); font-size: .9rem; font-style: italic; }
+#gaps select { display: inline-block; max-width: 100%; border: none; border-bottom: 1px solid var(--field); border-radius: 0; background: var(--card); color: var(--ink); font-size: 1rem; vertical-align: baseline; }
+#gaps select:not(.filled) { color: var(--field); font-style: italic; }
 #gaps select option { color: var(--ink); }
 #gaps select option[value=""] { color: var(--muted); }
 #gaps select:hover { border-color: var(--teal); }

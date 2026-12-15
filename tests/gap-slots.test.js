@@ -86,7 +86,8 @@ test('gap selects read as inline slots with a filled state', () => {
   assert.match(slot, /max-width:\s*100%/);
   assert.match(slot, /border-bottom:\s*1px solid var\(--field\)/);
   assert.match(rule('#gaps select:not(.filled)'), /color:\s*var\(--field\)/);
-  assert.match(rule('#gaps select:not(.filled)'), /font-size:\s*\.9rem/);
+  assert.match(slot, /font-size:\s*1rem/); // 16 px keeps iOS from zooming on focus.
+  assert.doesNotMatch(rule('#gaps select:not(.filled)'), /font-size/);
   assert.match(rule('#gaps select.sentence-end'), /margin-right/);
   assert.match(rule('#gaps select.filled'), /border-color:\s*var\(--teal\)/);
 });
