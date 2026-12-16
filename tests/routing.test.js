@@ -121,6 +121,24 @@ test('uses segment IDs to break exact route ties', () => {
   ]);
 });
 
+test('route distance ignores landmark anchors splitting a segment', () => {
+  const town = {
+    junctions: [
+      { id: 'a', x: 0, y: 0 },
+      { id: 'b', x: 18, y: 0 },
+    ],
+    segments: [{ id: 'ab', from: 'a', to: 'b', length: 18, kind: 'street' }],
+    landmarks: [
+      { id: 'midpoint', kind: 'park', anchor: { type: 'segment', segmentId: 'ab', position: 0.5, side: 'right' } },
+    ],
+  };
+
+  const route = planRoute(town, segment('ab', 0.3333333333333333), junction('b'), 'east');
+
+  // One multiplication for the whole stretch, not two halves that round differently.
+  assert.equal(route.distance, 18 * (1 - 0.3333333333333333));
+});
+
 test('routes between partial-segment endpoints and returns exact positions', () => {
   const route = planRoute(
     makeLineTown(),

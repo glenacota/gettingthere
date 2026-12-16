@@ -82,7 +82,7 @@ function compareLabels(first, second) {
   return compareSequences(first.segmentIds, second.segmentIds);
 }
 
-function extendLabel(current, transition, turns, distance) {
+function extendLabel(current, transition, turns) {
   const traversals = current.traversals.slice();
   const lastTraversal = traversals[traversals.length - 1];
   const continuesSameSegment =
@@ -104,13 +104,24 @@ function extendLabel(current, transition, turns, distance) {
     });
   }
 
+  // Keep one chunk per traversal and recompute the sum, so a route's distance is
+  // the same whether or not a landmark anchor split its segment into pieces.
+  const chunkDistances = current.chunkDistances.slice();
+  if (continuesSameSegment) {
+    chunkDistances[chunkDistances.length - 1] =
+      transition.length * Math.abs(transition.toPosition - lastTraversal.fromPosition);
+  } else {
+    chunkDistances.push(transition.distance);
+  }
+
   return {
     turns,
-    distance,
+    distance: chunkDistances.reduce((sum, chunk) => sum + chunk, 0),
     segmentIds: continuesSameSegment
       ? current.segmentIds
       : [...current.segmentIds, transition.segmentId],
     traversals,
+    chunkDistances,
   };
 }
 
@@ -143,6 +154,7 @@ function addTransition(outgoing, fromKey, toKey, segment, fromPosition, toPositi
     toPosition,
     direction,
     distance,
+    length: segment.length,
   });
 }
 
@@ -245,7 +257,13 @@ function makeZeroRoute(resolvedStart, resolvedDestination, startHeading) {
  */
 function searchTree(graph, startKey, startHeading) {
   const { nodeLocations, outgoing } = graph;
-  const initialLabel = { turns: 0, distance: 0, segmentIds: [], traversals: [] };
+  const initialLabel = {
+    turns: 0,
+    distance: 0,
+    segmentIds: [],
+    traversals: [],
+    chunkDistances: [],
+  };
   const initialEntry = { nodeKey: startKey, heading: startHeading, label: initialLabel };
   const bestByState = new Map([[getStateKey(startKey, startHeading), initialEntry]]);
   const pending = [initialEntry];
@@ -263,12 +281,10 @@ function searchTree(graph, startKey, startHeading) {
       const turns =
         current.label.turns +
         (atJunction && transition.direction !== current.heading ? 1 : 0);
-      const distance = current.label.distance + transition.distance;
-      if (!Number.isFinite(distance)) {
+      const label = extendLabel(current.label, transition, turns);
+      if (!Number.isFinite(label.distance)) {
         throw new RangeError('Route distance exceeds the supported numeric range.');
       }
-
-      const label = extendLabel(current.label, transition, turns, distance);
       const nextStateKey = getStateKey(transition.toKey, transition.direction);
       const previous = bestByState.get(nextStateKey);
 

@@ -19,6 +19,22 @@ function landmarkLocation(landmark) {
   return landmark.anchor;
 }
 
+// The two planners split segments at different points, so the same route can sum
+// its lengths in a different order and differ in the last bit. Route decisions
+// still have to match exactly; distances are compared to a micrometre.
+const DISTANCE_SCALE = 1e6;
+
+function comparable(outcome) {
+  if (!outcome.route) return outcome;
+  const { route } = outcome;
+  return {
+    route: {
+      ...route,
+      distance: Math.round(route.distance * DISTANCE_SCALE) / DISTANCE_SCALE,
+    },
+  };
+}
+
 /** Small deterministic generator, so arbitrary positions are the same on every run. */
 function seededRandom(seed) {
   let state = seed;
@@ -42,7 +58,7 @@ test('planner matches legacy routing for every landmark pair and heading', () =>
         const actual = outcome(() =>
           planner.route(landmarkLocation(start), landmarkLocation(destination), heading),
         );
-        assert.deepEqual(actual, expected, `${start.id} -> ${destination.id} facing ${heading}`);
+        assert.deepEqual(comparable(actual), comparable(expected), `${start.id} -> ${destination.id} facing ${heading}`);
         compared += 1;
       }
     }
@@ -72,7 +88,7 @@ test('planner matches legacy routing for arbitrary segment positions', () => {
     for (const heading of HEADINGS) {
       const expected = outcome(() => findLegacyRoute(riversideGridTown, start, destination, heading));
       const actual = outcome(() => planner.route(start, destination, heading));
-      assert.deepEqual(actual, expected, `${JSON.stringify(start)} -> ${JSON.stringify(destination)} facing ${heading}`);
+      assert.deepEqual(comparable(actual), comparable(expected), `${JSON.stringify(start)} -> ${JSON.stringify(destination)} facing ${heading}`);
     }
   }
 });
