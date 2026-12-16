@@ -351,7 +351,7 @@ function drawDetailedLandmark(context, kind, signs) {
       context.beginPath(); context.moveTo(128, 134); context.lineTo(128, 86); context.stroke(); detailPoly(context, [[108, 92], [128, 78], [148, 92]], p.red);
       detailBox(context, 118, 114, 20, 4, p.white, 1); context.beginPath(); context.moveTo(128, 118); context.lineTo(128, 134); context.stroke(); detailGround(context, p.slate);
       break;
-    case 'cinema':
+    case 'cinema': {
       detailBox(context, 22, 54, 116, 80, p.cream, 3); detailBox(context, 44, 34, 72, 100, p.sand, 3);
       detailBox(context, 68, 14, 24, 54, p.terracotta, 4);
       const verticalTitle = requiredSign(signs, 'cinema');
@@ -364,6 +364,7 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 28, 96, 16, 24, p.gold, 2); detailBox(context, 116, 96, 16, 24, p.gold, 2);
       detailBox(context, 54, 96, 52, 38, p.navy, 2); detailBox(context, 68, 102, 24, 32, p.sky, 2); detailGround(context, p.slate);
       break;
+    }
     case 'post_office':
       detailBox(context, 24, 44, 96, 90, p.blue, 3); detailBox(context, 20, 38, 104, 7, p.navy, 2);
       detailBox(context, 54, 20, 36, 22, p.gold, 3); context.beginPath(); context.moveTo(55, 21); context.lineTo(72, 33); context.lineTo(89, 21); context.stroke();
@@ -472,13 +473,14 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 26, 78, 40, 32, p.skyLight, 2); detailBox(context, 94, 78, 40, 32, p.skyLight, 2); detailBox(context, 70, 88, 20, 46, p.sky, 2);
       detailGround(context, p.slate);
       break;
-    case 'restaurant':
+    case 'restaurant': {
       detailBox(context, 22, 46, 116, 88, p.cream, 3); detailSign(context, signs, 'restaurant', 44, 28, 72, 15, p.wood, p.gold, 7.5);
       detailWindowGrid(context, 32, 54, 3, 1, 22, 16, 15, 0, p.sky); const stripeWidth = 124 / 8;
       for (let i = 0; i < 8; i++) detailBox(context, 18 + i * stripeWidth, 78, stripeWidth, 14, i % 2 === 0 ? p.red : p.white, 2);
       detailBox(context, 30, 98, 56, 24, p.skyLight, 2); detailBox(context, 96, 98, 26, 36, p.wood, 2);
       detailBush(context, 24, 134, 14, 8, p.green); detailBush(context, 136, 134, 14, 8, p.green); detailGround(context, p.slate);
       break;
+    }
     case 'factory':
       detailPoly(context, [[32, 66], [36, 24], [46, 24], [50, 66]], p.terracotta); detailPoly(context, [[56, 66], [60, 30], [70, 30], [74, 66]], p.terracotta);
       context.fillStyle = p.smoke; context.beginPath(); context.arc(44, 16, 6, 0, Math.PI * 2); context.arc(52, 13, 7, 0, Math.PI * 2); context.arc(68, 21, 5.5, 0, Math.PI * 2); context.fill(); context.stroke();

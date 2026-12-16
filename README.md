@@ -59,6 +59,7 @@ The German parser accepts case and `ä/ae`, `ß/ss` variants, a leading *bitte*,
 - Native ES modules, with no bundler, no dependencies and no image assets.
 - Canvas for the map. Landmarks, the river and the traveler portraits are drawn by code.
 - Node's built-in test runner.
+- ESLint for linting, as a dev dependency only.
 
 The reasons are in `docs/adr/`.
 
@@ -76,7 +77,10 @@ Then open http://localhost:8000.
 
 ```sh
 npm test      # node --test
+npm run lint  # eslint .
 ```
+
+GitHub Actions runs both on every push and pull request to `main` (`.github/workflows/ci.yml`).
 
 Pure logic is tested in Node with a mock canvas and DOM, so no browser is needed. Test files in `tests/` cover:
 
@@ -99,6 +103,7 @@ src/maps        Town data and validators
 src/ui          screens, map navigation, phrase pocket, portraits
 tests/          node --test
 docs/           ADRs, specs, glossary, plan
+.github/        CI workflow (lint and tests)
 ```
 
 ## 📜 Extend it

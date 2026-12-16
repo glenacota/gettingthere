@@ -9,12 +9,13 @@ GETTING THERE is a web game to learn giving directions in a given language. A ca
 
 # Definition of done
 - `npm test` passes. New logic has new tests.
+- `npm run lint` passes.
 - No unused imports.
 - No new runtime dependency, asset or build step.
 - No git commit or git push, but suggest a one-liner commit message.
 
 # Validation
-Use the scripts in `package.json` to test and serve the app. For rendering or accessibility changes, verify the affected experience in a browser as well as running the relevant tests.
+Use the scripts in `package.json` to lint, test and serve the app. CI (`.github/workflows/ci.yml`) runs lint and tests on every push and pull request to `main`. For rendering or accessibility changes, verify the affected experience in a browser as well as running the relevant tests.
 
 # Conventions
 - Files are kebab-case. Frozen constants are `SCREAMING_SNAKE_CASE`. Mutable module state is module-scoped `let`.

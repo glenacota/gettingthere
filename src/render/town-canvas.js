@@ -1,4 +1,3 @@
-import { getSegmentDirection } from '../core/graph.js';
 import { validatePlayableTown } from '../maps/validate-playable-town.js';
 import { drawLandmarkArt } from './landmark-art.js';
 
@@ -274,10 +273,6 @@ function getLandmarkPoint(landmark, town, junctionsById, project) {
     y: from.y + (to.y - from.y) * anchor.position,
   };
   const length = Math.hypot(to.x - from.x, to.y - from.y);
-  const direction = getSegmentDirection(
-    junctionsById.get(segment.from),
-    junctionsById.get(segment.to),
-  );
   const side = anchor.side === 'left' ? 1 : -1;
   const normal = {
     x: ((to.y - from.y) / length) * side,
