@@ -1,5 +1,5 @@
 import { CARDINAL_DIRECTIONS, getSegmentAtJunction, getSegmentDirection, turnHeading } from './graph.js';
-import { findSimplestRoute } from './routing.js';
+import { createRoutePlanner } from './routing.js';
 import { simulateInstructions } from './simulation.js';
 
 const MIN_TURNS = 1;
@@ -79,13 +79,14 @@ function gapOptions(slot, town) {
  * Enumerate tasks whose simplest route has a playable model and gap-fill choices.
  */
 export function createTaskPool(town, pack) {
+  const planner = createRoutePlanner(town);
   const pairs = [];
   for (const start of town.landmarks) {
     for (const destination of town.landmarks) {
       if (start.id === destination.id) continue;
       const tasks = [];
       for (const heading of legalHeadings(town, start.anchor)) {
-        const route = findSimplestRoute(town, start.anchor, destination.anchor, heading);
+        const route = planner.route(start.anchor, destination.anchor, heading);
         if (!route || route.turns < MIN_TURNS || route.turns > MAX_TURNS) continue;
         const instructions = modelInstructions(town, route, destination);
         if (!instructions || instructions.length > MAX_INSTRUCTIONS) continue;

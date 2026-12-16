@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findSimplestRoute } from '../src/core/routing.js';
+import { planRoute } from './support/plan-route.js';
 
 function makeAlternativeRoutes(topLength, bottomLength) {
   return {
@@ -88,7 +88,7 @@ test('minimizes turns before distance', () => {
     landmarks: [],
   };
 
-  const route = findSimplestRoute(town, junction('start'), junction('destination'), 'east');
+  const route = planRoute(town, junction('start'), junction('destination'), 'east');
 
   assert.equal(route.turns, 0);
   assert.equal(route.distance, 100);
@@ -97,7 +97,7 @@ test('minimizes turns before distance', () => {
 
 test('minimizes distance when turn counts tie', () => {
   const town = makeAlternativeRoutes(30, 3);
-  const route = findSimplestRoute(town, junction('start'), junction('destination'), 'east');
+  const route = planRoute(town, junction('start'), junction('destination'), 'east');
 
   assert.equal(route.turns, 3);
   assert.equal(route.distance, 3);
@@ -110,7 +110,7 @@ test('minimizes distance when turn counts tie', () => {
 
 test('uses segment IDs to break exact route ties', () => {
   const town = makeAlternativeRoutes(3, 3);
-  const route = findSimplestRoute(town, junction('start'), junction('destination'), 'east');
+  const route = planRoute(town, junction('start'), junction('destination'), 'east');
 
   assert.equal(route.turns, 3);
   assert.equal(route.distance, 3);
@@ -122,7 +122,7 @@ test('uses segment IDs to break exact route ties', () => {
 });
 
 test('routes between partial-segment endpoints and returns exact positions', () => {
-  const route = findSimplestRoute(
+  const route = planRoute(
     makeLineTown(),
     segment('ab', 0.25),
     segment('bc', 0.75),
@@ -138,7 +138,7 @@ test('routes between partial-segment endpoints and returns exact positions', () 
 });
 
 test('allows reversal only at a junction when destination lies behind start heading', () => {
-  const route = findSimplestRoute(
+  const route = planRoute(
     makeLineTown(),
     segment('ab', 0.75),
     segment('ab', 0.25),
@@ -155,7 +155,7 @@ test('allows reversal only at a junction when destination lies behind start head
 
 test('returns zero-cost route for matching locations', () => {
   const location = segment('ab', 0.5);
-  const route = findSimplestRoute(makeLineTown(), location, location, 'east');
+  const route = planRoute(makeLineTown(), location, location, 'east');
 
   assert.equal(route.turns, 0);
   assert.equal(route.distance, 0);
@@ -166,11 +166,11 @@ test('rejects invalid headings and start locations', () => {
   const town = makeLineTown();
 
   assert.throws(
-    () => findSimplestRoute(town, junction('a'), junction('c'), 'north-east'),
+    () => planRoute(town, junction('a'), junction('c'), 'north-east'),
     { name: 'RangeError' },
   );
   assert.throws(
-    () => findSimplestRoute(town, segment('ab', 0.5), junction('a'), 'north'),
+    () => planRoute(town, segment('ab', 0.5), junction('a'), 'north'),
     { name: 'RangeError' },
   );
 });
@@ -180,7 +180,7 @@ test('rejects invalid Town data with validation issues attached', () => {
   town.segments[0].length = 0;
 
   assert.throws(
-    () => findSimplestRoute(town, junction('a'), junction('c'), 'east'),
+    () => planRoute(town, junction('a'), junction('c'), 'east'),
     (error) =>
       error.code === 'INVALID_TOWN' &&
       error.issues.some(({ code }) => code === 'INVALID_LENGTH'),

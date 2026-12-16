@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseTask, createTaskPool, evaluateDirections, renderGapDirections, seededRandom } from '../src/core/gameplay.js';
-import { findSimplestRoute } from '../src/core/routing.js';
+import { planRoute } from './support/plan-route.js';
 import { germanLanguagePack } from '../src/languages/de/index.js';
 import { LANGUAGES } from '../src/languages/index.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
@@ -109,7 +109,7 @@ test('scores distinct routes tied on turns and distance equally', () => {
   };
   const [start, destination] = town.landmarks;
   const task = { start, destination, heading: 'north',
-    route: findSimplestRoute(town, start.anchor, destination.anchor, 'north') };
+    route: planRoute(town, start.anchor, destination.anchor, 'north') };
   const text = 'Kehren Sie um. Gehen Sie geradeaus. Biegen Sie links ab. Gehen Sie geradeaus.';
   assert.equal(evaluateDirections(town, germanLanguagePack, task, text).points, 2);
 });

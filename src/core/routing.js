@@ -19,6 +19,10 @@ function getLocationKey(location) {
   return JSON.stringify(['segment', location.segmentId, location.position]);
 }
 
+function getStateKey(nodeKey, heading) {
+  return JSON.stringify([nodeKey, heading]);
+}
+
 function resolveLocation(location, junctionsById, segmentsById, label) {
   if (!isRecord(location)) {
     throw new TypeError(`${label} must be a junction or segment location.`);
@@ -142,7 +146,11 @@ function addTransition(outgoing, fromKey, toKey, segment, fromPosition, toPositi
   });
 }
 
-function buildTransitionGraph(town, start, destination, junctionsById) {
+/**
+ * Junctions are always nodes. Each extra location that sits on a segment splits
+ * that segment, so it becomes a node too.
+ */
+function buildTransitionGraph(town, extraLocations, junctionsById) {
   const nodeLocations = new Map();
   const outgoing = new Map();
 
@@ -156,7 +164,7 @@ function buildTransitionGraph(town, start, destination, junctionsById) {
       { position: 1, location: { type: 'junction', junctionId: segment.to } },
     ];
 
-    for (const location of [start, destination]) {
+    for (const location of extraLocations) {
       if (location.type === 'segment' && location.segmentId === segment.id) {
         points.push({ position: location.position, location });
       }
@@ -199,23 +207,12 @@ function buildTransitionGraph(town, start, destination, junctionsById) {
   return { nodeLocations, outgoing };
 }
 
-export function findSimplestRoute(town, start, destination, startHeading) {
-  const validation = validateTown(town);
-  if (!validation.valid) throw makeInvalidTownError(validation.errors);
+function resolveStart(start, startHeading, junctionsById, segmentsById) {
   if (!CARDINAL_DIRECTIONS.includes(startHeading)) {
     throw new RangeError('Start heading must be cardinal.');
   }
 
-  const junctionsById = new Map(town.junctions.map((junction) => [junction.id, junction]));
-  const segmentsById = new Map(town.segments.map((segment) => [segment.id, segment]));
   const resolvedStart = resolveLocation(start, junctionsById, segmentsById, 'Start');
-  const resolvedDestination = resolveLocation(
-    destination,
-    junctionsById,
-    segmentsById,
-    'Destination',
-  );
-
   if (resolvedStart.type === 'segment') {
     const segment = segmentsById.get(resolvedStart.segmentId);
     const direction = getSegmentDirection(
@@ -226,48 +223,38 @@ export function findSimplestRoute(town, start, destination, startHeading) {
       throw new RangeError('Start heading must follow the start segment.');
     }
   }
+  return resolvedStart;
+}
 
-  if (sameLocation(resolvedStart, resolvedDestination)) {
-    return {
-      start: resolvedStart,
-      destination: resolvedDestination,
-      startHeading,
-      turns: 0,
-      distance: 0,
-      traversals: [],
-    };
-  }
+function makeZeroRoute(resolvedStart, resolvedDestination, startHeading) {
+  return {
+    start: resolvedStart,
+    destination: resolvedDestination,
+    startHeading,
+    turns: 0,
+    distance: 0,
+    traversals: [],
+  };
+}
 
-  const { nodeLocations, outgoing } = buildTransitionGraph(
-    town,
-    resolvedStart,
-    resolvedDestination,
-    junctionsById,
-  );
-  const startKey = getLocationKey(resolvedStart);
-  const destinationKey = getLocationKey(resolvedDestination);
+/**
+ * Full label-setting search from one (start, heading). Returns the best label
+ * for every reachable node. Labels only grow along a path, so the first label
+ * popped for a node is its best one. That is why this can stop at no node and
+ * still answer every destination.
+ */
+function searchTree(graph, startKey, startHeading) {
+  const { nodeLocations, outgoing } = graph;
   const initialLabel = { turns: 0, distance: 0, segmentIds: [], traversals: [] };
-  const initialStateKey = JSON.stringify([startKey, startHeading]);
-  const bestByState = new Map([[initialStateKey, initialLabel]]);
-  const pending = [{ nodeKey: startKey, heading: startHeading, label: initialLabel }];
+  const initialEntry = { nodeKey: startKey, heading: startHeading, label: initialLabel };
+  const bestByState = new Map([[getStateKey(startKey, startHeading), initialEntry]]);
+  const pending = [initialEntry];
 
   while (pending.length > 0) {
     pending.sort((first, second) => compareLabels(first.label, second.label));
     const current = pending.shift();
-    const stateKey = JSON.stringify([current.nodeKey, current.heading]);
-    const best = bestByState.get(stateKey);
+    const best = bestByState.get(getStateKey(current.nodeKey, current.heading)).label;
     if (compareLabels(current.label, best) !== 0) continue;
-
-    if (current.nodeKey === destinationKey) {
-      return {
-        start: resolvedStart,
-        destination: resolvedDestination,
-        startHeading,
-        turns: current.label.turns,
-        distance: current.label.distance,
-        traversals: current.label.traversals,
-      };
-    }
 
     const atJunction = nodeLocations.get(current.nodeKey).type === 'junction';
     for (const transition of outgoing.get(current.nodeKey)) {
@@ -282,19 +269,127 @@ export function findSimplestRoute(town, start, destination, startHeading) {
       }
 
       const label = extendLabel(current.label, transition, turns, distance);
-      const nextStateKey = JSON.stringify([transition.toKey, transition.direction]);
+      const nextStateKey = getStateKey(transition.toKey, transition.direction);
       const previous = bestByState.get(nextStateKey);
 
-      if (!previous || compareLabels(label, previous) < 0) {
-        bestByState.set(nextStateKey, label);
-        pending.push({
-          nodeKey: transition.toKey,
-          heading: transition.direction,
-          label,
-        });
+      if (!previous || compareLabels(label, previous.label) < 0) {
+        const entry = { nodeKey: transition.toKey, heading: transition.direction, label };
+        bestByState.set(nextStateKey, entry);
+        pending.push(entry);
       }
     }
   }
 
-  return null;
+  const bestByNode = new Map();
+  for (const { nodeKey, label } of bestByState.values()) {
+    const previous = bestByNode.get(nodeKey);
+    if (!previous || compareLabels(label, previous) < 0) bestByNode.set(nodeKey, label);
+  }
+  return bestByNode;
+}
+
+/**
+ * Single search with the start and destination added as nodes. Used when either
+ * one is not a landmark anchor, such as a test position or a junction-free point.
+ */
+function searchWithExtraNodes(town, resolvedStart, resolvedDestination, startHeading, junctionsById) {
+  const graph = buildTransitionGraph(town, [resolvedStart, resolvedDestination], junctionsById);
+  const startKey = getLocationKey(resolvedStart);
+  const destinationKey = getLocationKey(resolvedDestination);
+  const tree = searchTree(graph, startKey, startHeading);
+  const label = tree.get(destinationKey);
+  if (!label) return null;
+  return {
+    start: resolvedStart,
+    destination: resolvedDestination,
+    startHeading,
+    turns: label.turns,
+    distance: label.distance,
+    traversals: label.traversals,
+  };
+}
+
+/**
+ * Build a route planner for one Town. Validation and the transition graph are
+ * built once. Landmark anchors are graph nodes, so one search from a start and
+ * heading answers every landmark destination.
+ *
+ * The planner snapshots the Town. Build a new planner after any change to it.
+ *
+ * @param {object} town
+ * @returns {{ routesFrom: Function, route: Function }}
+ * @throws {TypeError} code INVALID_TOWN, with `.issues`, for an invalid Town.
+ */
+export function createRoutePlanner(town) {
+  const validation = validateTown(town);
+  if (!validation.valid) throw makeInvalidTownError(validation.errors);
+
+  const junctionsById = new Map(town.junctions.map((junction) => [junction.id, junction]));
+  const segmentsById = new Map(town.segments.map((segment) => [segment.id, segment]));
+  const anchors = town.landmarks.map((landmark) =>
+    resolveLocation(landmark.anchor, junctionsById, segmentsById, 'Landmark anchor'),
+  );
+  const graph = buildTransitionGraph(town, anchors, junctionsById);
+  const treeCache = new Map();
+
+  function treeFor(startKey, startHeading) {
+    const cacheKey = getStateKey(startKey, startHeading);
+    let tree = treeCache.get(cacheKey);
+    if (!tree) {
+      tree = searchTree(graph, startKey, startHeading);
+      treeCache.set(cacheKey, tree);
+    }
+    return tree;
+  }
+
+  /**
+   * Check the start and heading now. Returns a lookup for destinations.
+   * @throws {RangeError|TypeError} for a bad start or heading.
+   */
+  function routesFrom(start, startHeading) {
+    const resolvedStart = resolveStart(start, startHeading, junctionsById, segmentsById);
+    const startKey = getLocationKey(resolvedStart);
+    const startIsAnchored = graph.nodeLocations.has(startKey);
+
+    return (destination) => {
+      const resolvedDestination = resolveLocation(
+        destination,
+        junctionsById,
+        segmentsById,
+        'Destination',
+      );
+      if (sameLocation(resolvedStart, resolvedDestination)) {
+        return makeZeroRoute(resolvedStart, resolvedDestination, startHeading);
+      }
+
+      const destinationKey = getLocationKey(resolvedDestination);
+      if (!startIsAnchored || !graph.nodeLocations.has(destinationKey)) {
+        return searchWithExtraNodes(
+          town,
+          resolvedStart,
+          resolvedDestination,
+          startHeading,
+          junctionsById,
+        );
+      }
+
+      const label = treeFor(startKey, startHeading).get(destinationKey);
+      if (!label) return null;
+      return {
+        start: resolvedStart,
+        destination: resolvedDestination,
+        startHeading,
+        turns: label.turns,
+        distance: label.distance,
+        traversals: label.traversals.map((traversal) => ({ ...traversal })),
+      };
+    };
+  }
+
+  /** One-off query. Same as `routesFrom(start, startHeading)(destination)`. */
+  function route(start, destination, startHeading) {
+    return routesFrom(start, startHeading)(destination);
+  }
+
+  return Object.freeze({ routesFrom, route });
 }

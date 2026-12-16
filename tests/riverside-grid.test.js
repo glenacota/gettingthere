@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getSegmentDirection } from '../src/core/graph.js';
-import { findSimplestRoute } from '../src/core/routing.js';
+import { planRoute } from './support/plan-route.js';
 import { germanMapLabels } from '../src/languages/de/map-labels.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import { validatePlayableTown } from '../src/maps/validate-playable-town.js';
@@ -161,13 +161,13 @@ test('every Riverside grid landmark works as a route start and destination', () 
 
   for (const landmark of riversideGridTown.landmarks) {
     const location = landmarkLocation(landmark);
-    const routeFromLandmark = findSimplestRoute(
+    const routeFromLandmark = planRoute(
       riversideGridTown,
       location,
       destination,
       landmarkStartHeading(landmark, riversideGridTown),
     );
-    const routeToLandmark = findSimplestRoute(riversideGridTown, start, location, 'east');
+    const routeToLandmark = planRoute(riversideGridTown, start, location, 'east');
 
     assert.ok(routeFromLandmark, `${landmark.id} should be usable as a start`);
     assert.ok(routeToLandmark, `${landmark.id} should be usable as a destination`);
