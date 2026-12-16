@@ -83,7 +83,8 @@ const ARRIVE_PHRASES = Object.freeze([
 // "weiter" is optional filler in spoken German; it does not change the instruction.
 const STRAIGHT_PATTERN = /^gehen sie (?:weiter )?geradeaus$/;
 
-// The next junction is not a landmark, so this stays a plain TURN instead of TURN_AT.
+// The next junction is not a landmark, so this is UNTIL junction + TURN instead of TURN_AT.
+// A TURN only works at a junction, so the walk to it has to be part of the instruction.
 const TURN_AT_NEXT_JUNCTION_PATTERN = /^biegen sie an der naechsten kreuzung (links|rechts) ab$/;
 
 // Colloquial German drops "Straße" after the ordinal. Rendering still writes it.
@@ -454,7 +455,10 @@ function parseClause(clause, town) {
   const junctionTurnMatch = clause.match(TURN_AT_NEXT_JUNCTION_PATTERN);
   if (junctionTurnMatch) {
     return {
-      instruction: { type: 'TURN', turn: junctionTurnMatch[1] === 'links' ? 'left' : 'right' },
+      instructions: [
+        { type: 'UNTIL', target: 'junction' },
+        { type: 'TURN', turn: junctionTurnMatch[1] === 'links' ? 'left' : 'right' },
+      ],
       diagnostics: [],
     };
   }
@@ -508,6 +512,72 @@ function parseClause(clause, town) {
   return null;
 }
 
+// Fillers that only add emphasis or sequencing; "und", "dann" and "danach" already split clauses.
+const LEADING_FILLERS = /^(?:(?:wieder|erneut|noch einmal|nun|jetzt|schliesslich|weiter)\s+)+/;
+// Formal Sie-imperatives only: du forms stay out of German v1.
+const MOVE_VERBS = 'gehen|laufen|fahren';
+const MOVE_VERB = `(?:${MOVE_VERBS}) sie`;
+const TURN_VERB = `(?:biegen|${MOVE_VERBS}) sie`;
+const SIDE = '(links|rechts)';
+// "an der Kreuzung" and "an der nächsten Kreuzung" mean the same: walk to the next junction.
+const AT_JUNCTION = 'an der (?:naechsten )?kreuzung';
+const UNTIL_JUNCTION_PHRASE = /^(?:zur|zu der) (?:naechsten )?kreuzung$/;
+const FLEXIBLE_STRAIGHT = new RegExp(`^(?:${MOVE_VERB} )?geradeaus$`);
+const FLEXIBLE_UNTIL = new RegExp(`^(?:${MOVE_VERB} )?(?:geradeaus )?bis (.+)$`);
+// Verb, "nach", "ab"/"abbiegen" and the junction are all optional; only the side is required.
+const FLEXIBLE_TURNS = Object.freeze([
+  new RegExp(`^(?:${TURN_VERB} )?(?:nach )?${SIDE}(?: ${AT_JUNCTION})?(?: ab(?:biegen)?)?$`),
+  new RegExp(`^${AT_JUNCTION} (?:${TURN_VERB} )?(?:nach )?${SIDE}(?: ab(?:biegen)?)?$`),
+  new RegExp(`^${TURN_VERB} ${AT_JUNCTION} (?:nach )?${SIDE}(?: ab(?:biegen)?)?$`),
+]);
+
+function parseFlexibleTurn(clause) {
+  for (const pattern of FLEXIBLE_TURNS) {
+    const match = clause.match(pattern);
+    if (!match) continue;
+    const turn = { type: 'TURN', turn: match[1] === 'links' ? 'left' : 'right' };
+    return {
+      instructions: clause.includes('kreuzung') ? [{ type: 'UNTIL', target: 'junction' }, turn] : [turn],
+      diagnostics: [],
+    };
+  }
+  return null;
+}
+
+// "laufen Sie geradeaus", "weiter bis zum Hotel", "gehen Sie geradeaus bis zur Kreuzung".
+function parseFlexibleMove(clause, town) {
+  if (FLEXIBLE_STRAIGHT.test(clause)) return { instructions: [{ type: 'STRAIGHT' }], diagnostics: [] };
+
+  const untilMatch = clause.match(FLEXIBLE_UNTIL);
+  if (!untilMatch) return null;
+  if (UNTIL_JUNCTION_PHRASE.test(untilMatch[1])) {
+    return { instructions: [{ type: 'UNTIL', target: 'junction' }], diagnostics: [] };
+  }
+  const landmark = matchLandmarkPhrase(untilMatch[1], 'until', town);
+  if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+  if (landmark.status !== 'matched') return null;
+  return {
+    instructions: [{ type: 'UNTIL', landmark: landmark.landmark.id }],
+    diagnostics: landmark.diagnostics,
+  };
+}
+
+/**
+ * Fallback for clauses the strict forms miss: fillers, Sie-synonyms, a missing verb, or one clause
+ * that stands for several instructions. It runs only after parseClause finds nothing, so the
+ * canonical rendering always parses exactly as before.
+ */
+function parseFlexibleClause(clause, town) {
+  const stripped = clause.replace(LEADING_FILLERS, '').trim();
+  if (!stripped) return null;
+  return parseFlexibleMove(stripped, town) ?? parseFlexibleTurn(stripped);
+}
+
+// A clause yields one instruction, or several when it names a walk and a turn together.
+function clauseInstructions(parsed) {
+  return parsed?.instructions ?? (parsed?.instruction ? [parsed.instruction] : null);
+}
+
 function editDistanceIsOne(first, second) {
   if (Math.abs(first.length - second.length) > 1) return false;
   let firstIndex = 0;
@@ -552,14 +622,14 @@ function findTypoSuggestion(clause, town) {
       const correctedWords = [...words];
       correctedWords[index] = candidate;
       const correctedClause = correctedWords.join(' ');
-      const parsed = parseClause(correctedClause, town);
-      if (parsed?.instruction) corrections.set(correctedClause, parsed.instruction);
+      const instructions = clauseInstructions(parseClause(correctedClause, town));
+      if (instructions) corrections.set(correctedClause, instructions);
     }
   }
 
   if (corrections.size !== 1) return null;
-  const [instruction] = corrections.values();
-  return renderInstruction(instruction, town);
+  const [instructions] = corrections.values();
+  return render(instructions, town);
 }
 
 /**
@@ -587,9 +657,10 @@ export function parse(text, town) {
   let failed = false;
 
   for (const [index, clause] of clauses.entries()) {
-    const parsed = parseClause(clause, town);
-    if (parsed?.instruction) {
-      parsedInstructions.push(parsed.instruction);
+    const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
+    const instructions = clauseInstructions(parsed);
+    if (instructions) {
+      parsedInstructions.push(...instructions);
       diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
       continue;
     }

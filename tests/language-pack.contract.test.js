@@ -305,7 +305,8 @@ test('"weiter geradeaus" produces no diagnostics', () => {
   assert.deepEqual(result.diagnostics, []);
 });
 
-test('parser turns at the next junction without a landmark', () => {
+// A TURN only works at a junction, so "at the next junction" includes walking there first.
+test('parser walks to the next junction, then turns, without a landmark', () => {
   for (const [side, turn] of [['links', 'left'], ['rechts', 'right']]) {
     const result = germanLanguagePack.parse(
       `Biegen Sie an der nächsten Kreuzung ${side} ab.`,
@@ -313,7 +314,7 @@ test('parser turns at the next junction without a landmark', () => {
     );
 
     assert.equal(result.success, true, side);
-    assert.deepEqual(result.instructions, [{ type: 'TURN', turn }]);
+    assert.deepEqual(result.instructions, [{ type: 'UNTIL', target: 'junction' }, { type: 'TURN', turn }]);
   }
 });
 
