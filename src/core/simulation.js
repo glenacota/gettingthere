@@ -52,7 +52,20 @@ function resolveLandmark(town, landmarkId) {
 
   return anchor.type === 'junction'
     ? { type: 'junction', junctionId: anchor.junctionId }
-    : { type: 'segment', segmentId: anchor.segmentId, position: anchor.position };
+    : {
+        type: 'segment',
+        segmentId: anchor.segmentId,
+        position: anchor.position,
+        side: anchor.side,
+      };
+}
+
+// Segment anchors store their side relative to from→to. Walking to→from
+// reverses left and right, so the side must flip with the walk direction.
+function sideWhenWalking(anchorSide, traversal) {
+  const walkingForward = traversal.toPosition > traversal.fromPosition;
+  if (walkingForward) return anchorSide;
+  return anchorSide === 'left' ? 'right' : 'left';
 }
 
 function sameLocation(first, second) {
@@ -144,9 +157,13 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     return null;
   }
 
-  function moveUntilLandmark(landmarkId, passLandmark) {
+  function moveUntilLandmark(landmarkId, passLandmark, side = null) {
     const target = resolveLandmark(town, landmarkId);
     if (!target) return 'landmark_not_found';
+    if (side !== null) {
+      if (side !== 'left' && side !== 'right') return 'invalid_side';
+      if (target.type !== 'segment') return 'side_not_applicable';
+    }
 
     let reached = sameLocation(state.location, target);
     if (reached && !passLandmark) return null;
@@ -173,6 +190,9 @@ export function simulateInstructions(town, start, destination, startHeading, ins
       const targetAhead = sameSegment && isAhead(target.position, traversal.fromPosition, traversal.toPosition);
 
       if (targetAhead) {
+        if (side !== null && sideWhenWalking(target.side, traversal) !== side) {
+          return 'wrong_side';
+        }
         const segment = town.segments.find((item) => item.id === traversal.segmentId);
         const partial = {
           ...traversal,
@@ -197,6 +217,73 @@ export function simulateInstructions(town, start, destination, startHeading, ins
         }
       }
     }
+  }
+
+  // An intersection is a junction with an exit to the left or right. Plain
+  // bends and through-junctions do not count, so "the second street" means
+  // the second real branch the walker passes.
+  function hasSideExit(location, heading) {
+    return ['left', 'right'].some((side) =>
+      getTraversalToNextJunction(town, location, turnHeading(heading, side)),
+    );
+  }
+
+  function turnAtCurrentJunction(turn) {
+    const heading = turnHeading(state.heading, turn);
+    if (state.location.type !== 'junction') return 'no_turn';
+    if (!getTraversalToNextJunction(town, state.location, heading)) return 'no_turn';
+    state.heading = heading;
+    return null;
+  }
+
+  function walkToNthIntersection(n, turn) {
+    let count = 0;
+    while (true) {
+      const traversal = nextTraversal();
+      if (!traversal) return 'no_such_intersection';
+      appendTraversal(traversal);
+      if (hasSideExit(state.location, state.heading)) {
+        count += 1;
+        if (count === n) return turnAtCurrentJunction(turn);
+      }
+    }
+  }
+
+  function walkToEndAndTurn(turn) {
+    while (true) {
+      const traversal = nextTraversal();
+      if (!traversal) break;
+      appendTraversal(traversal);
+    }
+    return turnAtCurrentJunction(turn);
+  }
+
+  // DESTINATION_IS is a final, non-moving statement. It is only true when the
+  // destination is on the stretch of street ahead, so the walker can say where
+  // it is without walking to it.
+  function describeDestinationAhead(relation) {
+    if (relation !== 'ahead' && relation !== 'left' && relation !== 'right') {
+      return 'invalid_relation';
+    }
+    const traversal = nextTraversal();
+    if (!traversal) return 'destination_not_described';
+
+    const onAhead =
+      destinationLocation.type === 'junction'
+        ? traversal.nextJunctionId === destinationLocation.junctionId
+        : traversal.segmentId === destinationLocation.segmentId &&
+          isAhead(destinationLocation.position, traversal.fromPosition, traversal.toPosition);
+    if (!onAhead) return 'destination_not_described';
+    if (relation === 'ahead') return null;
+
+    const destinationSide =
+      typeof destination === 'string' ? resolveLandmark(town, destination)?.side : undefined;
+    if (destinationLocation.type !== 'segment' || !destinationSide) {
+      return 'destination_not_described';
+    }
+    return sideWhenWalking(destinationSide, traversal) === relation
+      ? null
+      : 'destination_not_described';
   }
 
   for (let index = 0; index < instructions.length; index += 1) {
@@ -277,7 +364,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
         if (instruction.target === 'junction') {
           failure = moveToNextJunction();
         } else if (typeof instruction.landmark === 'string') {
-          failure = moveUntilLandmark(instruction.landmark, false);
+          failure = moveUntilLandmark(instruction.landmark, false, instruction.side ?? null);
         } else {
           failure = 'invalid_instruction';
         }
@@ -285,8 +372,32 @@ export function simulateInstructions(town, start, destination, startHeading, ins
       case 'PASS':
         failure =
           typeof instruction.landmark === 'string'
-            ? moveUntilLandmark(instruction.landmark, true)
+            ? moveUntilLandmark(instruction.landmark, true, instruction.side ?? null)
             : 'invalid_instruction';
+        break;
+      case 'TURN_AT_JUNCTION': {
+        if (!Number.isInteger(instruction.n) || instruction.n < 1) {
+          failure = 'invalid_street_number';
+          break;
+        }
+        if (instruction.turn !== 'left' && instruction.turn !== 'right') {
+          failure = 'invalid_turn';
+          break;
+        }
+        failure = walkToNthIntersection(instruction.n, instruction.turn);
+        break;
+      }
+      case 'TURN_AT_END': {
+        if (instruction.turn !== 'left' && instruction.turn !== 'right') {
+          failure = 'invalid_turn';
+          break;
+        }
+        failure = walkToEndAndTurn(instruction.turn);
+        break;
+      }
+      case 'DESTINATION_IS':
+        if (index !== instructions.length - 1) failure = 'destination_is_not_final';
+        else failure = describeDestinationAhead(instruction.relation);
         break;
       case 'CROSS': {
         if (state.location.type !== 'junction') {
