@@ -119,7 +119,6 @@ export const riversideGridTown = {
     { x: 21, y: 65 },
   ],
   landmarks: [
-    // Junction-anchored (9 total, 1/4 of 37)
     { id: 'castle', kind: 'castle', anchor: { type: 'junction', junctionId: 'ne55' } },
     { id: 'airport', kind: 'airport', anchor: { type: 'junction', junctionId: 'se55' } },
     { id: 'factory', kind: 'factory', anchor: { type: 'junction', junctionId: 'sw-20' } },
@@ -130,7 +129,6 @@ export const riversideGridTown = {
     { id: 'rose-park', kind: 'park', name: 'Rosenpark', anchor: { type: 'junction', junctionId: 'ne25' } },
     { id: 'old-church', kind: 'church', anchor: { type: 'junction', junctionId: 'mw10' } },
     
-    // Segment-anchored: Horizontal (14 total)
     {
       id: 'quay-restaurant',
       kind: 'restaurant',
@@ -174,7 +172,6 @@ export const riversideGridTown = {
     { id: 'north-school', kind: 'school', anchor: { type: 'segment', segmentId: 'n_east_extension', position: 0.5, side: 'right' } },
     { id: 'town-museum', kind: 'museum', anchor: { type: 'segment', segmentId: 'sun_east', position: 0.5, side: 'left' } },
 
-    // Segment-anchored: Vertical (14 total)
     {
       id: 'west-hotel',
       kind: 'hotel',

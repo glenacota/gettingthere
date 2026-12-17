@@ -1,6 +1,5 @@
 * { box-sizing: border-box; }
 
-/* Palette tokens. Map art (paper, ink, landmarks) lives in town-canvas.js and keeps its own colours. */
 :root {
   --bg: #f3efe4;
   --card: #fffdf7;
@@ -81,9 +80,6 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .map-label-target:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .map-marker { position: absolute; z-index: 1; width: 48px; height: 48px; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
 
-/* Ping halo draws the eye to start and destination; the heading arrow wags so
-   the start reads as a direction, not just a dot. Staggered so the two markers
-   never pulse together. */
 .map-marker-halo { fill: none; stroke-width: 2; transform-box: view-box; transform-origin: 24px 24px; transform: scale(.55); opacity: 0; animation: marker-ping 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
 #map-start-marker .map-marker-halo { stroke: var(--blue); }
 #map-destination-marker .map-marker-halo { stroke: var(--orange-d); }
@@ -116,8 +112,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .map-help summary { color: var(--teal-d); font-size: .78rem; }
 .map-help span { display: block; max-width: 100ch; margin-top: .35rem; }
 .answer { position: relative; min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line-teal); border-radius: 1.1rem 1.1rem 0 1.1rem; background: var(--teal-l); margin-bottom: 2rem}
-/* A rotated square: its right and bottom borders become the two tail edges,
-   so the 1px outline meets the balloon border exactly at the base. */
+
 .answer::after { content: ""; position: absolute; right: -8px; bottom: 7px; width: 10px; height: 10px; background: var(--teal-l); border-right: 1px solid var(--line-teal); border-bottom: 1px solid var(--line-teal); transform: rotate(-45deg); transform-origin: 100% 100%; }
 .answer .composer { display: block; background: transparent; }
 .answer .composer-log { overflow: visible; }
@@ -129,13 +124,11 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .answer-head .turn-label { margin: 0 .2rem 0 0; }
 .traveler-portrait { flex: 0 0 44px; width: 44px; height: 52px; }
 .traveler .task { flex: 0 1 auto; position: relative; border: 1px solid var(--line); border-radius: 1.1rem 1.1rem 1.1rem 0; }
-/* Mirrored tail: left and bottom borders rotated around the bottom-left tip. */
 .traveler .task::after { content: ""; position: absolute; left: -8px; bottom: 7px; width: 10px; height: 10px; background: #fff; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); transform-origin: 0 100%; }
 .traveler .task-loaded::after { filter: drop-shadow(-1px 1px 1px var(--shadow)); }
 #task-summary .task-chips { margin: 0; }
 .task { min-width: 0; padding: .9rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: #fff; font-size: .88rem; line-height: 1.45; }
 .task-loaded { box-shadow: 0 2px 4px var(--shadow); }
-/* .8s keeps the wheel visibly turning without strobing. */
 .task-spinner { display: inline-block; width: 1.25rem; height: 1.25rem; border: .2rem solid var(--line-teal); border-top-color: var(--teal-d); border-radius: 50%; animation: task-spin .8s linear infinite; }
 @keyframes task-spin { to { transform: rotate(1turn); } }
 .task-heading { margin: 0; font-size: inherit; font-weight: 700; letter-spacing: 0; font-size: 16px}
@@ -156,14 +149,11 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .composer-footer button { margin: 0; }
 .composer-footer .link { padding: .4rem; border: 0; background: none; color: var(--teal-d); font-size: .8rem; font-weight: 400; text-decoration: underline; }
 .composer-footer .link:hover { color: var(--ink); }
-/* Send is the call to action: a pill with an arrow, dimmed until every gap is filled. */
 .composer-footer #check { padding: .6rem 1.1rem; border-radius: 2rem; }
 .composer-footer #check::after { content: "→"; margin-left: .4rem; }
 .composer-footer #check:disabled { background: var(--field); cursor: not-allowed; }
-/* Gap-fill reads as a chat: each instruction is a bubble, and each missing phrase is a chip that opens a menu. */
 #gaps { display: flex; flex-direction: column; gap: .55rem; padding: .6rem 0 .2rem; }
 .gap-row { display: flex; flex-direction: column; align-items: flex-end; animation: gap-rise .28s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
-/* Dim the inner pieces, not the row: the row's entry animation keeps opacity at 1 with fill-mode both. */
 .gap-row.is-locked .gap-bubble,
 .gap-row.is-locked .gap-slot { opacity: .5; }
 .gap-bubble { max-width: 94%; padding: .55rem .85rem; border: 2px dashed var(--line-teal); border-radius: 1rem 1rem .25rem 1rem; background: var(--card); font-size: 1rem; line-height: 1.8; transition: background .2s, border-color .2s, opacity .2s; }
@@ -187,7 +177,6 @@ button.secondary { border: 1px solid var(--field); background: var(--card); colo
 button:focus-visible, summary:focus-visible, .map-scroll-region:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 details { margin: 1rem 0; }
 summary { cursor: pointer; }
-/* The traveler answers in a speech bubble, matching the task balloon's tail-less bubbles in the gap stage. */
 #feedback:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line-teal); border-radius: 1rem 1rem 1rem .25rem; background: var(--card); font-size: .85rem; line-height: 1.45; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 [hidden] { display: none !important; }
@@ -200,14 +189,10 @@ summary { cursor: pointer; }
 .footer-support { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .7rem; border-radius: 2rem; background: var(--orange-l); color: var(--orange-d); font-weight: 700; text-decoration: none; }
 .footer-support:hover { background: var(--orange); color: var(--card); }
 .footer-support .footer-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* Small-screen component sizing. Phone portrait and short landscape both
-   need tighter chips, bubbles and map controls; wider portrait tablets keep
-   the desktop sizing. */
 @media (max-width: 800px), (orientation: landscape) and (max-height: 520px) {
   .game-header { flex-wrap: nowrap; gap: .5rem; }
   .game-header h1 { min-width: 0; font-size: 1.1rem; }
   .header-tools { flex: 0 0 auto; gap: .4rem; }
-  /* Hiding the label's glyphs, not its text: screen readers still say "Score". */
   .score { padding: .4rem .6rem; font-size: 0; }
   .score strong { margin-left: 0; font-size: .85rem; }
   .map-figure figcaption { margin: .35rem .1rem 0; font-size: .75rem; }
@@ -220,31 +205,21 @@ summary { cursor: pointer; }
   .traveler-portrait { flex-basis: 34px; width: 34px; height: 40px; } /* Small enough to leave the question room on a phone. */
   .task { padding: .5rem .7rem; font-size: .8rem; }
   .task-chips { gap: .25rem; }
-  /* 12 px is the smallest size that stays legible on a phone; chips wrap if needed. */
   .task-chip { padding: .12rem .4rem; font-size: .75rem; }
   .turn-label, .language-option-text small { font-size: .75rem; }
   .answer { padding: .55rem .65rem; }
 }
 
-/* Stacked layout: portrait phones and tablets. The page scrolls normally and
-   the map sticks to the top while the answer scrolls underneath it. */
 @media (max-width: 1024px) and (orientation: portrait) {
   main { padding: .75rem .75rem 1rem; }
   .game-footer-inner { padding: .7rem .75rem; }
   .workspace { display: flex; flex-direction: column; gap: .35rem; height: auto; min-height: 0; margin-top: .25rem; padding: .25rem 0 0; }
   #task-summary { order: 1; align-self: stretch; }
   .map-column { order: 2; flex: 0 0 auto; position: sticky; top: 0; z-index: 2; }
-  /* 42dvh is about 40% of a 629 px phone viewport (264 px): enough map to read
-     while leaving the question and gap-fill room. The 460 px cap stops the
-     map dominating a tall iPad portrait screen. */
   .map-shell { flex: 0 0 auto; height: clamp(260px, 42dvh, 460px); }
   .exchange-column { order: 3; flex: 0 1 auto; min-height: 0; }
 }
 
-/* Compact landscape: a phone on its side. Two columns with no fixed
-   min-height; the flex chain makes the workspace fill 100dvh minus the
-   header and footer, and the exchange scrolls inside itself so the page
-   never scrolls behind the touch-capturing map. */
 @media (orientation: landscape) and (max-height: 520px) {
   body { height: 100dvh; overflow: hidden; }
   main { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: .5rem .75rem; }
@@ -256,8 +231,6 @@ summary { cursor: pointer; }
   .exchange { min-height: 0; }
 }
 
-/* Touch targets: a finger needs at least 44 x 44 px. This comes last so it
-   wins over the compact sizing above; mouse pointers keep that sizing. */
 @media (pointer: coarse) {
   .language-trigger,
   .footer-support,

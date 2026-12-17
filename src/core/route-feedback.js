@@ -30,14 +30,6 @@ function modelCoverage(model) {
   return intervals;
 }
 
-/**
- * Mark each attempted traversal as on or off the model route.
- * A traversal is on the route only when the model covers its whole span on the
- * same segment in the same travel direction, so detours and backtracking stand out.
- * @param {Array<{segmentId: string, fromPosition: number, toPosition: number}>} attempted
- * @param {Array<{segmentId: string, fromPosition: number, toPosition: number}>} model
- * @returns {Array<{traversal: object, onRoute: boolean}>}
- */
 export function classifyRoute(attempted, model) {
   const coverage = modelCoverage(model);
   return attempted.map((traversal) => {
@@ -49,11 +41,6 @@ export function classifyRoute(attempted, model) {
   });
 }
 
-/**
- * Build the map overlay for a checked walk: optional dashed model route, the
- * walk split into followed and diverging pieces, and the stop point of a blocked walk.
- * @returns {{routes: Array<{traversals: object[], style: string}>, stop: object|null}}
- */
 export function routeOverlay(attempted, model, { showModel = false, stop = null } = {}) {
   const routes = showModel ? [{ traversals: model, style: 'model' }] : [];
   for (const { traversal, onRoute } of classifyRoute(attempted, model)) {

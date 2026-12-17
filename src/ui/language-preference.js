@@ -14,10 +14,6 @@ function storedCode(storage) {
   }
 }
 
-/**
- * Resolve the language for this page load: a valid `?lang=` first,
- * then a valid stored choice, then the default. Never writes.
- */
 export function resolveLanguage({ search = '', storage = null } = {}) {
   const fromSearch = validCode(new URLSearchParams(search).get('lang'));
   if (fromSearch) return fromSearch;
@@ -26,10 +22,6 @@ export function resolveLanguage({ search = '', storage = null } = {}) {
   return DEFAULT_LANGUAGE;
 }
 
-/**
- * Persist a language choice. Invalid codes and blocked storage are ignored.
- * @returns true when the code was written
- */
 export function saveLanguage(storage, code) {
   if (!validCode(code)) return false;
   try {

@@ -4,7 +4,6 @@ import { sideWhenWalking, simulateInstructions } from './simulation.js';
 
 const MIN_TURNS = 1;
 const MAX_TURNS = 2;
-// Six sentences is as much as a player can hold in mind while planning an answer.
 const MAX_INSTRUCTIONS = 6;
 const MAX_CHOICES = 3;
 const COMMAND_CHOICES = Object.freeze([
@@ -32,8 +31,6 @@ function legalHeadings(town, anchor) {
   return [direction, turnHeading(direction, 'around')];
 }
 
-// A street landmark strictly inside a full-street traversal is passed on the way.
-// The first one in walking order is named; PASS then runs to the junction at the end.
 function landmarkPassedOn(town, traversal, destination) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   const between = (position) => (walkingForward
@@ -105,9 +102,6 @@ function gapOptions(slot, town) {
   return [...unique.values()];
 }
 
-/**
- * Enumerate tasks whose simplest route has a playable model and gap-fill choices.
- */
 export function createTaskPool(town, pack) {
   const planner = createRoutePlanner(town);
   const pairs = [];
@@ -139,7 +133,6 @@ export function createTaskPool(town, pack) {
   return pairs;
 }
 
-/** Create a deterministic random number generator for a session seed. */
 export function seededRandom(seed) {
   let state = 2166136261;
   for (const char of seed) {
@@ -164,7 +157,6 @@ function shuffle(items, random) {
   return result;
 }
 
-/** Choose a pair, heading, and shuffled gap choices without repeating the previous pair. */
 export function chooseTask(pool, random, previous = null) {
   if (!pool.length) throw new Error('No playable tasks are available.');
   const alternatives = pool.filter((pair) => !previous ||
@@ -179,7 +171,6 @@ export function chooseTask(pool, random, previous = null) {
   return { ...task, gaps };
 }
 
-/** Reconstruct text from the chosen gap values and visible template parts. */
 export function renderGapDirections(task, choices) {
   return task.templates.map((template, instructionIndex) => {
     const body = template.parts.map((part, partIndex) => {
@@ -194,7 +185,6 @@ export function renderGapDirections(task, choices) {
   }).join(' ');
 }
 
-/** Parse and simulate an answer; valid routes are scored against the simplest route. */
 export function evaluateDirections(town, pack, task, text) {
   const parsed = pack.parse(text, town);
   if (!parsed.success) return { parsed, simulation: null, points: 0 };

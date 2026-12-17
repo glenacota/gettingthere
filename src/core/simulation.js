@@ -60,8 +60,6 @@ function resolveLandmark(town, landmarkId) {
       };
 }
 
-// Segment anchors store their side relative to from→to. Walking to→from
-// reverses left and right, so the side must flip with the walk direction.
 export function sideWhenWalking(anchorSide, traversal) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   if (walkingForward) return anchorSide;
@@ -248,9 +246,6 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     return turnAtCurrentJunction(turn);
   }
 
-  // DESTINATION_IS is a final, non-moving statement. It is only true when the
-  // destination is on the stretch of street ahead, so the walker can say where
-  // it is without walking to it.
   function describeDestinationAhead(relation) {
     if (relation !== 'ahead' && relation !== 'left' && relation !== 'right') {
       return 'invalid_relation';

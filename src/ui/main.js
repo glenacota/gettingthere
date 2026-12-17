@@ -40,9 +40,7 @@ const seed = suppliedSeed === null
   ? Array.from(crypto.getRandomValues(new Uint32Array(2)), (value) => value.toString(16).padStart(8, '0')).join('')
   : suppliedSeed;
 const random = seededRandom(seed);
-// The portrait picks from its own stream so it never shifts task selection for a given seed.
 const portraitRandom = seededRandom(`${seed}:portrait`);
-// Accessing localStorage can itself throw when storage is blocked, so guard the getter too.
 const storage = (() => {
   try {
     return globalThis.localStorage;
@@ -80,7 +78,6 @@ function renderTaskSummary() {
     labelNode.textContent = `${label}:`;
     const valueNode = document.createElement('span');
     valueNode.className = 'task-chip-value';
-    // The heading is an English token; landmark names follow the active language.
     valueNode.lang = kind === 'heading' ? 'en' : getLanguage(language).htmlLang;
     valueNode.textContent = value;
     item.append(labelNode, valueNode);
@@ -102,14 +99,12 @@ function showMap({ routes = [], stop = null } = {}, { fit = false } = {}) {
   if (fit) mapNavigation.fitTask();
 }
 
-// Split the walk into green model-route pieces and red divergences, and mark where a blocked walker stopped.
 function routeFeedback(result, { showModel = false } = {}) {
   const { simulation } = result;
   const overlay = routeOverlay(simulation.traversedSegments, task.route.traversals, {
     showModel,
     stop: simulation.success ? null : simulation.state.location,
   });
-  // A valid route can tie the model with a different path; flag divergences only when the model explains them.
   if (simulation.success && !showModel) {
     for (const route of overlay.routes) route.style = 'on-route';
   }
@@ -118,7 +113,6 @@ function routeFeedback(result, { showModel = false } = {}) {
 
 function gapChoiceText(index, choiceIndex) {
   const text = task.gaps[index].choices[choiceIndex].text;
-  // A gap at the start of an instruction gets the same continuation casing as the template text.
   return task.gaps[index].index === 0 ? task.templates[index].formatFirstPart(text) : text;
 }
 
@@ -130,7 +124,6 @@ function gapSlot(index) {
   return gapRow(index).querySelector('.gap-slot');
 }
 
-// The call to action waits until every gap holds a choice, and the hint says what is left.
 function updateSend() {
   if (stage !== 'gaps') return;
   const { remaining } = gapPicks;
@@ -154,7 +147,6 @@ function makeGapMenu(index) {
     option.addEventListener(EVENTS.CLICK, () => {
       gapPicks.pick(index, choiceIndex);
       refreshGap(index);
-      // Filling a row unlocks the one right below it.
       if (index + 1 < task.templates.length) refreshGap(index + 1);
       updateSend();
       gapSlot(index).focus();
@@ -170,10 +162,8 @@ function refreshGap(index) {
   const picked = gapPicks.at(index);
   const unlocked = gapPicks.enabled(index);
   const label = picked === null ? 'Choose…' : gapChoiceText(index, picked);
-  // The check mark keeps "filled" readable without relying on colour.
   slot.textContent = picked === null ? label : `${label}`;
   slot.classList.toggle('is-filled', picked !== null);
-  // A locked row cannot open its menu, and is dimmed so the fill order is visible.
   slot.disabled = !unlocked;
   row.classList.toggle('is-locked', !unlocked);
   slot.setAttribute('aria-expanded', String(gapPicks.open === index));
@@ -226,7 +216,6 @@ function renderGaps() {
   updateSend();
 }
 
-// Escape closes an open gap menu and returns focus to its chip, so keyboard users never lose their place.
 elements.gaps.addEventListener(EVENTS.KEYDOWN, (event) => {
   if (event.key !== 'Escape' || gapPicks.open < 0) return;
   event.preventDefault();
@@ -304,7 +293,6 @@ elements.next.addEventListener(EVENTS.CLICK, () => {
   if (stage === 'complete') beginTask({ moveFocus: true });
 });
 
-// Switch language without touching the score or the seeded stream.
 function startLanguage(code) {
   const metadata = getLanguage(code);
   language = code;
@@ -321,7 +309,6 @@ function startLanguage(code) {
   beginTask();
 }
 
-// Only a user change is persisted; ?lang= stays a per-load override.
 const languageSwitcher = mountLanguageSwitcher({
   trigger: elements['language-trigger'],
   menu: elements['language-menu'],

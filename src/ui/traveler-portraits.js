@@ -1,7 +1,3 @@
-/**
- * Traveler portraits shown next to the task bubble.
- * Every entry is the inner markup of the shared 52 x 62 SVG canvas.
- */
 const PORTRAITS = [
   {
     name: 'Original',
@@ -356,11 +352,6 @@ const PORTRAITS = [
 
 export const TRAVELER_PORTRAITS = Object.freeze(PORTRAITS);
 
-/**
- * Picks one portrait from the pool.
- * @param {() => number} random Returns a number in [0, 1).
- * @returns {{ name: string, markup: string }}
- */
 export function pickTravelerPortrait(random) {
   return TRAVELER_PORTRAITS[Math.floor(random() * TRAVELER_PORTRAITS.length)];
 }

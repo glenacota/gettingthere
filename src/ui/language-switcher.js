@@ -4,14 +4,6 @@ const EVENTS = Object.freeze({ CLICK: 'click', KEY_DOWN: 'keydown', POINTER_DOWN
 const OPTION_SELECTOR = '[role="option"]';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/**
- * Index to focus after a navigation key in the language listbox.
- * Wraps at both ends; returns null for keys the listbox does not handle.
- * @param {number} current focused index, or -1 when nothing is focused
- * @param {string} key KeyboardEvent.key
- * @param {number} count number of options
- * @returns {number|null}
- */
 export function nextOptionIndex(current, key, count) {
   if (count <= 0) return null;
   switch (key) {
@@ -39,18 +31,6 @@ function checkIcon() {
   return svg;
 }
 
-/**
- * Wire the header language popover: build one option per registered language,
- * keep the trigger label in sync, and support the listbox keyboard model.
- * @param {object} control
- * @param {HTMLButtonElement} control.trigger
- * @param {HTMLElement} control.menu
- * @param {HTMLElement} control.label shows the active language's native name
- * @param {readonly string[]} control.codes registered language codes
- * @param {string} control.selected language to show initially
- * @param {(code: string) => void} control.onSelect called after the user picks a language
- * @returns {{ setLanguage: (code: string) => void }}
- */
 export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, onSelect }) {
   const options = new Map();
   let active = selected;
@@ -59,7 +39,6 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
     options.get(code)?.focus();
   }
 
-  // The option holding focus, if any. Options are the only focusable rows in the menu.
   function focusedCode() {
     return document.activeElement?.closest?.(OPTION_SELECTOR)?.dataset.code ?? null;
   }
@@ -159,7 +138,7 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
       close({ focusTrigger: true });
       return;
     }
-    // Tab leaves the popover; the menu closes behind it.
+    
     if (event.key === 'Tab') {
       close();
       return;

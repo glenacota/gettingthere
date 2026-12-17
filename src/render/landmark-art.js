@@ -108,7 +108,6 @@ function detailRoundedRect(context, x, y, width, height, radius) {
 }
 
 function detailEllipsePath(context, x, y, radiusX, radiusY, start = 0, end = Math.PI * 2) {
-  // Polygon sampling stays smooth at the illustration's rendered size without requiring ellipse().
   const steps = Math.max(12, Math.ceil(Math.abs(end - start) * 8));
   for (let step = 0; step <= steps; step++) {
     const angle = start + (end - start) * step / steps;

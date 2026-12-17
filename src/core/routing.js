@@ -104,8 +104,6 @@ function extendLabel(current, transition, turns) {
     });
   }
 
-  // Keep one chunk per traversal and recompute the sum, so a route's distance is
-  // the same whether or not a landmark anchor split its segment into pieces.
   const chunkDistances = current.chunkDistances.slice();
   if (continuesSameSegment) {
     chunkDistances[chunkDistances.length - 1] =
@@ -158,10 +156,6 @@ function addTransition(outgoing, fromKey, toKey, segment, fromPosition, toPositi
   });
 }
 
-/**
- * Junctions are always nodes. Each extra location that sits on a segment splits
- * that segment, so it becomes a node too.
- */
 function buildTransitionGraph(town, extraLocations, junctionsById) {
   const nodeLocations = new Map();
   const outgoing = new Map();
@@ -249,12 +243,6 @@ function makeZeroRoute(resolvedStart, resolvedDestination, startHeading) {
   };
 }
 
-/**
- * Full label-setting search from one (start, heading). Returns the best label
- * for every reachable node. Labels only grow along a path, so the first label
- * popped for a node is its best one. That is why this can stop at no node and
- * still answer every destination.
- */
 function searchTree(graph, startKey, startHeading) {
   const { nodeLocations, outgoing } = graph;
   const initialLabel = {
@@ -304,10 +292,6 @@ function searchTree(graph, startKey, startHeading) {
   return bestByNode;
 }
 
-/**
- * Single search with the start and destination added as nodes. Used when either
- * one is not a landmark anchor, such as a test position or a junction-free point.
- */
 function searchWithExtraNodes(town, resolvedStart, resolvedDestination, startHeading, junctionsById) {
   const graph = buildTransitionGraph(town, [resolvedStart, resolvedDestination], junctionsById);
   const startKey = getLocationKey(resolvedStart);
@@ -325,17 +309,6 @@ function searchWithExtraNodes(town, resolvedStart, resolvedDestination, startHea
   };
 }
 
-/**
- * Build a route planner for one Town. Validation and the transition graph are
- * built once. Landmark anchors are graph nodes, so one search from a start and
- * heading answers every landmark destination.
- *
- * The planner snapshots the Town. Build a new planner after any change to it.
- *
- * @param {object} town
- * @returns {{ routesFrom: Function, route: Function }}
- * @throws {TypeError} code INVALID_TOWN, with `.issues`, for an invalid Town.
- */
 export function createRoutePlanner(town) {
   const validation = validateTown(town);
   if (!validation.valid) throw makeInvalidTownError(validation.errors);
@@ -358,10 +331,6 @@ export function createRoutePlanner(town) {
     return tree;
   }
 
-  /**
-   * Check the start and heading now. Returns a lookup for destinations.
-   * @throws {RangeError|TypeError} for a bad start or heading.
-   */
   function routesFrom(start, startHeading) {
     const resolvedStart = resolveStart(start, startHeading, junctionsById, segmentsById);
     const startKey = getLocationKey(resolvedStart);
@@ -402,7 +371,6 @@ export function createRoutePlanner(town) {
     };
   }
 
-  /** One-off query. Same as `routesFrom(start, startHeading)(destination)`. */
   function route(start, destination, startHeading) {
     return routesFrom(start, startHeading)(destination);
   }

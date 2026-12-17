@@ -1,6 +1,5 @@
 import { drawLandmarkArt } from '../render/landmark-art.js';
 
-// This layout gives all Riverside landmarks room for recognizable illustrations.
 export const MAP_LAYOUT = Object.freeze({ width: 2400, height: 2400 });
 
 const EVENTS = Object.freeze({
@@ -10,30 +9,17 @@ const EVENTS = Object.freeze({
   BLUR: 'blur', DOUBLE_CLICK: 'dblclick', KEY_DOWN: 'keydown',
 });
 const HEADING_ROTATION = Object.freeze({ north: 0, east: 90, south: 180, west: 270 });
-// Leave space for the task markers without requiring a full-Town overview.
 const TASK_PADDING = 50;
-// On a short region, 50 px each side would leave no map; 12% of the shorter
-// side keeps markers off the edge without eating the region.
 const TASK_PADDING_RATIO = 0.12;
-// Below this rendered size, expose a readable caption and larger hit target.
 const CAPTION_THRESHOLD = 13;
 const MIN_TARGET_SIZE = 20;
-// A finger needs 44 px. Only used at or above the legibility floor: below it
-// the landmark targets would overlap so much that they cover each other.
 const MIN_TOUCH_TARGET_SIZE = 44;
-// Keep touch highlights long enough to identify a landmark without making them permanent.
 const TOUCH_HIGHLIGHT_MS = 4000;
-// Match the existing zoom range while keeping wheel gestures gradual.
 const ZOOM_STEP = 1.25;
 const MAX_ZOOM = 1.5;
-// A pinch pauses between moves; 150 ms is long enough to treat the pause as
-// the end of the gesture and short enough that the sharp redraw feels immediate.
 const ZOOM_SETTLE_MS = 150;
-// A landmark illustration stays recognizable at 24 px wide. The fit floor
-// keeps the median landmark from shrinking below that on a small map.
 const TARGET_LANDMARK_PX = 24;
 const WHEEL_ZOOM_RATE = 0.002;
-// Allow ordinary double taps without treating a drag as a tap.
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_DISTANCE = 30;
 const DRAG_DISTANCE = 5;
@@ -55,7 +41,6 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-/** Mount map navigation and return methods for updating and framing a task. */
 export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   content = canvas,
   riverExtension = null,
@@ -143,7 +128,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     let top = Math.max(0, Math.min(maxTop, targetRect.top - shellRect.top - caption.offsetHeight));
     if (target.dataset.landmarkId) {
       const marker = target.children[2].getBoundingClientRect();
-      // Leave room for the marker's white and black outline.
       const gap = 7;
       const markerLeft = marker.left - shellRect.left - gap;
       const markerRight = marker.right - shellRect.left + gap;
@@ -281,8 +265,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     }
   }
 
-  // Overlapping 44 px targets stack in DOM order; the landmark closest to the
-  // tap point is the one the player meant.
   function landmarkTargetAt(point) {
     const x = point.x + region.scrollLeft;
     const y = point.y + region.scrollTop;
@@ -378,7 +360,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const end = extend(river.end);
     riverExtension.setAttribute('width', width);
     riverExtension.setAttribute('height', height);
-    // The canvas river is a bank stroke with a lighter core; mirror both here.
     const layers = [
       { path: riverExtension.children[0], color: river.color, strokeWidth: river.width },
       { path: riverExtension.children[1], color: river.coreColor, strokeWidth: river.coreWidth },
@@ -399,8 +380,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const mapX = (region.scrollLeft + x - offsetX - mapPadding) / zoom;
     const mapY = (region.scrollTop + y - offsetY - mapPadding) / zoom;
     zoom = next;
-    // When the map is narrower than the region, centre it instead of leaving
-    // empty green on the right (or bottom).
     offsetX = Math.max(0, (region.clientWidth - (MAP_LAYOUT.width * zoom + 2 * mapPadding)) / 2);
     offsetY = Math.max(0, (region.clientHeight - (MAP_LAYOUT.height * zoom + 2 * mapPadding)) / 2);
     canvas.style.width = `${MAP_LAYOUT.width * zoom}px`;
@@ -465,7 +444,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     return { x: event.clientX - rect.left - region.clientLeft, y: event.clientY - rect.top - region.clientTop };
   }
 
-  // The map view holds its redraws while this is true and renders once on settle.
   function beginZoomChange() {
     zoomSettling = true;
     clearTimeout(zoomSettleTimer);
@@ -479,8 +457,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   const onZoomIn = () => { beginZoomChange(); setZoom(zoom * ZOOM_STEP); };
   const onZoomOut = () => { beginZoomChange(); setZoom(zoom / ZOOM_STEP); };
   const onWheel = (event) => {
-    // Ctrl/⌘ + wheel (and trackpad pinch, which reports ctrlKey) zooms the map.
-    // A plain wheel scrolls the map region natively so the page is not trapped.
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     beginZoomChange();
@@ -622,7 +598,6 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       positionRiverExtension();
       updateEdges();
     },
-    // Highlight canvases bake their sign text at creation, so a language change needs fresh targets.
     setSigns(nextSigns) {
       signs = nextSigns;
       if (!labelLayer || !geometry) return;

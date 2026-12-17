@@ -1,10 +1,6 @@
 import { renderTownMap } from '../render/town-canvas.js';
 
-// Safari documents a 16,777,216 px canvas limit, so stay just under it. Kept at
-// 16M until a device pass can compare 8M for memory and sharpness.
 const MAX_CANVAS_PIXELS = 16000000;
-// Above 2.5x the eye can't tell on a map this stylised, and the bitmap cost
-// grows with the square of the ratio.
 const MAX_PIXEL_RATIO = 2.5;
 
 function isRecord(value) {
@@ -80,7 +76,6 @@ export function mountTownMap(
     const geometry = renderTownMap(canvas, town, labels, {
       width,
       height,
-      // Avoid oversized Canvas allocations on high-density mobile screens.
       pixelRatio: Math.min(getPixelRatio(), MAX_PIXEL_RATIO, Math.sqrt(MAX_CANVAS_PIXELS / (width * height))),
       overlay,
       layout,
@@ -89,7 +84,6 @@ export function mountTownMap(
     onRender?.(geometry);
   };
 
-  // One render per frame at most: several size changes in a frame collapse.
   let frame = null;
   let renderAfterZoom = false;
   const scheduleRender = () => {
@@ -104,8 +98,6 @@ export function mountTownMap(
     });
   };
   const handleResize = () => {
-    // During a pinch the canvas is stretched by CSS; redrawing every step is
-    // what made zooming expensive, so wait for the gesture to settle.
     if (zoomActivity?.isZooming?.()) {
       renderAfterZoom = true;
       return;

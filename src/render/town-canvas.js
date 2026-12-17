@@ -12,7 +12,6 @@ const palette = Object.freeze({
   flag: '#EF8A2B',
 });
 
-// Route, marker and feedback colours match the UI tokens in style.css.
 const ROUTE = Object.freeze({
   start: '#255eaa',
   destination: '#a24d18',
@@ -119,9 +118,7 @@ function strokeLine(context, from, to, color, width) {
   context.stroke();
 }
 
-// Keep water within the bridge spans while leaving room for a boat.
 const RIVER_WIDTH = 3.2;
-// The lighter core leaves a visible bank margin on both sides of the water.
 const RIVER_CORE_RATIO = 0.6;
 
 function getRiverPoints(town, project, width, height) {
@@ -177,7 +174,6 @@ function drawRiver(context, town, project, scale, width, height) {
   context.lineWidth = riverWidth;
   context.stroke();
 
-  // A lighter core inside the banks reads as depth instead of a flat ribbon.
   traceRiver(context, start, points, end);
   context.strokeStyle = palette.waterLight;
   context.lineWidth = riverWidth * RIVER_CORE_RATIO;
@@ -505,7 +501,6 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
       : 0);
     let selected = null;
     let bestHarborDistance = Infinity;
-    // Keep details visible at the Town's normal scale while avoiding the graph.
     const sizes = [112, 96, 80, 64, 54, 42, 32, 22];
     for (const size of sizes) {
       const distances = landmark.kind === 'harbor'
@@ -581,7 +576,6 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
   }
   if (town.signName && !signDrawn) throw new Error(`Not enough space for town sign: ${town.signName}.`);
 
-  // Decorations are not destinations and must not obscure the graph.
   for (let y = 110, row = 0; y < height - 40; y += 150, row += 1) {
     for (let x = 70 + (row % 2) * 55, column = 0; x < width - 40; x += 150, column += 1) {
       const box = { left: x - 15, right: x + 15, top: y - 16, bottom: y + 18 };
@@ -629,8 +623,6 @@ function pointAtLocation(location, town, junctionsById, project) {
   });
 }
 
-// The model route stays thin and dashed so the walker's own line reads first.
-// Divergences are dashed too, so they read without relying on color alone.
 const ROUTE_STYLES = Object.freeze({
   model: Object.freeze({ color: ROUTE.start, width: 3, dash: Object.freeze([8, 6]) }),
   'on-route': Object.freeze({ color: ROUTE.onRoute, width: 6, dash: Object.freeze([]) }),
@@ -669,7 +661,6 @@ function drawStopMarker(context, point, zoom) {
 
 function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers) {
   drawRoutes(context, town, junctionsById, project, overlay.routes ?? []);
-  // The stop marker has no DOM counterpart, so it ignores drawMarkers.
   if (overlay.stop) drawStopMarker(context, pointAtLocation(overlay.stop, town, junctionsById, project), zoom);
   if (!drawMarkers) return;
   const start = pointAtLocation(overlay.start, town, junctionsById, project);
@@ -695,7 +686,6 @@ function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, d
   context.fill();
 }
 
-/** Render the Town and return label and task positions in layout coordinates. */
 export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null, layout = null, drawMarkers = true } = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') {
     throw new TypeError('A Canvas element is required.');
@@ -722,7 +712,6 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
 
   canvas.width = Math.max(1, Math.round(width * pixelRatio));
   canvas.height = Math.max(1, Math.round(height * pixelRatio));
-  // Keep enough layout space for labels when the renderer is used without map navigation.
   const layoutScale = layout ? 1 : Math.max(1, 2400 / width, 1800 / height);
   const layoutWidth = layout?.width ?? width * layoutScale;
   const layoutHeight = layout?.height ?? height * layoutScale;
