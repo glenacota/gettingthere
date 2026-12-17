@@ -154,6 +154,8 @@ function makeGapMenu(index) {
     option.addEventListener(EVENTS.CLICK, () => {
       gapPicks.pick(index, choiceIndex);
       refreshGap(index);
+      // Filling a row unlocks the one right below it.
+      if (index + 1 < task.templates.length) refreshGap(index + 1);
       updateSend();
       gapSlot(index).focus();
     });
@@ -166,10 +168,14 @@ function refreshGap(index) {
   const row = gapRow(index);
   const slot = gapSlot(index);
   const picked = gapPicks.at(index);
+  const unlocked = gapPicks.enabled(index);
   const label = picked === null ? 'Choose…' : gapChoiceText(index, picked);
   // The check mark keeps "filled" readable without relying on colour.
   slot.textContent = picked === null ? label : `${label}`;
   slot.classList.toggle('is-filled', picked !== null);
+  // A locked row cannot open its menu, and is dimmed so the fill order is visible.
+  slot.disabled = !unlocked;
+  row.classList.toggle('is-locked', !unlocked);
   slot.setAttribute('aria-expanded', String(gapPicks.open === index));
   slot.setAttribute('aria-label', `Instruction ${index + 1}: ${picked === null ? 'choose a phrase' : label}`);
   row.querySelector('.gap-bubble').classList.toggle('is-complete', picked !== null);

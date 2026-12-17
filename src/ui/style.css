@@ -163,11 +163,14 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 /* Gap-fill reads as a chat: each instruction is a bubble, and each missing phrase is a chip that opens a menu. */
 #gaps { display: flex; flex-direction: column; gap: .55rem; padding: .6rem 0 .2rem; }
 .gap-row { display: flex; flex-direction: column; align-items: flex-end; animation: gap-rise .28s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
-.gap-bubble { max-width: 94%; padding: .55rem .85rem; border: 2px dashed var(--line-teal); border-radius: 1rem 1rem .25rem 1rem; background: var(--card); font-size: 1rem; line-height: 1.8; transition: background .2s, border-color .2s; }
+/* Dim the inner pieces, not the row: the row's entry animation keeps opacity at 1 with fill-mode both. */
+.gap-row.is-locked .gap-bubble,
+.gap-row.is-locked .gap-slot { opacity: .5; }
+.gap-bubble { max-width: 94%; padding: .55rem .85rem; border: 2px dashed var(--line-teal); border-radius: 1rem 1rem .25rem 1rem; background: var(--card); font-size: 1rem; line-height: 1.8; transition: background .2s, border-color .2s, opacity .2s; }
 .gap-bubble.is-complete { border: 2px solid var(--teal); background: var(--teal); color: #fff; }
-.gap-slot { display: inline-flex; align-items: center; gap: .3rem; margin: 0 .1rem; padding: .05rem .6rem; border: 2px dotted var(--field); border-radius: 1rem; background: var(--card); color: var(--teal-d); font: inherit; font-weight: 700; line-height: 1.5; text-align: left; }
+.gap-slot { display: inline-flex; align-items: center; gap: .3rem; margin: 0 .1rem; padding: .05rem .6rem; border: 2px dotted var(--field); border-radius: 1rem; background: var(--card); color: var(--teal-d); font: inherit; font-weight: 700; line-height: 1.5; text-align: left; transition: opacity .2s; }
 .gap-slot::after { content: "▾"; font-size: .65rem; opacity: .7; }
-.gap-slot:hover { background: var(--teal-l); }
+.gap-slot:hover:not(:disabled) { background: var(--teal-l); }
 .gap-slot.is-filled { border-style: solid; border-color: var(--card); color: var(--ink); }
 .gap-slot[aria-expanded="true"] { border-style: solid; border-color: var(--teal-d); box-shadow: 0 0 0 4px var(--line-teal); }
 .gap-menu { display: flex; flex-direction: column; gap: .2rem; align-self: flex-end; width: min(100%, 22rem); margin-top: .4rem; padding: .4rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card); box-shadow: 0 6px 18px var(--shadow); color: var(--ink); animation: gap-rise .18s ease-out both; }
@@ -177,7 +180,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 @keyframes gap-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .gap-row, .gap-menu { animation: none; }
-  .gap-bubble { transition: none; }
+  .gap-bubble, .gap-slot { transition: none; }
 }
 button { margin-top: .8rem; padding: .6rem 1rem; border: 0; border-radius: .6rem; background: var(--teal); color: white; font: inherit; font-weight: 700; cursor: pointer; }
 button.secondary { border: 1px solid var(--field); background: var(--card); color: var(--teal-d); }
