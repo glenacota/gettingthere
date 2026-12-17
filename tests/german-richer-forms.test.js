@@ -88,3 +88,41 @@ test('German gap-fill builds templates for each new form', () => {
     ['TURN_AT_JUNCTION', 'TURN_AT_END', 'PASS', 'UNTIL', 'DESTINATION_IS'],
   );
 });
+
+test('German composes a pass-by and the turn after it into one sentence', () => {
+  const instructions = [
+    { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
+    { type: 'TURN', turn: 'right' },
+  ];
+  const text = germanLanguagePack.render(instructions, riversideGridTown, { compose: true });
+  assert.match(
+    text,
+    /^Gehen Sie weiter geradeaus, bis Sie (am|an der) .+ auf der linken Seite vorbei sind, und biegen Sie dann rechts ab\.$/,
+  );
+  assert.equal(text.split('. ').length, 1, 'composed into one sentence');
+
+  const parsed = germanLanguagePack.parse(text, riversideGridTown);
+  assert.equal(parsed.success, true, text);
+  assert.deepEqual(parsed.instructions, instructions);
+});
+
+test('German composition round-trips with a following destination sentence', () => {
+  const instructions = [
+    { type: 'PASS', landmark: segmentLandmark.id, side: 'right' },
+    { type: 'TURN', turn: 'left' },
+    { type: 'DESTINATION_IS', relation: 'ahead' },
+  ];
+  const text = germanLanguagePack.render(instructions, riversideGridTown, { compose: true });
+  const parsed = germanLanguagePack.parse(text, riversideGridTown);
+  assert.equal(parsed.success, true, text);
+  assert.deepEqual(parsed.instructions, instructions);
+});
+
+test('plain German rendering is unchanged when composition is off', () => {
+  const instructions = [
+    { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
+    { type: 'TURN', turn: 'right' },
+  ];
+  const text = germanLanguagePack.render(instructions, riversideGridTown);
+  assert.equal(text.split('. ').length, 2);
+});

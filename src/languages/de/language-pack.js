@@ -371,15 +371,62 @@ export function normalize(text) {
 /**
  * Render abstract instructions as concise formal German.
  */
-export function render(instructions, town) {
+/**
+ * Render instructions as German directions.
+ * With `compose: true`, a pass-by followed by a turn becomes one connected sentence.
+ * Plain rendering stays one sentence per instruction.
+ */
+export function render(instructions, town, { compose = false } = {}) {
   if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
   validateArrivePosition(instructions);
-  return instructions
-    .map((instruction, index) => {
-      const sentence = renderInstruction(instruction, town);
-      return index === 0 ? sentence : `${connectorFor(instructions, index)}${continueSentence(sentence)}`;
-    })
-    .join(' ');
+  const sentences = [];
+  for (let index = 0; index < instructions.length; index += 1) {
+    const composed = compose ? composePassAndTurn(instructions, index, town) : null;
+    const sentence = composed ?? renderInstruction(instructions[index], town);
+    sentences.push(index === 0 ? sentence : `${connectorFor(instructions, index)}${continueSentence(sentence)}`);
+    if (composed) index += 1;
+  }
+  return sentences.join(' ');
+}
+
+// Passing a landmark already ends at the next junction, so a turn that follows
+// it is exactly a turn at that junction. The sentence says so in one breath.
+function composePassAndTurn(instructions, index, town) {
+  const pass = instructions[index];
+  const turn = instructions[index + 1];
+  if (pass?.type !== 'PASS' || pass.side === undefined) return null;
+  if (turn?.type !== 'TURN' || (turn.turn !== 'left' && turn.turn !== 'right')) return null;
+  const landmark = requireSegmentLandmark(requireLandmark(town, pass.landmark));
+  return `Gehen Sie weiter geradeaus, bis Sie ${atPhrase(landmark)} auf der ${sideSeatWord(pass.side)} Seite vorbei sind, und biegen Sie dann ${sideWord(turn.turn)} ab.`;
+}
+
+const COMPOSED_PASS_AND_TURN_PATTERN =
+  /^gehen sie weiter geradeaus, bis sie (.+) auf der (linken|rechten) seite vorbei sind, und biegen sie dann (links|rechts) ab$/;
+
+function parseComposedSentence(sentence, town) {
+  const match = sentence.match(COMPOSED_PASS_AND_TURN_PATTERN);
+  if (!match) return null;
+  const landmark = matchLandmarkPhrase(match[1], 'pass', town);
+  if (landmark.status !== 'matched' || landmark.landmark.anchor?.type !== 'segment') return null;
+  return {
+    instructions: [
+      { type: 'PASS', landmark: landmark.landmark.id, side: match[2] === 'linken' ? 'left' : 'right' },
+      { type: 'TURN', turn: match[3] === 'links' ? 'left' : 'right' },
+    ],
+  };
+}
+
+// Sentences are split first so a composed sentence is seen whole; its commas and
+// "und" would otherwise be taken as clause breaks. Ordinal dots ("2. Kreuzung") stay.
+function splitUnits(text, town) {
+  return normalize(text)
+    .split(/(?<!\d)\.\s*/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean)
+    .flatMap((sentence) => {
+      const composed = parseComposedSentence(sentence, town);
+      return composed ? [composed] : splitClauses(sentence);
+    });
 }
 
 function splitClauses(text) {
@@ -755,7 +802,7 @@ export function parse(text, town) {
     ]);
   }
 
-  const clauses = splitClauses(text);
+  const clauses = splitUnits(text, town);
   if (clauses.length === 0) {
     return parseFailure([
       makeDiagnostic(DIAGNOSTIC_CODES.EMPTY_DIRECTIONS, DIAGNOSTIC_MESSAGES.emptyDirections),
@@ -766,7 +813,12 @@ export function parse(text, town) {
   const diagnostics = [];
   let failed = false;
 
-  for (const [index, clause] of clauses.entries()) {
+  for (const [index, unit] of clauses.entries()) {
+    if (typeof unit !== 'string') {
+      parsedInstructions.push(...unit.instructions);
+      continue;
+    }
+    const clause = unit;
     const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
     const instructions = clauseInstructions(parsed);
     if (instructions) {
