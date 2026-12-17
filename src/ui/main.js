@@ -9,12 +9,10 @@ import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
-import { getPocketPhrases, insertPhrase } from './phrase-pocket.js';
 import { taskSummary } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
-import { KEYBOARD_OPEN_CLASS, KEYBOARD_SETTLE_MS, trackSoftKeyboard } from './soft-keyboard.js';
 
-const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown', SUBMIT: 'submit', FOCUS: 'focus', BLUR: 'blur', RESIZE: 'resize' });
+const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown', SUBMIT: 'submit' });
 const FAILURE_MESSAGES = Object.freeze({
   no_exit: 'There is no street ahead.',
   no_turn: 'There is no street in that direction.',
@@ -33,8 +31,8 @@ const elements = Object.fromEntries([
   'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
-  'gap-form', 'gaps', 'gap-hint', 'check', 'text-form', 'directions', 'directions-label', 'composer-heading', 'phrases', 'reference', 'reference-text',
-  'feedback', 'model', 'model-text', 'skip', 'next',
+  'gap-form', 'gaps', 'gap-hint', 'check', 'composer-heading',
+  'feedback', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
 
 const suppliedSeed = new URLSearchParams(location.search).get('seed');
@@ -246,15 +244,10 @@ function beginTask({ moveFocus = false } = {}) {
   elements.task.append(title);
   elements['task-summary'].replaceChildren(renderTaskSummary());
   elements['gap-form'].hidden = false;
-  elements['text-form'].hidden = true;
   elements.check.hidden = false;
   elements.check.setAttribute('form', 'gap-form');
   elements.skip.hidden = false;
   elements.next.hidden = true;
-  elements.model.hidden = true;
-  elements.model.open = false;
-  elements.reference.open = false;
-  elements.directions.value = '';
   elements.feedback.textContent = '';
   renderGaps();
   showMap([], { fit: true });
@@ -279,25 +272,6 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   if (gapPicks.remaining > 0) return;
   const text = renderGapDirections(task, gapPicks.values());
   const result = evaluateDirections(town, pack, task, text);
-  if (result.simulation) showMap(routeFeedback(result));
-  if (!result.simulation?.success) {
-    elements.feedback.textContent = feedbackFor(result);
-    return;
-  }
-  stage = 'writing';
-  elements['gap-form'].hidden = true;
-  elements['text-form'].hidden = false;
-  elements.check.disabled = false;
-  elements.check.setAttribute('form', 'text-form');
-  elements['reference-text'].textContent = text;
-  elements.feedback.textContent = 'Route complete. Now write your own directions.';
-  elements.directions.focus();
-});
-
-elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
-  event.preventDefault();
-  if (stage !== 'writing') return;
-  const result = evaluateDirections(town, pack, task, elements.directions.value);
   if (!result.simulation?.success) {
     if (result.simulation) showMap(routeFeedback(result));
     elements.feedback.textContent = feedbackFor(result);
@@ -310,14 +284,7 @@ elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   elements.feedback.textContent = result.points === 2
     ? `Destination reached. Simplest route: +2 points. ${notes}`
     : `Destination reached: +1 point. A simpler route exists. Your route is solid; the model route is dashed. ${notes}`;
-  if (result.points === 1) {
-    showMap(routeFeedback(result, { showModel: true }));
-    elements.model.hidden = false;
-    elements['model-text'].textContent = task.text;
-  } else {
-    showMap(routeFeedback(result));
-  }
-  elements['text-form'].hidden = true;
+  showMap(routeFeedback(result, { showModel: result.points === 1 }));
   elements.check.hidden = true;
   elements.skip.hidden = true;
   elements.next.hidden = false;
@@ -325,50 +292,11 @@ elements['text-form'].addEventListener(EVENTS.SUBMIT, (event) => {
 });
 
 elements.skip.addEventListener(EVENTS.CLICK, () => {
-  if (stage === 'gaps' || stage === 'writing') beginTask({ moveFocus: true });
+  if (stage === 'gaps') beginTask({ moveFocus: true });
 });
 elements.next.addEventListener(EVENTS.CLICK, () => {
   if (stage === 'complete') beginTask({ moveFocus: true });
 });
-
-// Once the phone keyboard opens, the sticky map becomes a strip and the
-// writing field is scrolled back into the visual viewport.
-const keyboard = trackSoftKeyboard({ visualViewport: window.visualViewport });
-function setKeyboardOpen(open) {
-  const wasOpen = document.body.classList.contains(KEYBOARD_OPEN_CLASS);
-  document.body.classList.toggle(KEYBOARD_OPEN_CLASS, open);
-  if (open && !wasOpen) {
-    setTimeout(() => elements.directions.scrollIntoView({ block: 'center' }), KEYBOARD_SETTLE_MS);
-  }
-}
-elements.directions.addEventListener(EVENTS.FOCUS, () => keyboard.focus());
-elements.directions.addEventListener(EVENTS.BLUR, () => {
-  keyboard.blur();
-  setKeyboardOpen(false);
-});
-window.visualViewport?.addEventListener(EVENTS.RESIZE, () => {
-  if (document.activeElement !== elements.directions) return;
-  setKeyboardOpen(keyboard.isOpen());
-});
-
-function renderPhrasePocket() {
-  elements.phrases.replaceChildren();
-  for (const phrase of getPocketPhrases(pack, town)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'phrase';
-    button.lang = getLanguage(language).htmlLang;
-    button.textContent = phrase;
-    button.addEventListener(EVENTS.CLICK, () => {
-      const field = elements.directions;
-      const result = insertPhrase(field.value, field.selectionStart, field.selectionEnd, phrase);
-      field.value = result.text;
-      field.focus();
-      field.setSelectionRange(result.caret, result.caret);
-    });
-    elements.phrases.append(button);
-  }
-}
 
 // Switch language without touching the score or the seeded stream.
 function startLanguage(code) {
@@ -378,12 +306,10 @@ function startLanguage(code) {
   languageSwitcher.setLanguage(code);
   elements['composer-heading'].textContent = metadata.composerHeading;
   elements['composer-heading'].lang = metadata.htmlLang;
-  elements['directions-label'].textContent = `Your directions in ${metadata.englishName}`;
-  for (const id of ['gaps', 'directions', 'reference-text', 'model-text', 'map-labels', 'map-label-caption']) {
+  for (const id of ['gaps', 'map-labels', 'map-label-caption']) {
     elements[id].lang = metadata.htmlLang;
   }
   mapNavigation.setSigns(pack.labels.signs);
-  renderPhrasePocket();
   pool = createTaskPool(town, pack);
   previous = null;
   beginTask();

@@ -6,25 +6,15 @@ function focusable(name, log) {
   return { focus() { log.push(name); } };
 }
 
-test('focuses the first gap control when the gap stage renders one', () => {
+test('focuses the first gap control', () => {
   const log = [];
   const slot = focusable('slot', log);
-  const directions = focusable('directions', log);
   const gaps = { querySelector: (selector) => selector === '.gap-slot' ? slot : null };
 
-  assert.equal(focusTaskStart({ gaps, directions }), slot);
+  assert.equal(focusTaskStart({ gaps }), slot);
   assert.deepEqual(log, ['slot']);
 });
 
-test('falls back to the writing field when there are no gaps', () => {
-  const log = [];
-  const directions = focusable('directions', log);
-  const gaps = { querySelector: () => null };
-
-  assert.equal(focusTaskStart({ gaps, directions }), directions);
-  assert.deepEqual(log, ['directions']);
-});
-
-test('does nothing when neither target exists', () => {
+test('returns null when there is no gap control', () => {
   assert.equal(focusTaskStart({}), null);
 });

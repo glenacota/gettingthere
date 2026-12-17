@@ -14,9 +14,8 @@ A cartoon town is drawn on a map. A stranger asks how to get from one landmark t
 
 Every task has a start, a destination and a start heading. The map is fixed with north at the top. An arrow marks where you start and which way you face. A ring marks the destination.
 
-1. **Gap-fill.** Complete a model route with one dropdown per instruction. Any choice list that reaches the destination unlocks the next stage.
-2. **Free text.** Write the directions yourself (e.g., in formal German). The completed gap-fill stays available under *Show completed gap-fill*, and a **Phrase pocket** offers complete, editable instructions to insert.
-3. **Feedback.** Parse errors, typo suggestions ("Meinten Sie …?") and the place where the walker got stuck are shown without wiping your answer.
+1. **Gap-fill.** Complete a model route with one dropdown per instruction. Any choice list that reaches the destination completes the task.
+2. **Feedback.** Parse errors, typo suggestions ("Meinten Sie …?") and the place where the walker got stuck are shown without wiping your answer.
 
 Scoring is session-only:
 
@@ -100,7 +99,7 @@ src/core        graph, routing, simulation, counting rule, task generation
 src/render      canvas drawing, landmark artwork as functions
 src/languages   one folder per language (de first)
 src/maps        Town data and validators
-src/ui          screens, map navigation, phrase pocket, portraits
+src/ui          screens, map navigation, portraits
 tests/          node --test
 docs/           ADRs, specs, glossary, plan
 .github/        CI workflow (lint and tests)

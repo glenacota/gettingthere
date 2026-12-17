@@ -121,7 +121,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .answer::after { content: ""; position: absolute; right: -8px; bottom: 7px; width: 10px; height: 10px; background: var(--teal-l); border-right: 1px solid var(--line-teal); border-bottom: 1px solid var(--line-teal); transform: rotate(-45deg); transform-origin: 100% 100%; }
 .answer .composer { display: block; background: transparent; }
 .answer .composer-log { overflow: visible; }
-#feedback, #model { flex: 0 0 auto; }
+#feedback { flex: 0 0 auto; }
 .traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 2rem}
 .traveler-turn { display: flex; flex: 1 1 auto; flex-direction: column; gap: .3rem; min-width: 0; }
 .turn-label { margin: 0 0 0 .2rem; color: var(--muted); font-size: .68rem; font-weight: 700; }
@@ -179,24 +179,13 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
   .gap-row, .gap-menu { animation: none; }
   .gap-bubble { transition: none; }
 }
-label { display: block; margin: 1rem 0 .4rem; font-weight: 700; font-size: .85rem; }
-textarea, button { font: inherit; }
-textarea { display: block; width: 100%; padding: .75rem; border: 1px solid var(--field); border-radius: .65rem; background: var(--card); color: var(--ink); resize: vertical; }
-button { margin-top: .8rem; padding: .6rem 1rem; border: 0; border-radius: .6rem; background: var(--teal); color: white; font-weight: 700; cursor: pointer; }
+button { margin-top: .8rem; padding: .6rem 1rem; border: 0; border-radius: .6rem; background: var(--teal); color: white; font: inherit; font-weight: 700; cursor: pointer; }
 button.secondary { border: 1px solid var(--field); background: var(--card); color: var(--teal-d); }
-button:focus-visible, textarea:focus-visible, summary:focus-visible, .map-scroll-region:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+button:focus-visible, summary:focus-visible, .map-scroll-region:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 details { margin: 1rem 0; }
 summary { cursor: pointer; }
-.phrase-pocket { margin-top: 1rem; }
-.phrase-pocket h3 { margin: 0; font-size: .9rem; }
-.phrase-pocket p { margin: .3rem 0 .6rem; color: var(--muted); font-size: .78rem; }
-.phrases { display: flex; flex-wrap: wrap; gap: .4rem; }
-.phrase { margin: 0; padding: .4rem .6rem; border: 1px solid var(--field); border-radius: 2rem; background: var(--card); color: var(--ink); font-size: .75rem; font-weight: 400; text-align: left; }
-.phrase:hover { background: var(--teal-l); }
 /* The traveler answers in a speech bubble, matching the task balloon's tail-less bubbles in the gap stage. */
 #feedback:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line-teal); border-radius: 1rem 1rem 1rem .25rem; background: var(--card); font-size: .85rem; line-height: 1.45; }
-#model { margin: 0; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); font-size: .8rem; }
-#model p { margin: .4rem 0 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 [hidden] { display: none !important; }
 .game-footer { flex: 0 0 auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; background: var(--shadow)}
@@ -246,9 +235,6 @@ summary { cursor: pointer; }
      while leaving the question and gap-fill room. The 460 px cap stops the
      map dominating a tall iPad portrait screen. */
   .map-shell { flex: 0 0 auto; height: clamp(260px, 42dvh, 460px); }
-  /* The keyboard leaves little height, so the map becomes a strip and the
-     writing field keeps the rest of the visual viewport. */
-  body.keyboard-open .map-shell { height: 96px; }
   .exchange-column { order: 3; flex: 0 1 auto; min-height: 0; }
 }
 
@@ -272,8 +258,7 @@ summary { cursor: pointer; }
 @media (pointer: coarse) {
   .language-trigger,
   .footer-support,
-  .footer-credit a,
-  .phrase {
+  .footer-credit a {
     min-height: 44px;
     min-width: 44px;
   }

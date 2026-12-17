@@ -73,7 +73,6 @@ test('coarse pointers get 44 px touch targets', () => {
     '.map-help summary',
     '.footer-support',
     '.footer-credit a',
-    '.phrase',
   ];
   for (const target of targets) {
     assert.ok(block.includes(target), `missing touch target for ${target}`);
