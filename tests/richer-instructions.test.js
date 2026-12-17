@@ -24,7 +24,7 @@ test('TURN_AT_JUNCTION turns at the first intersection ahead', () => {
   assert.equal(result.state.heading, 'north');
 });
 
-test('TURN_AT_JUNCTION skips plain junctions and counts only intersections', () => {
+test('TURN_AT_JUNCTION counts every junction, including plain ones', () => {
   const result = simulateInstructions(
     makeCoreTown(),
     junction('s'),
@@ -222,4 +222,23 @@ test('DESTINATION_IS must be the final instruction', () => {
 
   assert.equal(result.status, 'blocked');
   assert.equal(result.reason, 'destination_is_not_final');
+});
+
+test('TURN_AT_JUNCTION counts plain junctions that have no side street', () => {
+  const plainTown = {
+    junctions: makeCoreTown().junctions.filter(({ id }) => ['s', 'a', 'b', 'c'].includes(id)),
+    segments: makeCoreTown().segments.filter(({ id }) => ['sa', 'ab', 'bc'].includes(id)),
+    landmarks: [],
+  };
+  const result = simulateInstructions(
+    plainTown,
+    junction('s'),
+    junction('c'),
+    'east',
+    [{ type: 'TURN_AT_JUNCTION', n: 2, turn: 'left' }],
+  );
+
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'no_turn');
+  assert.deepEqual(result.path, ['s', 'a', 'b']);
 });

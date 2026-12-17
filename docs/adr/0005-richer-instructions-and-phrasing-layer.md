@@ -5,7 +5,7 @@ Players give directions in more ways than the closed instruction set allows, and
 ## New instructions
 
 - `PASS` and `UNTIL` take an optional `side` (`left` or `right`) for street-side landmarks.
-- `TURN_AT_JUNCTION { n, turn }`: go straight to the nth intersection ahead, then turn. An intersection is a junction with at least one exit besides straight ahead and back.
+- `TURN_AT_JUNCTION { n, turn }`: go straight to the nth intersection ahead, then turn. A Kreuzung is any junction, including one with no side street. This follows German usage, and the decision was made by the project owner on 2026-12-17.
 - `TURN_AT_END { turn }`: go straight to the end of the street, then turn.
 - `DESTINATION_IS { relation }`: final, non-moving statement (`left`, `right`, `ahead`) that is true only if the destination is on the next stretch of the current street.
 - `TURN_INTO { street }` and `FOLLOW { street }`: named streets and bridges become valid in directions. This reverses the M2 non-goal that street names stay map-only.

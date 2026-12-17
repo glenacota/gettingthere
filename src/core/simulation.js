@@ -219,15 +219,6 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     }
   }
 
-  // An intersection is a junction with an exit to the left or right. Plain
-  // bends and through-junctions do not count, so "the second street" means
-  // the second real branch the walker passes.
-  function hasSideExit(location, heading) {
-    return ['left', 'right'].some((side) =>
-      getTraversalToNextJunction(town, location, turnHeading(heading, side)),
-    );
-  }
-
   function turnAtCurrentJunction(turn) {
     const heading = turnHeading(state.heading, turn);
     if (state.location.type !== 'junction') return 'no_turn';
@@ -241,11 +232,10 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     while (true) {
       const traversal = nextTraversal();
       if (!traversal) return 'no_such_intersection';
+      // Every junction counts as a Kreuzung, including ones with no side street.
       appendTraversal(traversal);
-      if (hasSideExit(state.location, state.heading)) {
-        count += 1;
-        if (count === n) return turnAtCurrentJunction(turn);
-      }
+      count += 1;
+      if (count === n) return turnAtCurrentJunction(turn);
     }
   }
 
