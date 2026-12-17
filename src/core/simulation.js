@@ -62,7 +62,7 @@ function resolveLandmark(town, landmarkId) {
 
 // Segment anchors store their side relative to from→to. Walking to→from
 // reverses left and right, so the side must flip with the walk direction.
-function sideWhenWalking(anchorSide, traversal) {
+export function sideWhenWalking(anchorSide, traversal) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   if (walkingForward) return anchorSide;
   return anchorSide === 'left' ? 'right' : 'left';

@@ -1,6 +1,6 @@
 import { CARDINAL_DIRECTIONS, getSegmentAtJunction, getSegmentDirection, turnHeading } from './graph.js';
 import { createRoutePlanner } from './routing.js';
-import { simulateInstructions } from './simulation.js';
+import { sideWhenWalking, simulateInstructions } from './simulation.js';
 
 const MIN_TURNS = 1;
 const MAX_TURNS = 2;
@@ -32,6 +32,24 @@ function legalHeadings(town, anchor) {
   return [direction, turnHeading(direction, 'around')];
 }
 
+// A street landmark strictly inside a full-street traversal is passed on the way.
+// The first one in walking order is named; PASS then runs to the junction at the end.
+function landmarkPassedOn(town, traversal, destination) {
+  const walkingForward = traversal.toPosition > traversal.fromPosition;
+  const between = (position) => (walkingForward
+    ? position > traversal.fromPosition && position < traversal.toPosition
+    : position < traversal.fromPosition && position > traversal.toPosition);
+  const passed = town.landmarks
+    .filter(({ id, anchor }) => id !== destination.id
+      && anchor.type === 'segment'
+      && anchor.segmentId === traversal.segmentId
+      && between(anchor.position))
+    .sort((a, b) => (walkingForward
+      ? a.anchor.position - b.anchor.position
+      : b.anchor.position - a.anchor.position));
+  return passed[0] ?? null;
+}
+
 function modelInstructions(town, route, destination) {
   const instructions = [];
   let heading = route.startHeading;
@@ -46,9 +64,14 @@ function modelInstructions(town, route, destination) {
     }
     heading = direction;
     const endsAtJunction = traversal.toPosition === 0 || traversal.toPosition === 1;
-    instructions.push(endsAtJunction
-      ? { type: 'STRAIGHT' }
-      : { type: 'UNTIL', landmark: destination.id });
+    if (!endsAtJunction) {
+      instructions.push({ type: 'UNTIL', landmark: destination.id });
+      continue;
+    }
+    const passed = landmarkPassedOn(town, traversal, destination);
+    instructions.push(passed
+      ? { type: 'PASS', landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) }
+      : { type: 'STRAIGHT' });
   }
   return instructions;
 }
@@ -90,7 +113,8 @@ export function createTaskPool(town, pack) {
         if (!route || route.turns < MIN_TURNS || route.turns > MAX_TURNS) continue;
         const instructions = modelInstructions(town, route, destination);
         if (!instructions || instructions.length > MAX_INSTRUCTIONS) continue;
-        const text = pack.render(instructions, town);
+        // The model answer is shown composed; the gap-fill pieces stay one sentence each.
+        const text = pack.render(instructions, town, { compose: true });
         const parsed = pack.parse(text, town);
         if (!parsed.success || !simulateInstructions(town, start.anchor, destination.id, heading, parsed.instructions).success) continue;
         const templates = pack.gapFillTemplates(instructions, town);
