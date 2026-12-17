@@ -3,7 +3,7 @@
  * Returns the focused element so the choice can be tested without a DOM.
  */
 export function focusTaskStart({ gaps, directions }) {
-  const control = gaps?.querySelector?.('select') ?? directions;
+  const control = gaps?.querySelector?.('.gap-slot') ?? directions;
   control?.focus?.();
   return control ?? null;
 }

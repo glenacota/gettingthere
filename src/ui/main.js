@@ -4,7 +4,7 @@ import { getLanguage, LANGUAGE_CODES } from '../languages/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
 import { focusTaskStart } from './focus.js';
-import { syncFilledState, fitSelectWidth, splitSentenceEnd } from './gap-slots.js';
+import { createGapPicks } from './gap-picks.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
 import { describeLocation, landmarkName } from './location-label.js';
@@ -14,7 +14,7 @@ import { taskSummary } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 import { KEYBOARD_OPEN_CLASS, KEYBOARD_SETTLE_MS, trackSoftKeyboard } from './soft-keyboard.js';
 
-const EVENTS = Object.freeze({ CHANGE: 'change', CLICK: 'click', SUBMIT: 'submit', FOCUS: 'focus', BLUR: 'blur', RESIZE: 'resize' });
+const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown', SUBMIT: 'submit', FOCUS: 'focus', BLUR: 'blur', RESIZE: 'resize' });
 const FAILURE_MESSAGES = Object.freeze({
   no_exit: 'There is no street ahead.',
   no_turn: 'There is no street in that direction.',
@@ -33,7 +33,7 @@ const elements = Object.fromEntries([
   'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
   'zoom-in', 'zoom-out', 'zoom-reset',
-  'gap-form', 'gaps', 'check', 'text-form', 'directions', 'directions-label', 'composer-heading', 'phrases', 'reference', 'reference-text',
+  'gap-form', 'gaps', 'gap-hint', 'check', 'text-form', 'directions', 'directions-label', 'composer-heading', 'phrases', 'reference', 'reference-text',
   'feedback', 'model', 'model-text', 'skip', 'next',
 ].map((id) => [id, document.getElementById(id)]));
 
@@ -61,22 +61,13 @@ let score = 0;
 let stage = 'loading';
 let unmountMap;
 let mapNavigation;
+let gapPicks;
 
 function inTargetLanguage(text) {
   const span = document.createElement('span');
   span.lang = getLanguage(language).htmlLang;
   span.textContent = text;
   return span;
-}
-
-const slotCanvas = document.createElement('canvas');
-const slotContext = slotCanvas.getContext('2d');
-
-// Width of a gap option in the slot's own font, so the select hugs its chosen text.
-function measureSlotText(select, text) {
-  const style = getComputedStyle(select);
-  slotContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  return slotContext.measureText(text).width;
 }
 
 function renderTaskSummary() {
@@ -127,55 +118,118 @@ function routeFeedback(result, { showModel = false } = {}) {
   return overlay;
 }
 
+function gapChoiceText(index, choiceIndex) {
+  const text = task.gaps[index].choices[choiceIndex].text;
+  // A gap at the start of an instruction gets the same continuation casing as the template text.
+  return task.gaps[index].index === 0 ? task.templates[index].formatFirstPart(text) : text;
+}
+
+function gapRow(index) {
+  return elements.gaps.children[index];
+}
+
+function gapSlot(index) {
+  return gapRow(index).querySelector('.gap-slot');
+}
+
+// The call to action waits until every gap holds a choice, and the hint says what is left.
+function updateSend() {
+  if (stage !== 'gaps') return;
+  const { remaining } = gapPicks;
+  elements.check.disabled = remaining > 0;
+  elements['gap-hint'].textContent = remaining > 0
+    ? `${remaining} ${remaining === 1 ? 'gap' : 'gaps'} left to fill`
+    : 'Ready to send';
+}
+
+function makeGapMenu(index) {
+  const menu = document.createElement('div');
+  menu.className = 'gap-menu';
+  menu.setAttribute('role', 'listbox');
+  menu.setAttribute('aria-label', `Instruction ${index + 1}, choices`);
+  task.gaps[index].choices.forEach((choice, choiceIndex) => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', String(gapPicks.at(index) === choiceIndex));
+    option.textContent = gapChoiceText(index, choiceIndex);
+    option.addEventListener(EVENTS.CLICK, () => {
+      gapPicks.pick(index, choiceIndex);
+      refreshGap(index);
+      updateSend();
+      gapSlot(index).focus();
+    });
+    menu.append(option);
+  });
+  return menu;
+}
+
+function refreshGap(index) {
+  const row = gapRow(index);
+  const slot = gapSlot(index);
+  const picked = gapPicks.at(index);
+  const label = picked === null ? 'Choose…' : gapChoiceText(index, picked);
+  // The check mark keeps "filled" readable without relying on colour.
+  slot.textContent = picked === null ? label : `${label}`;
+  slot.classList.toggle('is-filled', picked !== null);
+  slot.setAttribute('aria-expanded', String(gapPicks.open === index));
+  slot.setAttribute('aria-label', `Instruction ${index + 1}: ${picked === null ? 'choose a phrase' : label}`);
+  row.querySelector('.gap-bubble').classList.toggle('is-complete', picked !== null);
+  row.querySelector('.gap-menu')?.remove();
+  if (gapPicks.open === index) {
+    const menu = makeGapMenu(index);
+    row.append(menu);
+    (menu.querySelector('[aria-selected="true"]') ?? menu.firstElementChild).focus();
+  }
+}
+
+function toggleGapMenu(index) {
+  const previousOpen = gapPicks.open;
+  gapPicks.toggle(index);
+  if (previousOpen >= 0 && previousOpen !== index) refreshGap(previousOpen);
+  refreshGap(index);
+}
+
 function renderGaps() {
+  gapPicks = createGapPicks(task.templates.length);
   elements.gaps.replaceChildren();
   for (const [index, template] of task.templates.entries()) {
     const row = document.createElement('div');
-    row.className = 'gap';
-    row.append(template.prefix);
+    row.className = 'gap-row';
+    row.style.setProperty('--i', String(index));
+    const bubble = document.createElement('div');
+    bubble.className = 'gap-bubble';
+    bubble.append(template.prefix);
     for (const [partIndex, part] of template.parts.entries()) {
       if (part.type === 'text') {
         const text = partIndex === 0 ? template.formatFirstPart(part.text) : part.text;
-        row.append(text);
+        bubble.append(text);
       } else if (partIndex === task.gaps[index].index) {
-        const select = document.createElement('select');
-        select.required = true;
-        // The field's accessible name is English interface copy; its options are in the target language.
-        select.lang = 'en';
-        select.setAttribute('aria-label', `Instruction ${index + 1}, missing phrase`);
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = '...';
-        select.append(placeholder);
-        const labelTexts = task.gaps[index].choices.map((choice) =>
-          partIndex === 0 ? template.formatFirstPart(choice.text) : choice.text);
-        // The final dot belongs to the sentence, so it stays as fixed text outside the dropdown.
-        const { labels, sentenceEnd } = splitSentenceEnd(labelTexts);
-        labels.forEach((label, choiceIndex) => {
-          const option = document.createElement('option');
-          option.value = String(choiceIndex);
-          option.lang = getLanguage(language).htmlLang;
-          option.textContent = label;
-          select.append(option);
-        });
-        if (sentenceEnd) {
-          select.classList.add('sentence-end');
-          // The dot belongs to the sentence: keep it on the same line as the select.
-          const group = document.createElement('span');
-          group.className = 'sentence-end-group';
-          group.append(select, '.');
-          row.append(group);
-        } else {
-          row.append(select);
-        }
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = 'gap-slot';
+        slot.setAttribute('aria-haspopup', 'listbox');
+        slot.addEventListener(EVENTS.CLICK, () => toggleGapMenu(index));
+        bubble.append(slot);
       } else {
-        row.append(part.renderValue(part.value));
+        bubble.append(part.renderValue(part.value));
       }
     }
+    row.append(bubble);
     elements.gaps.append(row);
+    refreshGap(index);
   }
-  for (const select of elements.gaps.querySelectorAll('select')) fitSelectWidth(select, measureSlotText);
+  updateSend();
 }
+
+// Escape closes an open gap menu and returns focus to its chip, so keyboard users never lose their place.
+elements.gaps.addEventListener(EVENTS.KEYDOWN, (event) => {
+  if (event.key !== 'Escape' || gapPicks.open < 0) return;
+  event.preventDefault();
+  const index = gapPicks.close();
+  refreshGap(index);
+  gapSlot(index).focus();
+});
 
 function beginTask({ moveFocus = false } = {}) {
   task = chooseTask(pool, random, previous);
@@ -219,17 +273,11 @@ function feedbackFor(result) {
   return `Instruction ${simulation.failedAt + 1}: ${message} The walker is at ${location}. Try again.`;
 }
 
-elements.gaps.addEventListener(EVENTS.CHANGE, (event) => {
-  if (!event.target.matches('select')) return;
-  syncFilledState(event.target);
-  fitSelectWidth(event.target, measureSlotText);
-});
-
 elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   event.preventDefault();
   if (stage !== 'gaps') return;
-  const choices = [...elements.gaps.querySelectorAll('select')].map((select) => Number(select.value));
-  const text = renderGapDirections(task, choices);
+  if (gapPicks.remaining > 0) return;
+  const text = renderGapDirections(task, gapPicks.values());
   const result = evaluateDirections(town, pack, task, text);
   if (result.simulation) showMap(routeFeedback(result));
   if (!result.simulation?.success) {
@@ -239,6 +287,7 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   stage = 'writing';
   elements['gap-form'].hidden = true;
   elements['text-form'].hidden = false;
+  elements.check.disabled = false;
   elements.check.setAttribute('form', 'text-form');
   elements['reference-text'].textContent = text;
   elements.feedback.textContent = 'Route complete. Now write your own directions.';

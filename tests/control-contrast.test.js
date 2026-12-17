@@ -6,7 +6,7 @@ const css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8'
 
 // WCAG 1.4.11 asks for 3:1 between a control's boundary and its adjacent colour.
 const CONTROLS = [
-  { selector: 'select', background: '#fffdf7' },
+  { selector: '.gap-slot', background: '#fffdf7' },
   { selector: 'textarea', background: '#fffdf7' },
   { selector: '.phrase', background: '#fffdf7' },
   { selector: 'button.secondary', background: '#fffdf7' },

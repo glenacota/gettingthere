@@ -8,12 +8,12 @@ function focusable(name, log) {
 
 test('focuses the first gap control when the gap stage renders one', () => {
   const log = [];
-  const select = focusable('select', log);
+  const slot = focusable('slot', log);
   const directions = focusable('directions', log);
-  const gaps = { querySelector: (selector) => selector === 'select' ? select : null };
+  const gaps = { querySelector: (selector) => selector === '.gap-slot' ? slot : null };
 
-  assert.equal(focusTaskStart({ gaps, directions }), select);
-  assert.deepEqual(log, ['select']);
+  assert.equal(focusTaskStart({ gaps, directions }), slot);
+  assert.deepEqual(log, ['slot']);
 });
 
 test('falls back to the writing field when there are no gaps', () => {

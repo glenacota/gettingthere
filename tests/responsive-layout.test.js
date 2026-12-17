@@ -67,7 +67,7 @@ test('coarse pointers get 44 px touch targets', () => {
   const block = mediaBlock('(pointer: coarse)');
   const targets = [
     '.language-trigger',
-    '#gaps select',
+    '.gap-slot',
     '.composer-footer button',
     '.map-tools .map-zoom',
     '.map-help summary',
@@ -83,9 +83,8 @@ test('coarse pointers get 44 px touch targets', () => {
   assert.doesNotMatch(css.replace(block, ''), /min-height:\s*44px/);
 });
 
-test('gap selects use 16 px text so iOS does not zoom on focus', () => {
-  assert.match(css, /#gaps select\s*\{[^}]*font-size:\s*1rem/);
-  assert.doesNotMatch(css, /#gaps select:not\(\.filled\)\s*\{[^}]*font-size/);
+test('gap bubbles use 16 px text so the chat stays readable on phones', () => {
+  assert.match(css, /\.gap-bubble\s*\{[^}]*font-size:\s*1rem/);
 });
 
 test('touch gestures do not select or call out map content', () => {

@@ -156,25 +156,35 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .composer-footer button { margin: 0; }
 .composer-footer .link { padding: .4rem; border: 0; background: none; color: var(--teal-d); font-size: .8rem; font-weight: 400; text-decoration: underline; }
 .composer-footer .link:hover { color: var(--ink); }
-#gaps { padding: .6rem 0; }
-.gap { display: inline; line-height: 2.3; margin-right: .5em}
-.gap + .gap { margin-left: .35em; }
-#gaps select { display: inline-block; max-width: 100%; border: none; border-bottom: 1px solid var(--field); border-radius: 0; background: var(--card); color: var(--ink); font-size: 1rem; vertical-align: baseline; }
-#gaps select:not(.filled) { color: var(--field); font-style: italic; }
-#gaps select option { color: var(--ink); }
-#gaps select option[value=""] { color: var(--muted); }
-#gaps select:hover { border-color: var(--teal); }
-#gaps select.sentence-end { margin-right: .1rem; }
-/* The final dot must never wrap onto a line of its own. */
-.sentence-end-group { display: inline-block; white-space: nowrap; }
-#gaps select.filled { border-color: var(--teal); background: var(--teal-l); }
+/* Send is the call to action: a pill with an arrow, dimmed until every gap is filled. */
+.composer-footer #check { padding: .6rem 1.1rem; border-radius: 2rem; }
+.composer-footer #check::after { content: "→"; margin-left: .4rem; }
+.composer-footer #check:disabled { background: var(--field); cursor: not-allowed; }
+/* Gap-fill reads as a chat: each instruction is a bubble, and each missing phrase is a chip that opens a menu. */
+#gaps { display: flex; flex-direction: column; gap: .55rem; padding: .6rem 0 .2rem; }
+.gap-row { display: flex; flex-direction: column; align-items: flex-end; animation: gap-rise .28s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+.gap-bubble { max-width: 94%; padding: .55rem .85rem; border: 2px dashed var(--line-teal); border-radius: 1rem 1rem .25rem 1rem; background: var(--card); font-size: 1rem; line-height: 1.8; transition: background .2s, border-color .2s; }
+.gap-bubble.is-complete { border: 2px solid var(--teal); background: var(--teal); color: #fff; }
+.gap-slot { display: inline-flex; align-items: center; gap: .3rem; margin: 0 .1rem; padding: .05rem .6rem; border: 2px dotted var(--field); border-radius: 1rem; background: var(--card); color: var(--teal-d); font: inherit; font-weight: 700; line-height: 1.5; text-align: left; }
+.gap-slot::after { content: "▾"; font-size: .65rem; opacity: .7; }
+.gap-slot:hover { background: var(--teal-l); }
+.gap-slot.is-filled { border-style: solid; border-color: var(--card); color: var(--ink); }
+.gap-slot[aria-expanded="true"] { border-style: solid; border-color: var(--teal-d); box-shadow: 0 0 0 4px var(--line-teal); }
+.gap-menu { display: flex; flex-direction: column; gap: .2rem; align-self: flex-end; width: min(100%, 22rem); margin-top: .4rem; padding: .4rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card); box-shadow: 0 6px 18px var(--shadow); color: var(--ink); animation: gap-rise .18s ease-out both; }
+.gap-menu button { margin: 0; padding: .45rem .6rem; border: 0; border-radius: .5rem; background: none; color: var(--ink); font-size: .9rem; font-weight: 400; text-align: left; }
+.gap-menu button:hover, .gap-menu button[aria-selected="true"] { background: var(--teal-l); }
+.gap-hint { margin: .2rem 0 .6rem; color: var(--muted); font-size: .74rem; text-align: right; }
+@keyframes gap-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gap-row, .gap-menu { animation: none; }
+  .gap-bubble { transition: none; }
+}
 label { display: block; margin: 1rem 0 .4rem; font-weight: 700; font-size: .85rem; }
-select, textarea, button { font: inherit; }
-select { max-width: 100%; padding: .35rem; border: 1px solid var(--field); border-radius: .4rem; background: var(--card); color: var(--ink); }
+textarea, button { font: inherit; }
 textarea { display: block; width: 100%; padding: .75rem; border: 1px solid var(--field); border-radius: .65rem; background: var(--card); color: var(--ink); resize: vertical; }
 button { margin-top: .8rem; padding: .6rem 1rem; border: 0; border-radius: .6rem; background: var(--teal); color: white; font-weight: 700; cursor: pointer; }
 button.secondary { border: 1px solid var(--field); background: var(--card); color: var(--teal-d); }
-button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, .map-scroll-region:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+button:focus-visible, textarea:focus-visible, summary:focus-visible, .map-scroll-region:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 details { margin: 1rem 0; }
 summary { cursor: pointer; }
 .phrase-pocket { margin-top: 1rem; }
@@ -183,7 +193,8 @@ summary { cursor: pointer; }
 .phrases { display: flex; flex-wrap: wrap; gap: .4rem; }
 .phrase { margin: 0; padding: .4rem .6rem; border: 1px solid var(--field); border-radius: 2rem; background: var(--card); color: var(--ink); font-size: .75rem; font-weight: 400; text-align: left; }
 .phrase:hover { background: var(--teal-l); }
-#feedback:not(:empty) { padding: .5rem .65rem; border-left: 3px solid var(--teal); border-radius: .25rem; background: var(--card); font-size: .8rem; line-height: 1.45; }
+/* The traveler answers in a speech bubble, matching the task balloon's tail-less bubbles in the gap stage. */
+#feedback:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line-teal); border-radius: 1rem 1rem 1rem .25rem; background: var(--card); font-size: .85rem; line-height: 1.45; }
 #model { margin: 0; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); font-size: .8rem; }
 #model p { margin: .4rem 0 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -266,7 +277,7 @@ summary { cursor: pointer; }
     min-height: 44px;
     min-width: 44px;
   }
-  #gaps select {
+  .gap-slot {
     min-height: 44px;
     min-width: 44px;
   }

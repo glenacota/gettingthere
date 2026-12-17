@@ -34,18 +34,19 @@
             <div class="traveler">
               <svg class="traveler-portrait" id="traveler-portrait" viewBox="0 0 52 62" aria-hidden="true"></svg>
               <div class="traveler-turn">
-                <p class="turn-label">A traveler asks</p>
+                <p class="turn-label">Traveler</p>
                 <div class="task" id="task" aria-live="polite"><span class="task-spinner" aria-hidden="true"></span><span class="visually-hidden">Preparing tasks&hellip;</span></div>
               </div>
             </div>
             <div class="answer-head">
-              <p class="turn-label" id="answer-heading">You answer <span id="composer-heading" lang="de">auf Deutsch</span></p>
+              <p class="turn-label" id="answer-heading">You (<span id="composer-heading" lang="de">auf Deutsch</span>)</p>
             </div>
             <section class="answer" aria-labelledby="answer-heading">
               <div class="composer">
                 <div class="composer-log">
                   <form id="gap-form" hidden>
                     <div id="gaps" lang="de"></div>
+                    <p id="gap-hint" class="gap-hint"></p>
                   </form>
                   <form id="text-form" hidden>
                     <details id="reference"><summary>Show completed gap-fill</summary><p id="reference-text" lang="de"></p></details>
@@ -63,7 +64,7 @@
             <div class="composer-footer">
               <button id="skip" class="link" type="button" hidden>Skip</button>
               <div class="dock-actions">
-                <button id="check" type="submit" form="gap-form" hidden>Check</button>
+                <button id="check" type="submit" form="gap-form" hidden>Send</button>
                 <button id="next" type="button" hidden>Next task</button>
               </div>
             </div>
