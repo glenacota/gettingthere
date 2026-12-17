@@ -127,3 +127,17 @@ test('tasks without distinct distractors are excluded', () => {
   };
   assert.deepEqual(createTaskPool(riversideGridTown, pack), []);
 });
+
+test('a junction destination is named in the final instruction', () => {
+  const tasks = germanPool.flatMap(({ tasks: items }) => items)
+    .filter(({ destination }) => destination.anchor.type === 'junction');
+  assert.ok(tasks.length > 0);
+  for (const { instructions, destination } of tasks) {
+    const last = instructions.at(-1);
+    assert.ok(
+      last.landmark === destination.id || last.type === 'PASS',
+      `${destination.id} is not named by ${JSON.stringify(last)}`,
+    );
+    assert.notEqual(last.type, 'STRAIGHT', destination.id);
+  }
+});

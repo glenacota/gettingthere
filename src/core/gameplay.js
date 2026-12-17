@@ -69,9 +69,16 @@ function modelInstructions(town, route, destination) {
       continue;
     }
     const passed = landmarkPassedOn(town, traversal, destination);
-    instructions.push(passed
-      ? { type: 'PASS', landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) }
-      : { type: 'STRAIGHT' });
+    // Name a junction destination so the last step tells the learner where they end up.
+    const arrivesAtDestination = traversal === route.traversals.at(-1)
+      && destination.anchor.type === 'junction';
+    if (passed) {
+      instructions.push({ type: 'PASS', landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) });
+    } else {
+      instructions.push(arrivesAtDestination
+        ? { type: 'UNTIL', landmark: destination.id }
+        : { type: 'STRAIGHT' });
+    }
   }
   return instructions;
 }
