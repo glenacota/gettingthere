@@ -126,3 +126,16 @@ test('plain German rendering is unchanged when composition is off', () => {
   const text = germanLanguagePack.render(instructions, riversideGridTown);
   assert.equal(text.split('. ').length, 2);
 });
+
+test('German composition still parses when it follows another sentence', () => {
+  const instructions = [
+    { type: 'TURN', turn: 'left' },
+    { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
+    { type: 'TURN', turn: 'right' },
+    { type: 'DESTINATION_IS', relation: 'ahead' },
+  ];
+  const text = germanLanguagePack.render(instructions, riversideGridTown, { compose: true });
+  const parsed = germanLanguagePack.parse(text, riversideGridTown);
+  assert.equal(parsed.success, true, text);
+  assert.deepEqual(parsed.instructions, instructions);
+});

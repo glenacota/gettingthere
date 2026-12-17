@@ -401,7 +401,7 @@ function composePassAndTurn(instructions, index, town) {
 }
 
 const COMPOSED_PASS_AND_TURN_PATTERN =
-  /^gehen sie weiter geradeaus, bis sie (.+) auf der (linken|rechten) seite vorbei sind, und biegen sie dann (links|rechts) ab$/;
+  /^(?:(?:dann|danach|dort) )?gehen sie weiter geradeaus, bis sie (.+) auf der (linken|rechten) seite vorbei sind, und biegen sie dann (links|rechts) ab$/;
 
 function parseComposedSentence(sentence, town) {
   const match = sentence.match(COMPOSED_PASS_AND_TURN_PATTERN);
