@@ -114,3 +114,21 @@ test('a repeated landmark kind stays ambiguous in a flexible clause', () => {
   assert.equal(result.success, false);
   assert.equal(result.diagnostics[0].code, 'AMBIGUOUS_LANDMARK');
 });
+
+test('free text accepts an Nth-junction turn and emphasis words', () => {
+  const zoo = byKind('zoo').id;
+  assert.deepEqual(
+    parse('Gehen Sie geradeaus und biegen Sie an der zweiten Kreuzung rechts ab. Gehen Sie immer geradeaus bis zum Zoo.', town).instructions,
+    [{ type: 'STRAIGHT' }, { type: 'STRAIGHT' }, TURN_RIGHT, { type: 'UNTIL', landmark: zoo }],
+  );
+  assert.deepEqual(
+    parse('Biegen Sie an der 2. Kreuzung rechts ab.', town).instructions,
+    [{ type: 'STRAIGHT' }, { type: 'STRAIGHT' }, TURN_RIGHT],
+  );
+});
+
+test('an unrecognized clause is reported with the learner’s own words', () => {
+  const result = parse('Gehen Sie irgendwas Seltsames.', town);
+  assert.equal(result.success, false);
+  assert.equal(result.diagnostics[0].clause, 'gehen sie irgendwas seltsames');
+});

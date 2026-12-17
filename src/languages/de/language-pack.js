@@ -514,6 +514,8 @@ function parseClause(clause, town) {
 
 // Fillers that only add emphasis or sequencing; "und", "dann" and "danach" already split clauses.
 const LEADING_FILLERS = /^(?:(?:wieder|erneut|noch einmal|nun|jetzt|schliesslich|weiter)\s+)+/;
+// Emphasis words that can sit inside a walk: "gehen Sie immer geradeaus".
+const EMPHASIS_WORDS = /\b(?:immer|ruhig)\b/g;
 // Formal Sie-imperatives only: du forms stay out of German v1.
 const MOVE_VERBS = 'gehen|laufen|fahren';
 const MOVE_VERB = `(?:${MOVE_VERBS}) sie`;
@@ -544,6 +546,37 @@ function parseFlexibleTurn(clause) {
   return null;
 }
 
+// "an der zweiten Kreuzung" in dative (-en) or nominative (-e) form; digits such as "2." also work.
+const NTH_JUNCTION = /(?:^|\s)an der (\S+) kreuzung(?=\s|$)/;
+const MAX_NTH_JUNCTION = 20;
+
+function nthJunctionValue(token) {
+  const digits = token.match(/^(\d+)\.$/);
+  if (digits) {
+    const n = Number(digits[1]);
+    return Number.isSafeInteger(n) && n > 0 && n <= MAX_NTH_JUNCTION ? n : null;
+  }
+  const index = ORDINAL_WORDS.findIndex((word) => token === word || token === `${word}n`);
+  return index === -1 ? null : index + 1;
+}
+
+// "an der zweiten Kreuzung rechts abbiegen": two hops, then the turn. A "gehen Sie geradeaus"
+// right before it is the first hop, so the caller replaces it instead of adding another.
+function parseNthJunction(clause) {
+  const match = clause.match(NTH_JUNCTION);
+  if (!match) return null;
+  const n = nthJunctionValue(match[1]);
+  if (n === null) return null;
+  const rest = `${clause.slice(0, match.index)} ${clause.slice(match.index + match[0].length)}`.replace(/\s+/g, ' ').trim();
+  const turn = parseFlexibleTurn(rest);
+  if (!turn || turn.instructions.length !== 1 || turn.instructions[0].type !== 'TURN') return null;
+  return {
+    instructions: [...Array.from({ length: n }, () => ({ type: 'STRAIGHT' })), turn.instructions[0]],
+    diagnostics: turn.diagnostics,
+    replacesLeadingStraight: true,
+  };
+}
+
 // "laufen Sie geradeaus", "weiter bis zum Hotel", "gehen Sie geradeaus bis zur Kreuzung".
 function parseFlexibleMove(clause, town) {
   if (FLEXIBLE_STRAIGHT.test(clause)) return { instructions: [{ type: 'STRAIGHT' }], diagnostics: [] };
@@ -568,9 +601,9 @@ function parseFlexibleMove(clause, town) {
  * canonical rendering always parses exactly as before.
  */
 function parseFlexibleClause(clause, town) {
-  const stripped = clause.replace(LEADING_FILLERS, '').trim();
+  const stripped = clause.replace(LEADING_FILLERS, '').replace(EMPHASIS_WORDS, ' ').replace(/\s+/g, ' ').trim();
   if (!stripped) return null;
-  return parseFlexibleMove(stripped, town) ?? parseFlexibleTurn(stripped);
+  return parseNthJunction(stripped) ?? parseFlexibleMove(stripped, town) ?? parseFlexibleTurn(stripped);
 }
 
 // A clause yields one instruction, or several when it names a walk and a turn together.
@@ -660,6 +693,7 @@ export function parse(text, town) {
     const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
     const instructions = clauseInstructions(parsed);
     if (instructions) {
+      if (parsed.replacesLeadingStraight && parsedInstructions.at(-1)?.type === 'STRAIGHT') parsedInstructions.pop();
       parsedInstructions.push(...instructions);
       diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
       continue;
@@ -670,6 +704,7 @@ export function parse(text, town) {
       diagnostics.push(
         makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, DIAGNOSTIC_MESSAGES.ambiguousLandmark, 'error', {
           clauseIndex: index,
+          clause,
         }),
       );
       continue;
@@ -680,10 +715,12 @@ export function parse(text, town) {
       suggestion
         ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Did you mean “${suggestion}”?`, 'error', {
             clauseIndex: index,
+            clause,
             suggestion,
           })
         : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, DIAGNOSTIC_MESSAGES.unrecognizedText, 'error', {
             clauseIndex: index,
+            clause,
           }),
     );
   }

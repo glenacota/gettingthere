@@ -263,8 +263,8 @@ function beginTask({ moveFocus = false } = {}) {
 
 function feedbackFor(result) {
   if (!result.parsed.success) {
-    return result.parsed.diagnostics.map(({ clauseIndex, message }) =>
-      `${clauseIndex === undefined ? '' : `Instruction ${clauseIndex + 1}: `}${message}`).join(' ');
+    return result.parsed.diagnostics.map(({ clause, message }) =>
+      `${clause ? `“${clause}”: ` : ''}${message}`).join(' ');
   }
   const simulation = result.simulation;
   const location = describeLocation(town, pack.labels, simulation.state.location);

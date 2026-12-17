@@ -322,3 +322,36 @@ test('flexible clauses stay all-or-nothing and still reject nonsense', () => {
   assert.equal(parse('Prosegua.', town).success, false);
   assert.equal(parse('A destra al prossimo semaforo.', town).success, false);
 });
+
+test('free text accepts a sentence that reaches the Nth junction in its own words', () => {
+  const zoo = byKind('zoo').id;
+  const expected = [
+    { type: 'STRAIGHT' },
+    { type: 'STRAIGHT' },
+    { type: 'TURN', turn: 'right' },
+    { type: 'UNTIL', landmark: zoo },
+  ];
+  assert.deepEqual(parse('Vada dritto e giri a destra al secondo incrocio. Poi vada sempre dritto fino allo zoo', town).instructions, expected);
+  assert.deepEqual(parse('Vada dritto a giri a destra al secondo incrocio. Poi vada sempre dritto fino allo zoo', town).instructions, expected);
+  assert.deepEqual(parse('Al secondo incrocio giri a destra. Vada fino allo zoo', town).instructions, expected);
+});
+
+test('an Nth junction turn counts from the walker and replaces a leading straight move', () => {
+  assert.deepEqual(parse('Giri a destra al primo incrocio.', town).instructions, [
+    { type: 'STRAIGHT' },
+    { type: 'TURN', turn: 'right' },
+  ]);
+  assert.deepEqual(parse('Vada dritto e giri a sinistra al terzo incrocio.', town).instructions, [
+    { type: 'STRAIGHT' },
+    { type: 'STRAIGHT' },
+    { type: 'STRAIGHT' },
+    { type: 'TURN', turn: 'left' },
+  ]);
+});
+
+test('an unrecognized clause is reported with the learner’s own words', () => {
+  const result = parse('Giri a destra. Voli a sinistra.', town);
+  assert.equal(result.success, false);
+  assert.equal(result.diagnostics[0].code, 'UNRECOGNIZED_TEXT');
+  assert.equal(result.diagnostics[0].clause, 'voli a sinistra');
+});

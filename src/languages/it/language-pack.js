@@ -53,14 +53,22 @@ function ordinalText(n) {
   return n <= ORDINAL_WORDS.length ? ORDINAL_WORDS[n - 1] : `${n}ª`;
 }
 
+// "al secondo incrocio" takes the masculine form; the feminine list serves "la seconda strada".
+const ORDINAL_WORDS_MASCULINE = Object.freeze([
+  'primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto',
+  'settimo', 'ottavo', 'nono', 'decimo', 'undicesimo', 'dodicesimo',
+]);
+
 function ordinalValue(token) {
   const digits = token.match(/^(\d+)(?:ª|a|°)$/);
   if (digits) {
     const n = Number(digits[1]);
     return Number.isSafeInteger(n) && n > 0 ? n : null;
   }
-  const index = ORDINAL_WORDS.indexOf(token);
-  return index === -1 ? null : index + 1;
+  const feminine = ORDINAL_WORDS.indexOf(token);
+  if (feminine !== -1) return feminine + 1;
+  const masculine = ORDINAL_WORDS_MASCULINE.indexOf(token);
+  return masculine === -1 ? null : masculine + 1;
 }
 
 // User-facing diagnostics are in Italian for the Italian pack.
@@ -313,12 +321,12 @@ function splitClauses(text) {
   return normalize(text)
     .replace(/(\d+)([ªa°])/g, (_, digits, suffix) => `${digits}${ORDINAL_SENTINEL}${suffix}`)
     .replace(/(^|\s)(?:è|e) arrivato\b/g, (_, before) => `${before}${ARRIVE_SENTINEL}`)
-    .split(/(?:[.,;]|\b(?:e|poi|dopo|quindi)\b)/)
+    .split(/(?:[.,;]|\b(?:e|poi|dopo|quindi)\b|\s(?=a\s(?:giri|gira|svolti|svolta)\b))/)
     .map((clause) => clause
       .replaceAll(ORDINAL_SENTINEL, '')
       .replaceAll(ARRIVE_SENTINEL, 'e arrivato')
       .trim())
-    .map((clause) => clause.replace(/^per favore(?:\s+|$)/, '').trim())
+    .map((clause) => clause.replace(/^per favore(?:\s+|$)/, '').replace(/^a\s+(?=(?:giri|gira|svolti|svolta)\b)/, '').trim())
     .filter(Boolean);
 }
 
@@ -457,6 +465,8 @@ function parseClause(clause, town) {
 
 // Fillers that only add emphasis or sequencing; "poi" and "e" are already clause separators.
 const LEADING_FILLERS = /^(?:(?:ancora|quindi|allora|infine|dopo|poi)\s+)+/;
+// Emphasis words that can sit between a verb and its direction: "vada sempre dritto".
+const EMPHASIS_WORDS = /\b(?:sempre|ancora|pure)\b/g;
 // Formal verbs first, then the tu forms that earn a register note.
 const MOVE_VERBS = Object.freeze({
   vada: false, prosegua: false, continui: false, proceda: false,
@@ -482,6 +492,27 @@ function parseFlexibleTurn(clause) {
   if (rest === undefined) return { instructions: [turn], diagnostics };
   if (!JUNCTION_ONLY.test(rest)) return null;
   return { instructions: [{ type: 'UNTIL', target: 'junction' }, turn], diagnostics };
+}
+
+// "al secondo incrocio", "all'undicesimo incrocio". "prossimo" and "successivo" are not ordinals here.
+const NTH_JUNCTION = /(?:^|\s)(?:al|all')\s?(\S+) incrocio(?=\s|$)/;
+const MAX_NTH_JUNCTION = 20;
+
+// "giri a destra al secondo incrocio": two hops, then the turn. A "vada dritto" right before it
+// is the first hop, so the caller replaces it instead of adding another.
+function parseNthJunction(clause) {
+  const match = clause.match(NTH_JUNCTION);
+  if (!match) return null;
+  const n = ordinalValue(match[1]);
+  if (n === null || n > MAX_NTH_JUNCTION) return null;
+  const rest = `${clause.slice(0, match.index)} ${clause.slice(match.index + match[0].length)}`.replace(/\s+/g, ' ').trim();
+  const turn = parseFlexibleTurn(rest);
+  if (!turn || turn.instructions.length !== 1 || turn.instructions[0].type !== 'TURN') return null;
+  return {
+    instructions: [...Array.from({ length: n }, () => ({ type: 'STRAIGHT' })), turn.instructions[0]],
+    diagnostics: turn.diagnostics,
+    replacesLeadingStraight: true,
+  };
 }
 
 // "all'incrocio svolti a destra": the junction comes first, then a turn.
@@ -531,9 +562,10 @@ function parseFlexibleMove(clause, town) {
  * canonical rendering always parses exactly as before.
  */
 function parseFlexibleClause(clause, town) {
-  const stripped = clause.replace(LEADING_FILLERS, '').trim();
+  const stripped = clause.replace(LEADING_FILLERS, '').replace(EMPHASIS_WORDS, ' ').replace(/\s+/g, ' ').trim();
   if (!stripped) return null;
-  return parseFlexibleMove(stripped, town)
+  return parseNthJunction(stripped)
+    ?? parseFlexibleMove(stripped, town)
     ?? parseFlexibleTurn(stripped)
     ?? parseJunctionThenTurn(stripped);
 }
@@ -620,6 +652,7 @@ export function parse(text, town) {
     const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
     const instructions = parsed?.instructions ?? (parsed?.instruction ? [parsed.instruction] : null);
     if (instructions) {
+      if (parsed.replacesLeadingStraight && parsedInstructions.at(-1)?.type === 'STRAIGHT') parsedInstructions.pop();
       parsedInstructions.push(...instructions);
       diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
       continue;
@@ -630,6 +663,7 @@ export function parse(text, town) {
       diagnostics.push(
         makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, DIAGNOSTIC_MESSAGES.ambiguousLandmark, 'error', {
           clauseIndex: index,
+          clause,
         }),
       );
       continue;
@@ -640,10 +674,12 @@ export function parse(text, town) {
       suggestion
         ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Intendeva “${suggestion}”?`, 'error', {
             clauseIndex: index,
+            clause,
             suggestion,
           })
         : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, DIAGNOSTIC_MESSAGES.unrecognizedText, 'error', {
             clauseIndex: index,
+            clause,
           }),
     );
   }
