@@ -72,6 +72,30 @@ function ordinalValue(token) {
   return index === -1 ? null : index + 1;
 }
 
+// After "an der" the ordinal takes -en: "an der zweiten Kreuzung".
+function ordinalDativeText(n) {
+  const text = ordinalText(n);
+  return text.endsWith('.') ? text : `${text}n`;
+}
+
+function sideWord(side) {
+  if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
+  return side === 'left' ? 'links' : 'rechts';
+}
+
+// "auf der linken Seite": the seat phrase needs the dative feminine ending.
+function sideSeatWord(side) {
+  if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
+  return side === 'left' ? 'linken' : 'rechten';
+}
+
+function requireSegmentLandmark(landmark) {
+  if (landmark.anchor?.type !== 'segment') {
+    throw new RangeError('A side needs a landmark on a street segment.');
+  }
+  return landmark;
+}
+
 // Only these article forms are idiomatic for the river; others are accepted with a note.
 const RIVER_PATTERN = /^gehen sie (am|an dem|den|an den|an der|an die|an das|an des|dem|der|die|das) fluss entlang$/;
 const RIVER_PHRASES_WITHOUT_NOTE = Object.freeze(['am', 'an dem', 'den']);
@@ -269,11 +293,30 @@ function renderInstruction(instruction, town) {
         return 'Gehen Sie bis zur nächsten Kreuzung.';
       }
       if (typeof instruction.landmark === 'string') {
-        return `Gehen Sie bis ${untilPhrase(requireLandmark(town, instruction.landmark))}.`;
+        const landmark = requireLandmark(town, instruction.landmark);
+        if (instruction.side === undefined) return `Gehen Sie bis ${untilPhrase(landmark)}.`;
+        return `Gehen Sie bis ${untilPhrase(requireSegmentLandmark(landmark))} auf der ${sideSeatWord(instruction.side)} Seite.`;
       }
       throw new TypeError('UNTIL requires a landmark or junction target.');
     case 'PASS':
+      if (instruction.side !== undefined) {
+        const landmark = requireSegmentLandmark(requireLandmark(town, instruction.landmark));
+        return `Gehen Sie ${atPhrase(landmark)} auf der ${sideSeatWord(instruction.side)} Seite vorbei.`;
+      }
       return `Gehen Sie ${passPhrase(requireLandmark(town, instruction.landmark))}.`;
+    case 'TURN_AT_JUNCTION':
+      if (!Number.isSafeInteger(instruction.n) || instruction.n < 1) {
+        throw new RangeError('TURN_AT_JUNCTION requires a positive integer n.');
+      }
+      return `Biegen Sie an der ${ordinalDativeText(instruction.n)} Kreuzung ${sideWord(instruction.turn)} ab.`;
+    case 'TURN_AT_END':
+      return `Biegen Sie am Ende der Straße ${sideWord(instruction.turn)} ab.`;
+    case 'DESTINATION_IS':
+      if (instruction.relation === 'ahead') return 'Ihr Ziel liegt vor Ihnen.';
+      if (instruction.relation === 'left' || instruction.relation === 'right') {
+        return `Ihr Ziel liegt auf der ${sideSeatWord(instruction.relation)} Seite.`;
+      }
+      throw new RangeError('DESTINATION_IS requires ahead, left, or right.');
     case 'CROSS':
       if (instruction.kind === 'bridge') return 'Gehen Sie über die Brücke.';
       if (instruction.kind === 'street') return 'Gehen Sie über die Straße.';
@@ -461,6 +504,40 @@ function parseClause(clause, town) {
       ],
       diagnostics: [],
     };
+  }
+
+  const turnAtEndMatch = clause.match(/^biegen sie am ende der strasse (links|rechts) ab$/);
+  if (turnAtEndMatch) {
+    return {
+      instruction: { type: 'TURN_AT_END', turn: turnAtEndMatch[1] === 'links' ? 'left' : 'right' },
+      diagnostics: [],
+    };
+  }
+
+  const destinationMatch = clause.match(/^ihr ziel liegt (vor ihnen|auf der (linken|rechten) seite)$/);
+  if (destinationMatch) {
+    let relation = 'ahead';
+    if (destinationMatch[2]) relation = destinationMatch[2] === 'linken' ? 'left' : 'right';
+    return { instruction: { type: 'DESTINATION_IS', relation }, diagnostics: [] };
+  }
+
+  const sidedPassMatch = clause.match(/^gehen sie (.+) auf der (linken|rechten) seite vorbei$/);
+  const sidedUntilMatch = clause.match(/^gehen sie bis (.+) auf der (linken|rechten) seite$/);
+  if (sidedPassMatch || sidedUntilMatch) {
+    const isPass = Boolean(sidedPassMatch);
+    const match = sidedPassMatch ?? sidedUntilMatch;
+    const landmark = matchLandmarkPhrase(match[1], isPass ? 'pass' : 'until', town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched' && landmark.landmark.anchor?.type === 'segment') {
+      return {
+        instruction: {
+          type: isPass ? 'PASS' : 'UNTIL',
+          landmark: landmark.landmark.id,
+          side: match[2] === 'linken' ? 'left' : 'right',
+        },
+        diagnostics: landmark.diagnostics,
+      };
+    }
   }
 
   const turnAtMatch = clause.match(/^biegen sie (.+) (links|rechts) ab$/);
@@ -767,6 +844,17 @@ function landmarkSlot(slotType, role, landmark, town) {
   });
 }
 
+function sidedLandmarkTemplate(instruction, prefix, role, suffix, town) {
+  const landmark = requireSegmentLandmark(requireLandmark(town, instruction.landmark));
+  return makeTemplate(instruction, [
+    textPart(prefix),
+    landmarkSlot(SLOT_TYPES.LANDMARK, role, landmark, town),
+    textPart(' auf der '),
+    slotPart(SLOT_TYPES.SIDE, instruction.side, sideSeatWord),
+    textPart(suffix),
+  ]);
+}
+
 /**
  * Create typed, language-aware gap-fill templates for an instruction sequence.
  */
@@ -816,17 +904,42 @@ export function gapFillTemplates(instructions, town) {
         }
         case 'UNTIL':
           if (instruction.target === 'junction') return makeCommandTemplate(instruction, town);
+          if (instruction.side !== undefined) {
+            return sidedLandmarkTemplate(instruction, 'Gehen Sie bis ', 'until', ' Seite.', town);
+          }
           return makeTemplate(instruction, [
             textPart('Gehen Sie bis '),
             landmarkSlot(SLOT_TYPES.LANDMARK, 'until', requireLandmark(town, instruction.landmark), town),
             textPart('.'),
           ]);
         case 'PASS':
+          if (instruction.side !== undefined) {
+            return sidedLandmarkTemplate(instruction, 'Gehen Sie ', 'at', ' Seite vorbei.', town);
+          }
           return makeTemplate(instruction, [
             textPart('Gehen Sie '),
             landmarkSlot(SLOT_TYPES.LANDMARK, 'pass', requireLandmark(town, instruction.landmark), town),
             textPart('.'),
           ]);
+        case 'TURN_AT_JUNCTION':
+          return makeTemplate(instruction, [
+            textPart('Biegen Sie an der '),
+            slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
+              if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
+              return ordinalDativeText(n);
+            }),
+            textPart(' Kreuzung '),
+            slotPart(SLOT_TYPES.SIDE, instruction.turn, sideWord),
+            textPart(' ab.'),
+          ]);
+        case 'TURN_AT_END':
+          return makeTemplate(instruction, [
+            textPart('Biegen Sie am Ende der Straße '),
+            slotPart(SLOT_TYPES.SIDE, instruction.turn, sideWord),
+            textPart(' ab.'),
+          ]);
+        case 'DESTINATION_IS':
+          return makeCommandTemplate(instruction, town);
         case 'CROSS':
           return makeTemplate(instruction, [
             textPart('Gehen Sie über '),
