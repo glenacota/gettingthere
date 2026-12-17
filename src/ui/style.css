@@ -33,7 +33,7 @@ body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; }
 .skip-link:focus { transform: none; }
 main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .game-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
-.game-header h1 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.25rem; letter-spacing: -.04em; }
+.game-header h1 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 2rem; letter-spacing: -.04em; }
 .header-tools { display: flex; align-items: center; gap: .75rem; }
 .language-picker { position: relative; }
 .language-trigger { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: .4rem .6rem .4rem .5rem; border: 1px solid var(--field); border-radius: 2rem; background: var(--card); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 2px var(--shadow); }
