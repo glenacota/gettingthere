@@ -106,6 +106,19 @@ test('German composes a pass-by and the turn after it into one sentence', () => 
   assert.deepEqual(parsed.instructions, instructions);
 });
 
+test('German composition does not double the connector', () => {
+  const instructions = [
+    { type: 'TURN', turn: 'left' },
+    { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
+    { type: 'TURN', turn: 'right' },
+  ];
+  const text = germanLanguagePack.render(instructions, riversideGridTown, { compose: true });
+  assert.ok(text.startsWith('Biegen Sie links ab. Gehen Sie weiter geradeaus'), text);
+  assert.ok(!text.includes('Danach'), text);
+  assert.ok(!text.includes('Dann gehen Sie weiter'), text);
+  assert.deepEqual(germanLanguagePack.parse(text, riversideGridTown).instructions, instructions);
+});
+
 test('German composition round-trips with a following destination sentence', () => {
   const instructions = [
     { type: 'PASS', landmark: segmentLandmark.id, side: 'right' },
@@ -125,6 +138,17 @@ test('plain German rendering is unchanged when composition is off', () => {
   ];
   const text = germanLanguagePack.render(instructions, riversideGridTown);
   assert.equal(text.split('. ').length, 2);
+});
+
+test('German words a repeated straight as a continuation', () => {
+  const straight = { type: 'STRAIGHT' };
+  const text = germanLanguagePack.render([straight, straight, straight], riversideGridTown);
+  assert.equal(text, 'Gehen Sie geradeaus. Dann weiter geradeaus. Dann weiter geradeaus.');
+  assert.deepEqual(germanLanguagePack.parse(text, riversideGridTown).instructions, [straight, straight, straight]);
+
+  const templates = germanLanguagePack.gapFillTemplates([straight, straight], riversideGridTown);
+  const slot = templates[1].parts.find(({ type }) => type === 'slot');
+  assert.equal(slot.renderValue(slot.value), 'Weiter geradeaus.');
 });
 
 test('German composition still parses when it follows another sentence', () => {

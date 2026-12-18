@@ -220,7 +220,7 @@ function passPhrase(landmark) {
   return `${atPhrase(landmark)} vorbei`;
 }
 
-function renderInstruction(instruction, town) {
+function renderInstruction(instruction, town, context = {}) {
   if (!isRecord(instruction) || typeof instruction.type !== 'string') {
     throw new TypeError('Instruction must be an object with a type.');
   }
@@ -232,7 +232,8 @@ function renderInstruction(instruction, town) {
       if (instruction.turn === 'around') return 'Kehren Sie um.';
       throw new RangeError('TURN requires left, right, or around.');
     case 'STRAIGHT':
-      return 'Gehen Sie geradeaus.';
+      // A second straight sentence in a row reads as a continuation, not a new command.
+      return context.previous?.type === 'STRAIGHT' ? 'Weiter geradeaus.' : 'Gehen Sie geradeaus.';
     case 'TAKE_NTH':
       if (!Number.isSafeInteger(instruction.n) || instruction.n < 1) {
         throw new RangeError('TAKE_NTH requires a positive integer n.');
@@ -292,7 +293,9 @@ function renderInstruction(instruction, town) {
 }
 
 // Connectors make each sentence follow from the last: a turn happens where the walker stands.
-function connectorFor(instructions, index) {
+// A composed sentence already carries its own "dann", so it gets no connector.
+function connectorFor(instructions, index, { composed = false } = {}) {
+  if (composed) return '';
   const isTurn = (instruction) => instruction?.type === 'TURN' || instruction?.type === 'TURN_AT';
   if (isTurn(instructions[index]) && !isTurn(instructions[index - 1])) return 'Dort ';
   if (isTurn(instructions[index - 1])) return 'Danach ';
@@ -667,9 +670,9 @@ function typoVocabulary(town) {
   return [...words];
 }
 
-function makeCommandTemplate(instruction, town) {
+function makeCommandTemplate(instruction, town, context = {}) {
   return makeTemplate(instruction, [
-    slotPart(SLOT_TYPES.COMMAND, instruction, (value) => renderInstruction(value, town)),
+    slotPart(SLOT_TYPES.COMMAND, instruction, (value) => renderInstruction(value, town, context)),
   ]);
 }
 
@@ -696,7 +699,7 @@ function sidedLandmarkTemplate(instruction, prefix, role, suffix, town) {
 /**
  * Build the gap-fill template for one German instruction.
  */
-function gapFillTemplateFor(instruction, town) {
+function gapFillTemplateFor(instruction, town, context = {}) {
   switch (instruction.type) {
     case 'TURN':
       return makeTemplate(instruction, [
@@ -707,7 +710,7 @@ function gapFillTemplateFor(instruction, town) {
     case 'STRAIGHT':
     case 'ALONG':
     case 'ARRIVE':
-      return makeCommandTemplate(instruction, town);
+      return makeCommandTemplate(instruction, town, context);
     case 'TAKE_NTH':
       return makeTemplate(instruction, [
         textPart('Nehmen Sie die '),
@@ -736,7 +739,7 @@ function gapFillTemplateFor(instruction, town) {
       ]);
     }
     case 'UNTIL':
-      if (instruction.target === 'junction') return makeCommandTemplate(instruction, town);
+      if (instruction.target === 'junction') return makeCommandTemplate(instruction, town, context);
       if (instruction.side !== undefined) {
         return sidedLandmarkTemplate(instruction, 'Gehen Sie bis ', 'until', ' Seite.', town);
       }
@@ -772,7 +775,7 @@ function gapFillTemplateFor(instruction, town) {
         textPart(' ab.'),
       ]);
     case 'DESTINATION_IS':
-      return makeCommandTemplate(instruction, town);
+      return makeCommandTemplate(instruction, town, context);
     case 'CROSS':
       return makeTemplate(instruction, [
         textPart('Gehen Sie über '),

@@ -12,6 +12,7 @@ const LANDMARK_CANDIDATE_LIMIT = 8;
 const TURN_CHOICES = Object.freeze([
   Object.freeze({ type: 'TURN', turn: 'left' }),
   Object.freeze({ type: 'TURN', turn: 'right' }),
+  Object.freeze({ type: 'TURN', turn: 'around' }),
 ]);
 
 function directionForTraversal(index, traversal) {
@@ -227,6 +228,14 @@ function shuffle(items, random) {
   return result;
 }
 
+function menuChoices(options, random) {
+  return shuffle([options[0], ...shuffle(options.slice(1), random).slice(0, MAX_CHOICES - 1)], random);
+}
+
+function menuKey(choices) {
+  return choices.map(({ text }) => text).sort().join('\u0000');
+}
+
 export function chooseTask(pool, random, previous = null) {
   if (!pool.length) throw new Error('No playable tasks are available.');
   const alternatives = pool.filter((pair) => !previous ||
@@ -234,10 +243,16 @@ export function chooseTask(pool, random, previous = null) {
   const eligible = alternatives.length ? alternatives : pool;
   const pair = eligible[Math.floor(random() * eligible.length)];
   const task = pair.tasks[Math.floor(random() * pair.tasks.length)];
-  const gaps = task.slots.map(({ index, options }) => ({
-    index,
-    choices: shuffle([options[0], ...shuffle(options.slice(1), random).slice(0, MAX_CHOICES - 1)], random),
-  }));
+  const usedMenus = new Set();
+  const gaps = task.slots.map(({ index, options }) => {
+    let choices = menuChoices(options, random);
+    // Re-deal an identical menu while the pool still has another subset to offer.
+    for (let attempt = 0; attempt < 3 && usedMenus.has(menuKey(choices)) && options.length > MAX_CHOICES; attempt += 1) {
+      choices = menuChoices(options, random);
+    }
+    usedMenus.add(menuKey(choices));
+    return { index, choices };
+  });
   return { ...task, gaps };
 }
 

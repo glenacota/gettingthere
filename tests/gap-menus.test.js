@@ -84,14 +84,14 @@ for (const [code, pack] of packs) {
     }
   });
 
-  test(`${code}: a straight gap never offers a walk to the next junction`, () => {
+  test(`${code}: a straight gap offers only the straight or a turn`, () => {
     for (const sourceTask of tasks) {
       sourceTask.slots.forEach((slot, slotIndex) => {
         if (sourceTask.templates[slotIndex].instructionType !== 'STRAIGHT') return;
         for (const { value } of slot.options) {
           assert.ok(
-            !(value.type === 'UNTIL' && value.target === 'junction'),
-            `${sourceTask.text} offers "UNTIL junction" for a STRAIGHT gap`,
+            value.type === 'STRAIGHT' || value.type === 'TURN',
+            `${sourceTask.text} offers ${value.type} for a STRAIGHT gap`,
           );
         }
       });

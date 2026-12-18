@@ -3,8 +3,8 @@ import { validateArrivePosition } from './guards.js';
 /**
  * Build the shared gap-fill template builder for one language.
  *
- * `templateFor(instruction, town)` returns one instruction's template, built
- * with the shared template constructors.
+ * `templateFor(instruction, town, context)` returns one instruction's template,
+ * built with the shared template constructors; `context` mirrors the render context.
  * `renderInstruction` validates each instruction before its template is built.
  * `connectorFor` and `continueSentence` word the prefix of later rows.
  */
@@ -19,9 +19,10 @@ export function createGapFillTemplates({
     validateArrivePosition(instructions);
     return Object.freeze(
       instructions
-        .map((instruction) => {
-          renderInstruction(instruction, town);
-          return templateFor(instruction, town);
+        .map((instruction, index) => {
+          const context = { instructions, index, previous: instructions[index - 1] ?? null };
+          renderInstruction(instruction, town, context);
+          return templateFor(instruction, town, context);
         })
         .map((template, index) => Object.freeze({
           ...template,

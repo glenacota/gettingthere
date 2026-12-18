@@ -79,7 +79,7 @@ test('Italian composes a pass-by and the turn after it into one sentence', () =>
   const text = italianLanguagePack.render(instructions, riversideGridTown, { compose: true });
   assert.match(
     text,
-    /^Vada dritto finché non supera (il|lo|la|l')\S* ?.* sulla sinistra, poi giri a destra all'incrocio successivo\.$/,
+    /^Vada dritto finché non passa davanti .+ sulla sinistra, poi giri a destra all'incrocio successivo\.$/,
   );
   const parsed = italianLanguagePack.parse(text, riversideGridTown);
   assert.equal(parsed.success, true, text);
@@ -97,6 +97,29 @@ test('Italian composition still parses when it follows another sentence', () => 
   const parsed = italianLanguagePack.parse(text, riversideGridTown);
   assert.equal(parsed.success, true, text);
   assert.deepEqual(parsed.instructions, instructions);
+});
+
+test('Italian words a repeated straight as a continuation', () => {
+  const straight = { type: 'STRAIGHT' };
+  const text = italianLanguagePack.render([straight, straight, straight], riversideGridTown);
+  assert.equal(text, 'Vada dritto. Poi prosegua dritto. Poi prosegua dritto.');
+  assert.deepEqual(italianLanguagePack.parse(text, riversideGridTown).instructions, [straight, straight, straight]);
+
+  const templates = italianLanguagePack.gapFillTemplates([straight, straight], riversideGridTown);
+  const slot = templates[1].parts.find(({ type }) => type === 'slot');
+  assert.equal(slot.renderValue(slot.value), 'Prosegua dritto.');
+});
+
+test('Italian composition does not double the connector', () => {
+  const instructions = [
+    { type: 'TURN', turn: 'left' },
+    { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
+    { type: 'TURN', turn: 'right' },
+  ];
+  const text = italianLanguagePack.render(instructions, riversideGridTown, { compose: true });
+  assert.ok(text.startsWith('Giri a sinistra. Vada dritto finché'), text);
+  assert.ok(!text.includes('Poi vada dritto finché'), text);
+  assert.deepEqual(italianLanguagePack.parse(text, riversideGridTown).instructions, instructions);
 });
 
 test('Italian gap-fill builds templates for each new form', () => {

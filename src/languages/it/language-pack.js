@@ -152,19 +152,19 @@ function sideName(side) {
 }
 
 // Passing a landmark already ends at the next junction, so a turn after it is the turn there.
-// "supera" takes the bare article, not the contraction "al".
+// "passa davanti" matches the standalone PASS wording, so one instruction sounds the same everywhere.
 function composePassAndTurn(instructions, index, town) {
   const pass = instructions[index];
   const turn = instructions[index + 1];
   if (pass?.type !== 'PASS' || pass.side === undefined) return null;
   if (turn?.type !== 'TURN' || (turn.turn !== 'left' && turn.turn !== 'right')) return null;
   const landmark = requireSegmentLandmark(requireLandmark(town, pass.landmark));
-  return `Vada dritto finché non supera ${definiteArticle(landmark)}${landmarkNoun(landmark)} sulla ${sideName(pass.side)}, poi giri a ${sideName(turn.turn)} all'incrocio successivo.`;
+  return `Vada dritto finché non passa davanti ${aPhrase(landmark)} sulla ${sideName(pass.side)}, poi giri a ${sideName(turn.turn)} all'incrocio successivo.`;
 }
 
 // Matched on the accent-stripped sentence, so "finché" and "finche" are the same.
 const COMPOSED_PASS_AND_TURN_PATTERN =
-  /^(?:poi )?vada dritto finche non supera (.+) sulla (sinistra|destra), poi giri a (sinistra|destra) all'incrocio successivo$/;
+  /^(?:poi )?vada dritto finche non passa davanti (.+) sulla (sinistra|destra), poi giri a (sinistra|destra) all'incrocio successivo$/;
 
 function parseComposedSentence(sentence, town) {
   const match = sentence.match(COMPOSED_PASS_AND_TURN_PATTERN);
@@ -192,7 +192,7 @@ function splitUnits(text, town) {
     });
 }
 
-function renderInstruction(instruction, town) {
+function renderInstruction(instruction, town, context = {}) {
   if (!isRecord(instruction) || typeof instruction.type !== 'string') {
     throw new TypeError('Instruction must be an object with a type.');
   }
@@ -204,7 +204,8 @@ function renderInstruction(instruction, town) {
       if (instruction.turn === 'around') return 'Torni indietro.';
       throw new RangeError('TURN requires left, right, or around.');
     case 'STRAIGHT':
-      return 'Vada dritto.';
+      // A second straight sentence in a row reads as a continuation, not a new command.
+      return context.previous?.type === 'STRAIGHT' ? 'Prosegua dritto.' : 'Vada dritto.';
     case 'TAKE_NTH':
       if (!Number.isSafeInteger(instruction.n) || instruction.n < 1) {
         throw new RangeError('TAKE_NTH requires a positive integer n.');
@@ -624,9 +625,9 @@ function typoVocabulary(town) {
   return [...words];
 }
 
-function makeCommandTemplate(instruction, town) {
+function makeCommandTemplate(instruction, town, context = {}) {
   return makeTemplate(instruction, [
-    slotPart(SLOT_TYPES.COMMAND, instruction, (value) => renderInstruction(value, town)),
+    slotPart(SLOT_TYPES.COMMAND, instruction, (value) => renderInstruction(value, town, context)),
   ]);
 }
 
@@ -648,7 +649,7 @@ function sidedLandmarkTemplate(instruction, prefix, suffix, town) {
 /**
  * Build the gap-fill template for one Italian instruction.
  */
-function gapFillTemplateFor(instruction, town) {
+function gapFillTemplateFor(instruction, town, context = {}) {
   switch (instruction.type) {
     case 'TURN':
       return makeTemplate(instruction, [
@@ -659,7 +660,7 @@ function gapFillTemplateFor(instruction, town) {
     case 'STRAIGHT':
     case 'ALONG':
     case 'ARRIVE':
-      return makeCommandTemplate(instruction, town);
+      return makeCommandTemplate(instruction, town, context);
     case 'TAKE_NTH':
       return makeTemplate(instruction, [
         textPart('Prenda la '),
@@ -688,7 +689,7 @@ function gapFillTemplateFor(instruction, town) {
       ]);
     }
     case 'UNTIL':
-      if (instruction.target === 'junction') return makeCommandTemplate(instruction, town);
+      if (instruction.target === 'junction') return makeCommandTemplate(instruction, town, context);
       if (instruction.side !== undefined) return sidedLandmarkTemplate(instruction, 'Vada fino ', '.', town);
       return makeTemplate(instruction, [
         textPart('Vada fino '),
@@ -720,7 +721,7 @@ function gapFillTemplateFor(instruction, town) {
         textPart(' alla fine della strada.'),
       ]);
     case 'DESTINATION_IS':
-      return makeCommandTemplate(instruction, town);
+      return makeCommandTemplate(instruction, town, context);
     case 'CROSS':
       return makeTemplate(instruction, [
         textPart('Attraversi '),
@@ -766,7 +767,8 @@ export const italianLanguagePack = createLanguagePack({
   },
   rendering: {
     renderInstruction,
-    connectorFor: () => 'Poi ',
+    // A composed sentence already contains "poi", so it gets no connector.
+    connectorFor: (instructions, index, { composed = false } = {}) => (composed ? '' : 'Poi '),
     continueSentence,
     composePassAndTurn,
     formatTypoSuggestion: (instruction, town, { renderInstruction }) => renderInstruction(instruction, town),
