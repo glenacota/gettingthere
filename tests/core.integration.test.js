@@ -1,3 +1,4 @@
+import { createTownIndex } from '../src/core/town-index.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planRoute } from './support/plan-route.js';
@@ -11,8 +12,7 @@ test('route and instruction replay agree on junction destination and traversals'
   const start = junction('s');
   const destination = junction('a-north');
   const route = planRoute(town, start, destination, 'east');
-  const simulation = simulateInstructions(
-    town,
+  const simulation = simulateInstructions(createTownIndex(town),
     start,
     destination,
     'east',
@@ -41,8 +41,7 @@ test('route and UNTIL replay agree on a segment landmark destination', () => {
   const start = junction('a');
   const destination = 'cafe';
   const route = planRoute(town, start, { type: 'segment', segmentId: 'ab', position: 0.5 }, 'east');
-  const simulation = simulateInstructions(
-    town,
+  const simulation = simulateInstructions(createTownIndex(town),
     start,
     destination,
     'east',

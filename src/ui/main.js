@@ -4,7 +4,7 @@ import { getLanguage, LANGUAGE_CODES } from '../languages/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
 import { focusTaskStart } from './focus.js';
-import { createGapPicks } from './gap-picks.js';
+import { mountGapList } from './gap-list.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
 import { describeLocation, landmarkName } from './location-label.js';
@@ -57,7 +57,7 @@ let score = 0;
 let stage = 'loading';
 let unmountMap;
 let mapNavigation;
-let gapPicks;
+let gapList;
 
 function inTargetLanguage(text) {
   const span = document.createElement('span');
@@ -111,118 +111,13 @@ function routeFeedback(result, { showModel = false } = {}) {
   return overlay;
 }
 
-function gapChoiceText(index, choiceIndex) {
-  const text = task.gaps[index].choices[choiceIndex].text;
-  return task.gaps[index].index === 0 ? task.templates[index].formatFirstPart(text) : text;
-}
-
-function gapRow(index) {
-  return elements.gaps.children[index];
-}
-
-function gapSlot(index) {
-  return gapRow(index).querySelector('.gap-slot');
-}
-
-function updateSend() {
-  if (stage !== 'gaps') return;
-  const { remaining } = gapPicks;
-  elements.check.disabled = remaining > 0;
-  elements['gap-hint'].textContent = remaining > 0
-    ? `${remaining} ${remaining === 1 ? 'gap' : 'gaps'} left to fill`
-    : 'Ready to send';
-}
-
-function makeGapMenu(index) {
-  const menu = document.createElement('div');
-  menu.className = 'gap-menu';
-  menu.setAttribute('role', 'listbox');
-  menu.setAttribute('aria-label', `Instruction ${index + 1}, choices`);
-  task.gaps[index].choices.forEach((choice, choiceIndex) => {
-    const option = document.createElement('button');
-    option.type = 'button';
-    option.setAttribute('role', 'option');
-    option.setAttribute('aria-selected', String(gapPicks.at(index) === choiceIndex));
-    option.textContent = gapChoiceText(index, choiceIndex);
-    option.addEventListener(EVENTS.CLICK, () => {
-      gapPicks.pick(index, choiceIndex);
-      refreshGap(index);
-      if (index + 1 < task.templates.length) refreshGap(index + 1);
-      updateSend();
-      gapSlot(index).focus();
-    });
-    menu.append(option);
+function mountGaps() {
+  gapList?.destroy();
+  gapList = mountGapList(elements['gap-form'], task, ({ complete }) => {
+    if (stage !== 'gaps') return;
+    elements.check.disabled = !complete;
   });
-  return menu;
 }
-
-function refreshGap(index) {
-  const row = gapRow(index);
-  const slot = gapSlot(index);
-  const picked = gapPicks.at(index);
-  const unlocked = gapPicks.enabled(index);
-  const label = picked === null ? 'Choose…' : gapChoiceText(index, picked);
-  slot.textContent = picked === null ? label : `${label}`;
-  slot.classList.toggle('is-filled', picked !== null);
-  slot.disabled = !unlocked;
-  row.classList.toggle('is-locked', !unlocked);
-  slot.setAttribute('aria-expanded', String(gapPicks.open === index));
-  slot.setAttribute('aria-label', `Instruction ${index + 1}: ${picked === null ? 'choose a phrase' : label}`);
-  row.querySelector('.gap-bubble').classList.toggle('is-complete', picked !== null);
-  row.querySelector('.gap-menu')?.remove();
-  if (gapPicks.open === index) {
-    const menu = makeGapMenu(index);
-    row.append(menu);
-    (menu.querySelector('[aria-selected="true"]') ?? menu.firstElementChild).focus();
-  }
-}
-
-function toggleGapMenu(index) {
-  const previousOpen = gapPicks.open;
-  gapPicks.toggle(index);
-  if (previousOpen >= 0 && previousOpen !== index) refreshGap(previousOpen);
-  refreshGap(index);
-}
-
-function renderGaps() {
-  gapPicks = createGapPicks(task.templates.length);
-  elements.gaps.replaceChildren();
-  for (const [index, template] of task.templates.entries()) {
-    const row = document.createElement('div');
-    row.className = 'gap-row';
-    row.style.setProperty('--i', String(index));
-    const bubble = document.createElement('div');
-    bubble.className = 'gap-bubble';
-    bubble.append(template.prefix);
-    for (const [partIndex, part] of template.parts.entries()) {
-      if (part.type === 'text') {
-        const text = partIndex === 0 ? template.formatFirstPart(part.text) : part.text;
-        bubble.append(text);
-      } else if (partIndex === task.gaps[index].index) {
-        const slot = document.createElement('button');
-        slot.type = 'button';
-        slot.className = 'gap-slot';
-        slot.setAttribute('aria-haspopup', 'listbox');
-        slot.addEventListener(EVENTS.CLICK, () => toggleGapMenu(index));
-        bubble.append(slot);
-      } else {
-        bubble.append(part.renderValue(part.value));
-      }
-    }
-    row.append(bubble);
-    elements.gaps.append(row);
-    refreshGap(index);
-  }
-  updateSend();
-}
-
-elements.gaps.addEventListener(EVENTS.KEYDOWN, (event) => {
-  if (event.key !== 'Escape' || gapPicks.open < 0) return;
-  event.preventDefault();
-  const index = gapPicks.close();
-  refreshGap(index);
-  gapSlot(index).focus();
-});
 
 function beginTask({ moveFocus = false } = {}) {
   task = chooseTask(pool, random, previous);
@@ -244,7 +139,7 @@ function beginTask({ moveFocus = false } = {}) {
   elements.skip.hidden = false;
   elements.next.hidden = true;
   elements.feedback.textContent = '';
-  renderGaps();
+  mountGaps();
   showMap([], { fit: true });
   if (moveFocus) focusTaskStart(elements);
 }
@@ -264,8 +159,9 @@ function feedbackFor(result) {
 elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   event.preventDefault();
   if (stage !== 'gaps') return;
-  if (gapPicks.remaining > 0) return;
-  const text = renderGapDirections(task, gapPicks.values());
+  const picks = gapList.values();
+  if (picks.some((pick) => pick === null)) return;
+  const text = renderGapDirections(task, picks);
   const result = evaluateDirections(town, pack, task, text);
   if (!result.simulation?.success) {
     if (result.simulation) showMap(routeFeedback(result));

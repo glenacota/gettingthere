@@ -1,3 +1,4 @@
+import { createTownIndex } from '../src/core/town-index.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTaskPool } from '../src/core/gameplay.js';
@@ -65,7 +66,7 @@ test('a real task walked from its model text stays entirely on route', () => {
   const [pair] = createTaskPool(riversideGridTown, germanLanguagePack);
   const task = pair.tasks[0];
   const parsed = germanLanguagePack.parse(task.text, riversideGridTown);
-  const simulation = simulateInstructions(riversideGridTown, task.start.anchor, task.destination.id, task.heading, parsed.instructions);
+  const simulation = simulateInstructions(createTownIndex(riversideGridTown), task.start.anchor, task.destination.id, task.heading, parsed.instructions);
   const overlay = routeOverlay(simulation.traversedSegments, task.route.traversals);
 
   assert.equal(simulation.success, true);

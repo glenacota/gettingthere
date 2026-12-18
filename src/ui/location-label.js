@@ -1,19 +1,21 @@
+import { createTownIndex } from '../core/town-index.js';
+
 export function landmarkName(labels, landmark) {
   const label = labels.landmarks[landmark.kind];
   return landmark.name ? `${label} ${landmark.name}` : label;
 }
 
 export function describeLocation(town, labels, location) {
-  const landmark = town.landmarks.find(({ anchor }) =>
-    anchor.type === location.type && (anchor.type === 'junction'
-      ? anchor.junctionId === location.junctionId
-      : anchor.segmentId === location.segmentId && anchor.position === location.position));
+  // Describing one location is rare (feedback only), so the index is built here
+  // rather than threaded through the render path.
+  const index = createTownIndex(town);
+  const landmark = index.landmarkAt(location);
   if (landmark) return landmarkName(labels, landmark);
   if (location.type === 'segment') {
-    const segment = town.segments.find(({ id }) => id === location.segmentId);
+    const segment = index.segmentsById.get(location.segmentId);
     return `a point on ${labels.streets[segment.streetId]}`;
   }
-  const streets = town.segments
+  const streets = index.segments
     .filter((segment) => segment.from === location.junctionId || segment.to === location.junctionId)
     .map((segment) => labels.streets[segment.streetId]);
   return `a junction on ${[...new Set(streets)].join(' and ')}`;

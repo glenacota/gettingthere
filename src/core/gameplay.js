@@ -1,5 +1,6 @@
-import { CARDINAL_DIRECTIONS, getSegmentAtJunction, getSegmentDirection, turnHeading } from './graph.js';
+import { CARDINAL_DIRECTIONS, turnHeading } from './directions.js';
 import { createRoutePlanner } from './routing.js';
+import { createTownIndex } from './town-index.js';
 import { sideWhenWalking, simulateInstructions } from './simulation.js';
 
 const MIN_TURNS = 1;
@@ -12,31 +13,25 @@ const COMMAND_CHOICES = Object.freeze([
   Object.freeze({ type: 'ALONG', feature: 'river' }),
 ]);
 
-function directionForTraversal(town, traversal) {
-  const segment = town.segments.find(({ id }) => id === traversal.segmentId);
-  const from = town.junctions.find(({ id }) => id === segment.from);
-  const to = town.junctions.find(({ id }) => id === segment.to);
-  const direction = getSegmentDirection(from, to);
+function directionForTraversal(index, traversal) {
+  const direction = index.directionsBySegment.get(traversal.segmentId);
   return traversal.toPosition > traversal.fromPosition ? direction : turnHeading(direction, 'around');
 }
 
-function legalHeadings(town, anchor) {
+function legalHeadings(index, anchor) {
   if (anchor.type === 'junction') {
-    return CARDINAL_DIRECTIONS.filter((heading) => getSegmentAtJunction(town, anchor.junctionId, heading));
+    return CARDINAL_DIRECTIONS.filter((heading) => index.segmentAt(anchor.junctionId, heading));
   }
-  const segment = town.segments.find(({ id }) => id === anchor.segmentId);
-  const from = town.junctions.find(({ id }) => id === segment.from);
-  const to = town.junctions.find(({ id }) => id === segment.to);
-  const direction = getSegmentDirection(from, to);
+  const direction = index.directionsBySegment.get(anchor.segmentId);
   return [direction, turnHeading(direction, 'around')];
 }
 
-function landmarkPassedOn(town, traversal, destination) {
+function landmarkPassedOn(landmarks, traversal, destination) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   const between = (position) => (walkingForward
     ? position > traversal.fromPosition && position < traversal.toPosition
     : position < traversal.fromPosition && position > traversal.toPosition);
-  const passed = town.landmarks
+  const passed = landmarks
     .filter(({ id, anchor }) => id !== destination.id
       && anchor.type === 'segment'
       && anchor.segmentId === traversal.segmentId
@@ -47,11 +42,11 @@ function landmarkPassedOn(town, traversal, destination) {
   return passed[0] ?? null;
 }
 
-function modelInstructions(town, route, destination) {
+function modelInstructions(index, route, destination) {
   const instructions = [];
   let heading = route.startHeading;
   for (const traversal of route.traversals) {
-    const direction = directionForTraversal(town, traversal);
+    const direction = directionForTraversal(index, traversal);
     if (direction === turnHeading(heading, 'around')) return null;
     if (direction !== heading) {
       instructions.push({
@@ -65,7 +60,7 @@ function modelInstructions(town, route, destination) {
       instructions.push({ type: 'UNTIL', landmark: destination.id });
       continue;
     }
-    const passed = landmarkPassedOn(town, traversal, destination);
+    const passed = landmarkPassedOn(index.landmarks, traversal, destination);
     // Name a junction destination so the last step tells the learner where they end up.
     const arrivesAtDestination = traversal === route.traversals.at(-1)
       && destination.anchor.type === 'junction';
@@ -80,20 +75,20 @@ function modelInstructions(town, route, destination) {
   return instructions;
 }
 
-function candidatesForSlot(slot, town) {
+function candidatesForSlot(slot, index) {
   switch (slot.slotType) {
     case 'turn': return ['left', 'right', 'around'];
     case 'side': return ['left', 'right'];
     case 'crossing': return ['bridge', 'street'];
     case 'ordinal': return [slot.value, 1, 2, 3];
-    case 'landmark': return town.landmarks.map(({ id }) => id);
+    case 'landmark': return index.landmarks.map(({ id }) => id);
     case 'command': return [slot.value, ...COMMAND_CHOICES];
     default: throw new Error(`Unknown gap slot type: ${slot.slotType}`);
   }
 }
 
-function gapOptions(slot, town) {
-  const values = [slot.value, ...candidatesForSlot(slot, town)];
+function gapOptions(slot, index) {
+  const values = [slot.value, ...candidatesForSlot(slot, index)];
   const unique = new Map();
   for (const value of values) {
     const text = slot.renderValue(value);
@@ -103,26 +98,27 @@ function gapOptions(slot, town) {
 }
 
 export function createTaskPool(town, pack) {
-  const planner = createRoutePlanner(town);
+  const townIndex = createTownIndex(town);
+  const planner = createRoutePlanner(townIndex);
   const pairs = [];
-  for (const start of town.landmarks) {
-    for (const destination of town.landmarks) {
+  for (const start of townIndex.landmarks) {
+    for (const destination of townIndex.landmarks) {
       if (start.id === destination.id) continue;
       const tasks = [];
-      for (const heading of legalHeadings(town, start.anchor)) {
+      for (const heading of legalHeadings(townIndex, start.anchor)) {
         const route = planner.route(start.anchor, destination.anchor, heading);
         if (!route || route.turns < MIN_TURNS || route.turns > MAX_TURNS) continue;
-        const instructions = modelInstructions(town, route, destination);
+        const instructions = modelInstructions(townIndex, route, destination);
         if (!instructions || instructions.length > MAX_INSTRUCTIONS) continue;
         // The model answer is shown composed; the gap-fill pieces stay one sentence each.
         const text = pack.render(instructions, town, { compose: true });
         const parsed = pack.parse(text, town);
-        if (!parsed.success || !simulateInstructions(town, start.anchor, destination.id, heading, parsed.instructions).success) continue;
+        if (!parsed.success || !simulateInstructions(townIndex, start.anchor, destination.id, heading, parsed.instructions).success) continue;
         const templates = pack.gapFillTemplates(instructions, town);
         const slots = templates.map((template) => {
           const index = template.parts.findIndex((part) => part.type === 'slot');
           const slot = template.parts[index];
-          return { index, options: gapOptions(slot, town) };
+          return { index, options: gapOptions(slot, townIndex) };
         });
         if (slots.some(({ index, options }) => index < 0 || options.length < 2)) continue;
         tasks.push({ start, destination, heading, route, instructions, text, templates, slots });
@@ -186,15 +182,16 @@ export function renderGapDirections(task, choices) {
 }
 
 export function evaluateDirections(town, pack, task, text) {
+  const townIndex = createTownIndex(town);
   const parsed = pack.parse(text, town);
   if (!parsed.success) return { parsed, simulation: null, points: 0 };
-  const simulation = simulateInstructions(town, task.start.anchor, task.destination.id, task.heading, parsed.instructions);
+  const simulation = simulateInstructions(townIndex, task.start.anchor, task.destination.id, task.heading, parsed.instructions);
   if (!simulation.success) return { parsed, simulation, points: 0 };
   let heading = task.heading;
   let turns = 0;
   let distance = 0;
   for (const traversal of simulation.traversedSegments) {
-    const direction = directionForTraversal(town, traversal);
+    const direction = directionForTraversal(townIndex, traversal);
     if (direction !== heading) turns += 1;
     heading = direction;
     distance += traversal.distance;

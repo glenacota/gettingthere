@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoutePlanner } from '../src/core/routing.js';
+import { createTownIndex } from '../src/core/town-index.js';
 import { findSimplestRoute as findLegacyRoute } from './support/legacy-routing.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 
@@ -45,7 +46,7 @@ function seededRandom(seed) {
 }
 
 test('planner matches legacy routing for every landmark pair and heading', () => {
-  const planner = createRoutePlanner(riversideGridTown);
+  const planner = createRoutePlanner(createTownIndex(riversideGridTown));
   let compared = 0;
 
   for (const start of riversideGridTown.landmarks) {
@@ -68,7 +69,7 @@ test('planner matches legacy routing for every landmark pair and heading', () =>
 });
 
 test('planner matches legacy routing for arbitrary segment positions', () => {
-  const planner = createRoutePlanner(riversideGridTown);
+  const planner = createRoutePlanner(createTownIndex(riversideGridTown));
   const random = seededRandom(20261216);
   const segments = riversideGridTown.segments;
 
@@ -94,7 +95,7 @@ test('planner matches legacy routing for arbitrary segment positions', () => {
 });
 
 test('planner returns a fresh traversal list per lookup', () => {
-  const planner = createRoutePlanner(riversideGridTown);
+  const planner = createRoutePlanner(createTownIndex(riversideGridTown));
   const start = landmarkLocation(riversideGridTown.landmarks[0]);
   const destination = landmarkLocation(riversideGridTown.landmarks[1]);
   const first = planner.route(start, destination, 'east');

@@ -1,3 +1,4 @@
+import { createTownIndex } from '../src/core/town-index.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulateInstructions } from '../src/core/simulation.js';
@@ -11,8 +12,7 @@ const junction = (junctionId) => ({ type: 'junction', junctionId });
 const segment = (segmentId, position) => ({ type: 'segment', segmentId, position });
 
 test('TURN_AT_JUNCTION turns at the first intersection ahead', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('a-north'),
     'east',
@@ -25,8 +25,7 @@ test('TURN_AT_JUNCTION turns at the first intersection ahead', () => {
 });
 
 test('TURN_AT_JUNCTION counts every junction, including plain ones', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('b-north'),
     'east',
@@ -38,8 +37,7 @@ test('TURN_AT_JUNCTION counts every junction, including plain ones', () => {
 });
 
 test('TURN_AT_JUNCTION fails when there are not enough intersections ahead', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('c'),
     'east',
@@ -51,8 +49,7 @@ test('TURN_AT_JUNCTION fails when there are not enough intersections ahead', () 
 });
 
 test('TURN_AT_JUNCTION fails when the intersection has no exit on the turn side', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('c'),
     'east',
@@ -64,8 +61,7 @@ test('TURN_AT_JUNCTION fails when the intersection has no exit on the turn side'
 });
 
 test('TURN_AT_END walks to the end of the street and turns', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('c-north'),
     'east',
@@ -77,8 +73,7 @@ test('TURN_AT_END walks to the end of the street and turns', () => {
 });
 
 test('TURN_AT_END fails when there is no exit on the turn side at the end', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('c'),
     'east',
@@ -90,8 +85,7 @@ test('TURN_AT_END fails when there is no exit on the turn side at the end', () =
 });
 
 test('UNTIL with a side accepts a landmark on that side of the walker', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     'market',
     'east',
@@ -103,8 +97,7 @@ test('UNTIL with a side accepts a landmark on that side of the walker', () => {
 });
 
 test('PASS with a side rejects a landmark on the other side', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     'market',
     'east',
@@ -116,8 +109,7 @@ test('PASS with a side rejects a landmark on the other side', () => {
 });
 
 test('side is flipped when the walker goes against the segment direction', () => {
-  const right = simulateInstructions(
-    makeCoreTown(),
+  const right = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('c'),
     'market',
     'west',
@@ -126,8 +118,7 @@ test('side is flipped when the walker goes against the segment direction', () =>
   assert.notEqual(right.status, 'blocked');
   assert.deepEqual(right.state.location, segment('ab', 0.5));
 
-  const left = simulateInstructions(
-    makeCoreTown(),
+  const left = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('c'),
     'market',
     'west',
@@ -138,8 +129,7 @@ test('side is flipped when the walker goes against the segment direction', () =>
 });
 
 test('UNTIL with a side uses the same side rule', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     'market',
     'east',
@@ -151,8 +141,7 @@ test('UNTIL with a side uses the same side rule', () => {
 });
 
 test('a side on a junction landmark is rejected', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     'market',
     'east',
@@ -164,8 +153,7 @@ test('a side on a junction landmark is rejected', () => {
 });
 
 test('DESTINATION_IS ahead is valid when the destination is on the street ahead', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     'market',
     'east',
@@ -178,8 +166,7 @@ test('DESTINATION_IS ahead is valid when the destination is on the street ahead'
 });
 
 test('DESTINATION_IS left checks the side of a segment destination', () => {
-  const valid = simulateInstructions(
-    makeCoreTown(),
+  const valid = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     'cafe',
     'east',
@@ -187,8 +174,7 @@ test('DESTINATION_IS left checks the side of a segment destination', () => {
   );
   assert.equal(valid.status, 'stopped_short');
 
-  const invalid = simulateInstructions(
-    makeCoreTown(),
+  const invalid = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     'cafe',
     'east',
@@ -199,8 +185,7 @@ test('DESTINATION_IS left checks the side of a segment destination', () => {
 });
 
 test('DESTINATION_IS fails when the destination is not on the street ahead', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     'post',
     'east',
@@ -212,8 +197,7 @@ test('DESTINATION_IS fails when the destination is not on the street ahead', () 
 });
 
 test('DESTINATION_IS must be the final instruction', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     'market',
     'east',
@@ -230,8 +214,7 @@ test('TURN_AT_JUNCTION counts plain junctions that have no side street', () => {
     segments: makeCoreTown().segments.filter(({ id }) => ['sa', 'ab', 'bc'].includes(id)),
     landmarks: [],
   };
-  const result = simulateInstructions(
-    plainTown,
+  const result = simulateInstructions(createTownIndex(plainTown),
     junction('s'),
     junction('c'),
     'east',

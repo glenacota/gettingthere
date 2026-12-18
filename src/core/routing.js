@@ -1,16 +1,4 @@
-import { CARDINAL_DIRECTIONS, getSegmentDirection } from './graph.js';
-import { validateTown } from '../maps/validate.js';
-
-const oppositeDirection = Object.freeze({
-  north: 'south',
-  east: 'west',
-  south: 'north',
-  west: 'east',
-});
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+import { CARDINAL_DIRECTIONS, oppositeDirection } from './directions.js';
 
 function getLocationKey(location) {
   if (location.type === 'junction') {
@@ -21,48 +9,6 @@ function getLocationKey(location) {
 
 function getStateKey(nodeKey, heading) {
   return JSON.stringify([nodeKey, heading]);
-}
-
-function resolveLocation(location, junctionsById, segmentsById, label) {
-  if (!isRecord(location)) {
-    throw new TypeError(`${label} must be a junction or segment location.`);
-  }
-
-  if (location.type === 'junction') {
-    if (!junctionsById.has(location.junctionId)) {
-      throw new RangeError(`${label} refers to an unknown junction.`);
-    }
-    return { type: 'junction', junctionId: location.junctionId };
-  }
-
-  if (location.type === 'segment') {
-    if (!segmentsById.has(location.segmentId)) {
-      throw new RangeError(`${label} refers to an unknown segment.`);
-    }
-    if (
-      !Number.isFinite(location.position) ||
-      location.position <= 0 ||
-      location.position >= 1
-    ) {
-      throw new RangeError(`${label} position must be strictly between 0 and 1.`);
-    }
-    return {
-      type: 'segment',
-      segmentId: location.segmentId,
-      position: location.position,
-    };
-  }
-
-  throw new TypeError(`${label} type must be "junction" or "segment".`);
-}
-
-function sameLocation(first, second) {
-  return (
-    first.type === second.type &&
-    (first.type === 'junction'
-      ? first.junctionId === second.junctionId
-      : first.segmentId === second.segmentId && first.position === second.position)
-  );
 }
 
 function compareSequences(first, second) {
@@ -156,15 +102,15 @@ function addTransition(outgoing, fromKey, toKey, segment, fromPosition, toPositi
   });
 }
 
-function buildTransitionGraph(town, extraLocations, junctionsById) {
+function buildTransitionGraph(index, extraLocations) {
   const nodeLocations = new Map();
   const outgoing = new Map();
 
-  for (const junction of town.junctions) {
+  for (const junction of index.junctions) {
     addNode(nodeLocations, outgoing, { type: 'junction', junctionId: junction.id });
   }
 
-  for (const segment of town.segments) {
+  for (const segment of index.segments) {
     const points = [
       { position: 0, location: { type: 'junction', junctionId: segment.from } },
       { position: 1, location: { type: 'junction', junctionId: segment.to } },
@@ -178,10 +124,7 @@ function buildTransitionGraph(town, extraLocations, junctionsById) {
 
     points.sort((first, second) => first.position - second.position);
     const pointKeys = points.map(({ location }) => addNode(nodeLocations, outgoing, location));
-    const forwardDirection = getSegmentDirection(
-      junctionsById.get(segment.from),
-      junctionsById.get(segment.to),
-    );
+    const forwardDirection = index.directionsBySegment.get(segment.id);
     const reverse = oppositeDirection[forwardDirection];
 
     for (let index = 0; index < points.length - 1; index += 1) {
@@ -213,18 +156,14 @@ function buildTransitionGraph(town, extraLocations, junctionsById) {
   return { nodeLocations, outgoing };
 }
 
-function resolveStart(start, startHeading, junctionsById, segmentsById) {
+function resolveStart(start, startHeading, index) {
   if (!CARDINAL_DIRECTIONS.includes(startHeading)) {
     throw new RangeError('Start heading must be cardinal.');
   }
 
-  const resolvedStart = resolveLocation(start, junctionsById, segmentsById, 'Start');
+  const resolvedStart = index.resolveLocation(start);
   if (resolvedStart.type === 'segment') {
-    const segment = segmentsById.get(resolvedStart.segmentId);
-    const direction = getSegmentDirection(
-      junctionsById.get(segment.from),
-      junctionsById.get(segment.to),
-    );
+    const direction = index.directionsBySegment.get(resolvedStart.segmentId);
     if (startHeading !== direction && startHeading !== oppositeDirection[direction]) {
       throw new RangeError('Start heading must follow the start segment.');
     }
@@ -292,8 +231,8 @@ function searchTree(graph, startKey, startHeading) {
   return bestByNode;
 }
 
-function searchWithExtraNodes(town, resolvedStart, resolvedDestination, startHeading, junctionsById) {
-  const graph = buildTransitionGraph(town, [resolvedStart, resolvedDestination], junctionsById);
+function searchWithExtraNodes(index, resolvedStart, resolvedDestination, startHeading) {
+  const graph = buildTransitionGraph(index, [resolvedStart, resolvedDestination]);
   const startKey = getLocationKey(resolvedStart);
   const destinationKey = getLocationKey(resolvedDestination);
   const tree = searchTree(graph, startKey, startHeading);
@@ -309,16 +248,11 @@ function searchWithExtraNodes(town, resolvedStart, resolvedDestination, startHea
   };
 }
 
-export function createRoutePlanner(town) {
-  const validation = validateTown(town);
-  if (!validation.valid) throw makeInvalidTownError(validation.errors);
+export function createRoutePlanner(index) {
+  if (!index.validation.valid) throw makeInvalidTownError(index.validation.errors);
 
-  const junctionsById = new Map(town.junctions.map((junction) => [junction.id, junction]));
-  const segmentsById = new Map(town.segments.map((segment) => [segment.id, segment]));
-  const anchors = town.landmarks.map((landmark) =>
-    resolveLocation(landmark.anchor, junctionsById, segmentsById, 'Landmark anchor'),
-  );
-  const graph = buildTransitionGraph(town, anchors, junctionsById);
+  const anchors = [...index.landmarkLocationsById.values()];
+  const graph = buildTransitionGraph(index, anchors);
   const treeCache = new Map();
 
   function treeFor(startKey, startHeading) {
@@ -332,29 +266,23 @@ export function createRoutePlanner(town) {
   }
 
   function routesFrom(start, startHeading) {
-    const resolvedStart = resolveStart(start, startHeading, junctionsById, segmentsById);
+    const resolvedStart = resolveStart(start, startHeading, index);
     const startKey = getLocationKey(resolvedStart);
     const startIsAnchored = graph.nodeLocations.has(startKey);
 
     return (destination) => {
-      const resolvedDestination = resolveLocation(
-        destination,
-        junctionsById,
-        segmentsById,
-        'Destination',
-      );
-      if (sameLocation(resolvedStart, resolvedDestination)) {
+      const resolvedDestination = index.resolveLocation(destination);
+      if (index.sameLocation(resolvedStart, resolvedDestination)) {
         return makeZeroRoute(resolvedStart, resolvedDestination, startHeading);
       }
 
       const destinationKey = getLocationKey(resolvedDestination);
       if (!startIsAnchored || !graph.nodeLocations.has(destinationKey)) {
         return searchWithExtraNodes(
-          town,
+          index,
           resolvedStart,
           resolvedDestination,
           startHeading,
-          junctionsById,
         );
       }
 

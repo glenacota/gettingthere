@@ -1,4 +1,4 @@
-import { getSegmentDirection } from '../core/graph.js';
+import { getSegmentDirection } from '../core/directions.js';
 
 const oppositeDirection = Object.freeze({
   north: 'south',

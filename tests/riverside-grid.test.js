@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getSegmentDirection } from '../src/core/graph.js';
+import { getSegmentDirection } from '../src/core/directions.js';
 import { planRoute } from './support/plan-route.js';
 import { germanMapLabels } from '../src/languages/de/map-labels.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';

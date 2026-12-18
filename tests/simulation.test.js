@@ -1,3 +1,4 @@
+import { createTownIndex } from '../src/core/town-index.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulateInstructions } from '../src/core/simulation.js';
@@ -6,8 +7,7 @@ import { makeCoreTown } from './fixtures/town.js';
 const junction = (junctionId) => ({ type: 'junction', junctionId });
 
 test('executes TURN and STRAIGHT from a junction', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     junction('a-north'),
     'east',
@@ -21,8 +21,7 @@ test('executes TURN and STRAIGHT from a junction', () => {
 });
 
 test('TAKE_NTH counts along the straight run and enters selected branch', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('b-north'),
     'east',
@@ -39,8 +38,7 @@ test('TAKE_NTH counts along the straight run and enters selected branch', () => 
 });
 
 test('TAKE_NTH from a segment position traverses to the selected branch', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     { type: 'segment', segmentId: 'sa', position: 0.5 },
     junction('a-north'),
     'east',
@@ -63,8 +61,7 @@ test('TAKE_NTH from a segment position traverses to the selected branch', () => 
 });
 
 test('TURN_AT changes heading only at its junction landmark', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     junction('a-north'),
     'east',
@@ -76,8 +73,7 @@ test('TURN_AT changes heading only at its junction landmark', () => {
 });
 
 test('rejects TURN_AT for a street-side landmark', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     junction('b'),
     'east',
@@ -91,15 +87,13 @@ test('rejects TURN_AT for a street-side landmark', () => {
 
 test('UNTIL stops at a segment landmark or the next junction', () => {
   const town = makeCoreTown();
-  const atLandmark = simulateInstructions(
-    town,
+  const atLandmark = simulateInstructions(createTownIndex(town),
     junction('a'),
     'cafe',
     'east',
     [{ type: 'UNTIL', landmark: 'cafe' }],
   );
-  const atJunction = simulateInstructions(
-    town,
+  const atJunction = simulateInstructions(createTownIndex(town),
     junction('a'),
     junction('b'),
     'east',
@@ -117,8 +111,7 @@ test('UNTIL stops at a segment landmark or the next junction', () => {
 });
 
 test('PASS continues from a segment landmark to the next junction', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     'market',
     'east',
@@ -132,15 +125,13 @@ test('PASS continues from a segment landmark to the next junction', () => {
 
 test('CROSS traverses a matching bridge or ordinary street', () => {
   const town = makeCoreTown();
-  const bridge = simulateInstructions(
-    town,
+  const bridge = simulateInstructions(createTownIndex(town),
     junction('a'),
     junction('a-north'),
     'north',
     [{ type: 'CROSS', kind: 'bridge' }],
   );
-  const street = simulateInstructions(
-    town,
+  const street = simulateInstructions(createTownIndex(town),
     junction('a'),
     junction('b'),
     'east',
@@ -152,8 +143,7 @@ test('CROSS traverses a matching bridge or ordinary street', () => {
 });
 
 test('ALONG river follows marked segments and stops at first unmarked continuation', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),
     junction('b'),
     'east',
@@ -168,12 +158,12 @@ test('ALONG river follows marked segments and stops at first unmarked continuati
 test('ARRIVE is optional but must be final and at the destination', () => {
   const town = makeCoreTown();
   const instructions = [{ type: 'STRAIGHT' }, { type: 'ARRIVE' }];
-  const result = simulateInstructions(town, junction('a'), 'market', 'east', instructions);
-  const nonFinal = simulateInstructions(town, junction('a'), 'market', 'east', [
+  const result = simulateInstructions(createTownIndex(town), junction('a'), 'market', 'east', instructions);
+  const nonFinal = simulateInstructions(createTownIndex(town), junction('a'), 'market', 'east', [
     { type: 'ARRIVE' },
     { type: 'STRAIGHT' },
   ]);
-  const wrongLocation = simulateInstructions(town, junction('a'), 'post', 'east', [
+  const wrongLocation = simulateInstructions(createTownIndex(town), junction('a'), 'post', 'east', [
     { type: 'ARRIVE' },
   ]);
 
@@ -184,8 +174,7 @@ test('ARRIVE is optional but must be final and at the destination', () => {
 });
 
 test('returns partial state and a reason when an instruction cannot execute', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('c'),
     junction('a'),
     'east',
@@ -205,15 +194,13 @@ test('returns explicit failures for invalid Towns and missing side streets', () 
   const invalidTown = structuredClone(town);
   invalidTown.segments[0].length = 0;
 
-  const invalid = simulateInstructions(
-    invalidTown,
+  const invalid = simulateInstructions(createTownIndex(invalidTown),
     junction('s'),
     junction('a'),
     'east',
     [],
   );
-  const missingStreet = simulateInstructions(
-    town,
+  const missingStreet = simulateInstructions(createTownIndex(town),
     junction('s'),
     junction('a'),
     'east',
@@ -227,8 +214,7 @@ test('returns explicit failures for invalid Towns and missing side streets', () 
 });
 
 test('reports a valid instruction sequence that stops short of destination', () => {
-  const result = simulateInstructions(
-    makeCoreTown(),
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('a'),
     'post',
     'east',
@@ -238,4 +224,73 @@ test('reports a valid instruction sequence that stops short of destination', () 
   assert.equal(result.status, 'stopped_short');
   assert.equal(result.reason, 'destination_not_reached');
   assert.equal(result.failedAt, null);
+});
+
+// Ported from counting.test.js when the counting module folded into the walker.
+test('TAKE_NTH walks the straight run counting bridge and terminal branches', () => {
+  const segmentsFor = (n, side = 'left', start = junction('s')) => simulateInstructions(
+    createTownIndex(makeCoreTown()),
+    start,
+    junction('a'),
+    'east',
+    [{ type: 'TAKE_NTH', n, side }],
+  ).traversedSegments.map(({ segmentId }) => segmentId);
+
+  assert.deepEqual(segmentsFor(1), ['sa', 'an-bridge']);
+  assert.deepEqual(segmentsFor(2), ['sa', 'ab', 'bn-street']);
+  assert.deepEqual(segmentsFor(3), ['sa', 'ab', 'bc', 'cn-street']);
+});
+
+test('TAKE_NTH does not count the starting junction', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('a'),
+    junction('b-north'),
+    'east',
+    [{ type: 'TAKE_NTH', n: 1, side: 'left' }],
+  );
+
+  assert.deepEqual(result.traversedSegments.map(({ segmentId }) => segmentId), ['ab', 'bn-street']);
+});
+
+test('TAKE_NTH counts branches on the chosen side only', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('s'),
+    junction('a-south'),
+    'east',
+    [{ type: 'TAKE_NTH', n: 1, side: 'right' }],
+  );
+
+  assert.deepEqual(result.traversedSegments.map(({ segmentId }) => segmentId), ['sa', 'as-street']);
+});
+
+test('TAKE_NTH from a segment position starts with the partial traversal', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    { type: 'segment', segmentId: 'sa', position: 0.5 },
+    junction('a-north'),
+    'east',
+    [{ type: 'TAKE_NTH', n: 1, side: 'left' }],
+  );
+
+  assert.deepEqual(result.traversedSegments[0], {
+    segmentId: 'sa',
+    fromPosition: 0.5,
+    toPosition: 1,
+    nextJunctionId: 'a',
+    heading: 'east',
+    distance: 5,
+    kind: 'street',
+    riverAdjacent: true,
+  });
+});
+
+test('TAKE_NTH fails at a dead end with no straight run', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('c'),
+    junction('a'),
+    'east',
+    [{ type: 'TAKE_NTH', n: 1, side: 'left' }],
+  );
+
+  assert.equal(result.reason, 'no_such_street');
+  assert.deepEqual(result.traversedSegments, []);
 });

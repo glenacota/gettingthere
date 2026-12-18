@@ -1,78 +1,13 @@
-import {
-  CARDINAL_DIRECTIONS,
-  getSegmentDirection,
-  getTraversalToNextJunction,
-  turnHeading,
-} from './graph.js';
-import { countSideStreetsOnStraightRun } from './counting.js';
-import { validateTown } from '../maps/validate.js';
-
-const oppositeDirection = Object.freeze({
-  north: 'south',
-  east: 'west',
-  south: 'north',
-  west: 'east',
-});
+import { CARDINAL_DIRECTIONS, oppositeDirection, turnHeading } from './directions.js';
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function resolveLocation(location, town) {
-  if (!isRecord(location)) return null;
-
-  if (
-    location.type === 'junction' &&
-    town.junctions.some((junction) => junction.id === location.junctionId)
-  ) {
-    return { type: 'junction', junctionId: location.junctionId };
-  }
-
-  if (
-    location.type === 'segment' &&
-    town.segments.some((segment) => segment.id === location.segmentId) &&
-    Number.isFinite(location.position) &&
-    location.position > 0 &&
-    location.position < 1
-  ) {
-    return {
-      type: 'segment',
-      segmentId: location.segmentId,
-      position: location.position,
-    };
-  }
-
-  return null;
-}
-
-function resolveLandmark(town, landmarkId) {
-  const landmark = town.landmarks.find((item) => item.id === landmarkId);
-  if (!landmark) return null;
-  const { anchor } = landmark;
-
-  return anchor.type === 'junction'
-    ? { type: 'junction', junctionId: anchor.junctionId }
-    : {
-        type: 'segment',
-        segmentId: anchor.segmentId,
-        position: anchor.position,
-        side: anchor.side,
-      };
 }
 
 export function sideWhenWalking(anchorSide, traversal) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   if (walkingForward) return anchorSide;
   return anchorSide === 'left' ? 'right' : 'left';
-}
-
-function sameLocation(first, second) {
-  return (
-    first.type === second.type &&
-    (first.type === 'junction'
-      ? first.junctionId === second.junctionId
-      : first.segmentId === second.segmentId && first.position === second.position)
-  );
 }
 
 function makeResult(status, state, path, traversedSegments, failedAt, reason) {
@@ -96,7 +31,7 @@ function isAhead(position, fromPosition, toPosition) {
     : position < fromPosition && position > toPosition;
 }
 
-export function simulateInstructions(town, start, destination, startHeading, instructions) {
+export function simulateInstructions(townIndex, start, destination, startHeading, instructions) {
   const initialState = {
     location: isRecord(start) ? { ...start } : { type: 'invalid' },
     heading: startHeading,
@@ -106,22 +41,28 @@ export function simulateInstructions(town, start, destination, startHeading, ins
   const fail = (reason, failedAt = null) =>
     makeResult('blocked', initialState, path, traversedSegments, failedAt, reason);
 
-  const validation = validateTown(town);
-  if (!validation.valid) return fail('invalid_town');
+  if (!townIndex.validation.valid) return fail('invalid_town');
   if (!CARDINAL_DIRECTIONS.includes(startHeading)) return fail('invalid_heading');
-  const location = resolveLocation(start, town);
-  if (!location) return fail('invalid_start');
+  let location;
+  try {
+    location = townIndex.resolveLocation(start);
+  } catch {
+    return fail('invalid_start');
+  }
 
-  const destinationLocation =
-    typeof destination === 'string' ? resolveLandmark(town, destination) : resolveLocation(destination, town);
+  let destinationLocation;
+  try {
+    destinationLocation = typeof destination === 'string'
+      ? townIndex.landmarkLocationsById.get(destination) ?? null
+      : townIndex.resolveLocation(destination);
+  } catch {
+    destinationLocation = null;
+  }
   if (!destinationLocation) return fail('invalid_destination');
   if (!Array.isArray(instructions)) return fail('invalid_instructions');
 
   if (location.type === 'segment') {
-    const segment = town.segments.find((item) => item.id === location.segmentId);
-    const from = town.junctions.find((junction) => junction.id === segment.from);
-    const to = town.junctions.find((junction) => junction.id === segment.to);
-    const segmentHeading = getSegmentDirection(from, to);
+    const segmentHeading = townIndex.directionsBySegment.get(location.segmentId);
     if (startHeading !== segmentHeading && startHeading !== oppositeDirection[segmentHeading]) {
       return fail('invalid_start_heading');
     }
@@ -145,7 +86,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
   }
 
   function nextTraversal() {
-    return getTraversalToNextJunction(town, state.location, state.heading);
+    return townIndex.traversalFrom(state.location, state.heading);
   }
 
   function moveToNextJunction() {
@@ -156,14 +97,14 @@ export function simulateInstructions(town, start, destination, startHeading, ins
   }
 
   function moveUntilLandmark(landmarkId, passLandmark, side = null) {
-    const target = resolveLandmark(town, landmarkId);
+    const target = townIndex.landmarkLocationsById.get(landmarkId) ?? null;
     if (!target) return 'landmark_not_found';
     if (side !== null) {
       if (side !== 'left' && side !== 'right') return 'invalid_side';
       if (target.type !== 'segment') return 'side_not_applicable';
     }
 
-    let reached = sameLocation(state.location, target);
+    let reached = townIndex.sameLocation(state.location, target);
     if (reached && !passLandmark) return null;
 
     while (true) {
@@ -191,7 +132,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
         if (side !== null && sideWhenWalking(target.side, traversal) !== side) {
           return 'wrong_side';
         }
-        const segment = town.segments.find((item) => item.id === traversal.segmentId);
+        const segment = townIndex.segmentsById.get(traversal.segmentId);
         const partial = {
           ...traversal,
           toPosition: target.position,
@@ -220,7 +161,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
   function turnAtCurrentJunction(turn) {
     const heading = turnHeading(state.heading, turn);
     if (state.location.type !== 'junction') return 'no_turn';
-    if (!getTraversalToNextJunction(town, state.location, heading)) return 'no_turn';
+    if (!townIndex.traversalFrom(state.location, heading)) return 'no_turn';
     state.heading = heading;
     return null;
   }
@@ -246,6 +187,35 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     return turnAtCurrentJunction(turn);
   }
 
+  // Walk straight along `heading`, counting side-street branches on `side`.
+  // Stops at the nth branch: the traversals that reach it and take it.
+  function takeNthBranch(location, heading, n, side) {
+    const sideHeading = turnHeading(heading, side);
+    const traversals = [];
+    let current = location;
+    let skipCurrentJunction = current.type === 'junction';
+
+    while (true) {
+      if (current.type === 'junction' && !skipCurrentJunction) {
+        const branch = townIndex.traversalFrom(current, sideHeading);
+        if (branch) {
+          if (n === 1) {
+            traversals.push(branch);
+            return { traversals, heading: branch.heading };
+          }
+          n -= 1;
+        }
+      }
+
+      const straight = townIndex.traversalFrom(current, heading);
+      if (!straight) return { failure: 'no_such_street' };
+
+      traversals.push(straight);
+      current = { type: 'junction', junctionId: straight.nextJunctionId };
+      skipCurrentJunction = false;
+    }
+  }
+
   function describeDestinationAhead(relation) {
     if (relation !== 'ahead' && relation !== 'left' && relation !== 'right') {
       return 'invalid_relation';
@@ -262,7 +232,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     if (relation === 'ahead') return null;
 
     const destinationSide =
-      typeof destination === 'string' ? resolveLandmark(town, destination)?.side : undefined;
+      typeof destination === 'string' ? townIndex.landmarkLocationsById.get(destination)?.side : undefined;
     if (destinationLocation.type !== 'segment' || !destinationSide) {
       return 'destination_not_described';
     }
@@ -298,26 +268,17 @@ export function simulateInstructions(town, start, destination, startHeading, ins
           failure = 'invalid_side';
           break;
         }
-        const result = countSideStreetsOnStraightRun(
-          town,
-          state.location,
-          state.heading,
-          instruction.side,
-        );
-        const branch = result.branches[instruction.n - 1];
-        if (!branch) {
-          failure = 'no_such_street';
+        const taken = takeNthBranch(state.location, state.heading, instruction.n, instruction.side);
+        if (taken.failure) {
+          failure = taken.failure;
           break;
         }
-        for (const traversal of result.straightTraversals.slice(0, branch.approachCount)) {
-          appendTraversal(traversal);
-        }
-        appendTraversal(branch.traversal);
-        state.heading = branch.traversal.heading;
+        for (const traversal of taken.traversals) appendTraversal(traversal);
+        state.heading = taken.heading;
         break;
       }
       case 'TURN_AT': {
-        const target = resolveLandmark(town, instruction.landmark);
+        const target = townIndex.landmarkLocationsById.get(instruction.landmark) ?? null;
         if (!target) {
           failure = 'landmark_not_found';
           break;
@@ -338,7 +299,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
           break;
         }
         const heading = turnHeading(state.heading, instruction.side);
-        if (!getTraversalToNextJunction(town, state.location, heading)) {
+        if (!townIndex.traversalFrom(state.location, heading)) {
           failure = 'no_turn';
           break;
         }
@@ -419,7 +380,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
       }
       case 'ARRIVE':
         if (index !== instructions.length - 1) failure = 'arrive_not_final';
-        else if (!sameLocation(state.location, destinationLocation)) {
+        else if (!townIndex.sameLocation(state.location, destinationLocation)) {
           failure = 'arrive_not_at_destination';
         }
         break;
@@ -432,7 +393,7 @@ export function simulateInstructions(town, start, destination, startHeading, ins
     }
   }
 
-  const arrived = sameLocation(state.location, destinationLocation);
+  const arrived = townIndex.sameLocation(state.location, destinationLocation);
   return makeResult(
     arrived ? 'arrived' : 'stopped_short',
     state,

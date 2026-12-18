@@ -1,4 +1,4 @@
-import { CARDINAL_DIRECTIONS, getSegmentDirection } from '../../src/core/graph.js';
+import { CARDINAL_DIRECTIONS, getSegmentDirection } from '../../src/core/directions.js';
 import { validateTown } from '../../src/maps/validate.js';
 
 const oppositeDirection = Object.freeze({
