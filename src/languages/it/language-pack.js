@@ -1,4 +1,16 @@
 import { italianMapLabels } from './map-labels.js';
+import {
+  DIAGNOSTIC_CODES,
+  SLOT_TYPES,
+  createLandmarkLookup,
+  createLanguagePack,
+  isRecord,
+  makeDiagnostic,
+  makeTemplate,
+  requireSegmentLandmark,
+  slotPart,
+  textPart,
+} from '../shared/index.js';
 
 /** Italian map labels with the string shape required by the map renderer. */
 export const labels = italianMapLabels;
@@ -81,27 +93,7 @@ const DIAGNOSTIC_MESSAGES = Object.freeze({
   grammarNote: 'Controlli l’articolo e la preposizione.',
   informalRegister: 'Ha usato la forma informale. Qui si usa il Lei.',
   unrecognizedText: 'Questa frase non è stata riconosciuta.',
-});
-
-const DIAGNOSTIC_CODES = Object.freeze({
-  AMBIGUOUS_LANDMARK: 'AMBIGUOUS_LANDMARK',
-  ARRIVE_NOT_FINAL: 'ARRIVE_NOT_FINAL',
-  EMPTY_DIRECTIONS: 'EMPTY_DIRECTIONS',
-  INFORMAL_REGISTER: 'INFORMAL_REGISTER',
-  INVALID_TEXT: 'INVALID_TEXT',
-  INVALID_TOWN_CONTEXT: 'INVALID_TOWN_CONTEXT',
-  TYPO_SUGGESTION: 'TYPO_SUGGESTION',
-  UNRECOGNIZED_TEXT: 'UNRECOGNIZED_TEXT',
-  WRONG_ARTICLE_OR_CASE: 'WRONG_ARTICLE_OR_CASE',
-});
-
-const SLOT_TYPES = Object.freeze({
-  COMMAND: 'command',
-  CROSSING: 'crossing',
-  LANDMARK: 'landmark',
-  ORDINAL: 'ordinal',
-  SIDE: 'side',
-  TURN: 'turn',
+  typoSuggestion: (suggestion) => `Intendeva “${suggestion}”?`,
 });
 
 const VOWELS = 'aeiouàèéìòù';
@@ -109,34 +101,7 @@ const VOWEL_INITIAL = new RegExp(`^[${VOWELS}]`, 'i');
 const MASCULINE_LO = new RegExp(`^(?:s[^${VOWELS}]|z|gn|ps|x|y)`, 'i');
 const SILENT_H = /^h/i;
 
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function makeDiagnostic(code, message, severity = 'error', extra = {}) {
-  return { code, message, severity, ...extra };
-}
-
-function parseFailure(diagnostics) {
-  return { success: false, instructions: [], diagnostics };
-}
-
-function isValidTownContext(town) {
-  return isRecord(town) && Array.isArray(town.landmarks);
-}
-
-function requireLandmark(town, landmarkId) {
-  if (!isValidTownContext(town)) {
-    throw new TypeError('A Town with landmarks is required to render landmark instructions.');
-  }
-
-  const landmark = town.landmarks.find(({ id }) => id === landmarkId);
-  if (!landmark) throw new RangeError(`Unknown landmark "${landmarkId}".`);
-  if (!labels.landmarks[landmark.kind] || !landmarkGenders[landmark.kind]) {
-    throw new RangeError(`No Italian label or gender for landmark kind "${landmark.kind}".`);
-  }
-  return landmark;
-}
+const requireLandmark = createLandmarkLookup({ labels, landmarkGenders, languageName: 'Italian' });
 
 function lowerFirst(text) {
   return text.charAt(0).toLowerCase() + text.slice(1);
@@ -184,13 +149,6 @@ function junctionOrdinal(n) {
 function sideName(side) {
   if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
   return side === 'left' ? 'sinistra' : 'destra';
-}
-
-function requireSegmentLandmark(landmark) {
-  if (landmark.anchor?.type !== 'segment') {
-    throw new RangeError('A side needs a landmark on a street segment.');
-  }
-  return landmark;
 }
 
 // Passing a landmark already ends at the next junction, so a turn after it is the turn there.
@@ -305,16 +263,6 @@ function renderInstruction(instruction, town) {
   }
 }
 
-function validateArrivePosition(instructions) {
-  if (
-    instructions.some(
-      (instruction, index) => instruction?.type === 'ARRIVE' && index !== instructions.length - 1,
-    )
-  ) {
-    throw new RangeError('ARRIVE must be the final instruction.');
-  }
-}
-
 // A sentence that follows "Poi" is no longer capitalized.
 function continueSentence(sentence) {
   return lowerFirst(sentence);
@@ -324,29 +272,13 @@ function continueSentence(sentence) {
  * Normalize text using the spelling tolerance supported by the Italian pack.
  * Accents stay: the parser splits clauses before it strips them.
  */
-export function normalize(text) {
+function normalize(text) {
   if (typeof text !== 'string') throw new TypeError('Text to normalize must be a string.');
   return text
     .toLowerCase()
     .replace(/’/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-/**
- * Render abstract instructions as concise formal Italian.
- */
-export function render(instructions, town, { compose = false } = {}) {
-  if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
-  validateArrivePosition(instructions);
-  const sentences = [];
-  for (let index = 0; index < instructions.length; index += 1) {
-    const composed = compose ? composePassAndTurn(instructions, index, town) : null;
-    const sentence = composed ?? renderInstruction(instructions[index], town);
-    sentences.push(index === 0 ? sentence : `Poi ${continueSentence(sentence)}`);
-    if (composed) index += 1;
-  }
-  return sentences.join(' ');
 }
 
 const ARRIVE_SENTINEL = '\uE000';
@@ -684,150 +616,12 @@ function parseFlexibleClause(clause, town) {
     ?? parseJunctionThenTurn(stripped);
 }
 
-function editDistanceIsOne(first, second) {
-  if (Math.abs(first.length - second.length) > 1) return false;
-  let firstIndex = 0;
-  let secondIndex = 0;
-  let edits = 0;
-  while (firstIndex < first.length && secondIndex < second.length) {
-    if (first[firstIndex] === second[secondIndex]) {
-      firstIndex += 1;
-      secondIndex += 1;
-      continue;
-    }
-    edits += 1;
-    if (edits > 1) return false;
-    if (first.length > second.length) firstIndex += 1;
-    else if (second.length > first.length) secondIndex += 1;
-    else {
-      firstIndex += 1;
-      secondIndex += 1;
-    }
-  }
-  if (firstIndex < first.length || secondIndex < second.length) edits += 1;
-  return edits === 1;
-}
-
 function typoVocabulary(town) {
   const words = new Set(TYPO_VOCABULARY);
   for (const landmark of town.landmarks) {
     for (const word of matchText(landmarkNoun(landmark)).split(' ')) words.add(word);
   }
   return [...words];
-}
-
-function findTypoSuggestion(clause, town) {
-  const words = clause.split(' ');
-  const vocabulary = typoVocabulary(town);
-  const corrections = new Map();
-
-  for (let index = 0; index < words.length; index += 1) {
-    if (/\d/.test(words[index])) continue;
-    for (const candidate of vocabulary) {
-      if (!editDistanceIsOne(words[index], candidate)) continue;
-      const correctedWords = [...words];
-      correctedWords[index] = candidate;
-      const correctedClause = correctedWords.join(' ');
-      const parsed = parseClause(correctedClause, town);
-      if (parsed?.instruction) corrections.set(correctedClause, parsed.instruction);
-    }
-  }
-
-  if (corrections.size !== 1) return null;
-  const [instruction] = corrections.values();
-  return renderInstruction(instruction, town);
-}
-
-/**
- * Parse Italian directions into abstract instructions.
- */
-export function parse(text, town) {
-  if (typeof text !== 'string') {
-    return parseFailure([makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TEXT, DIAGNOSTIC_MESSAGES.invalidText)]);
-  }
-  if (!isValidTownContext(town)) {
-    return parseFailure([
-      makeDiagnostic(DIAGNOSTIC_CODES.INVALID_TOWN_CONTEXT, DIAGNOSTIC_MESSAGES.invalidTown),
-    ]);
-  }
-
-  const clauses = splitUnits(text, town);
-  if (clauses.length === 0) {
-    return parseFailure([
-      makeDiagnostic(DIAGNOSTIC_CODES.EMPTY_DIRECTIONS, DIAGNOSTIC_MESSAGES.emptyDirections),
-    ]);
-  }
-
-  const parsedInstructions = [];
-  const diagnostics = [];
-  let failed = false;
-
-  for (const [index, unit] of clauses.entries()) {
-    if (typeof unit !== 'string') {
-      parsedInstructions.push(...unit.instructions);
-      continue;
-    }
-    const clause = unit;
-    const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
-    const instructions = parsed?.instructions ?? (parsed?.instruction ? [parsed.instruction] : null);
-    if (instructions) {
-      if (parsed.replacesLeadingStraight && parsedInstructions.at(-1)?.type === 'STRAIGHT') parsedInstructions.pop();
-      parsedInstructions.push(...instructions);
-      diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
-      continue;
-    }
-
-    failed = true;
-    if (parsed?.error === DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK) {
-      diagnostics.push(
-        makeDiagnostic(DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK, DIAGNOSTIC_MESSAGES.ambiguousLandmark, 'error', {
-          clauseIndex: index,
-          clause,
-        }),
-      );
-      continue;
-    }
-
-    const suggestion = findTypoSuggestion(clause, town);
-    diagnostics.push(
-      suggestion
-        ? makeDiagnostic(DIAGNOSTIC_CODES.TYPO_SUGGESTION, `Intendeva “${suggestion}”?`, 'error', {
-            clauseIndex: index,
-            clause,
-            suggestion,
-          })
-        : makeDiagnostic(DIAGNOSTIC_CODES.UNRECOGNIZED_TEXT, DIAGNOSTIC_MESSAGES.unrecognizedText, 'error', {
-            clauseIndex: index,
-            clause,
-          }),
-    );
-  }
-
-  const arriveIndex = parsedInstructions.findIndex(({ type }) => type === 'ARRIVE');
-  if (arriveIndex !== -1 && arriveIndex !== parsedInstructions.length - 1) {
-    failed = true;
-    diagnostics.push(
-      makeDiagnostic(DIAGNOSTIC_CODES.ARRIVE_NOT_FINAL, DIAGNOSTIC_MESSAGES.arriveNotFinal),
-    );
-  }
-
-  if (failed) return parseFailure(diagnostics);
-  return { success: true, instructions: parsedInstructions, diagnostics };
-}
-
-function textPart(text) {
-  return Object.freeze({ type: 'text', text });
-}
-
-function slotPart(slotType, value, renderValue) {
-  return Object.freeze({ type: 'slot', slotType, value, renderValue });
-}
-
-function makeTemplate(instruction, parts) {
-  return Object.freeze({
-    instructionType: instruction.type,
-    parts: Object.freeze(parts),
-  });
 }
 
 function makeCommandTemplate(instruction, town) {
@@ -852,111 +646,100 @@ function sidedLandmarkTemplate(instruction, prefix, suffix, town) {
 }
 
 /**
- * Create typed, language-aware gap-fill templates for an instruction sequence.
+ * Build the gap-fill template for one Italian instruction.
  */
-export function gapFillTemplates(instructions, town) {
-  if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
-  validateArrivePosition(instructions);
-  return Object.freeze(
-    instructions.map((instruction) => {
-      renderInstruction(instruction, town);
-      switch (instruction.type) {
-        case 'TURN':
-          return makeTemplate(instruction, [
-            slotPart(SLOT_TYPES.TURN, instruction.turn, (turn) =>
-              renderInstruction({ type: 'TURN', turn }, town),
-            ),
-          ]);
-        case 'STRAIGHT':
-        case 'ALONG':
-        case 'ARRIVE':
-          return makeCommandTemplate(instruction, town);
-        case 'TAKE_NTH':
-          return makeTemplate(instruction, [
-            textPart('Prenda la '),
-            slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
-              if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
-              return ordinalText(n);
-            }),
-            textPart(' strada a '),
-            slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
-              if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
-              return side === 'left' ? 'sinistra' : 'destra';
-            }),
-            textPart('.'),
-          ]);
-        case 'TURN_AT': {
-          const landmark = requireLandmark(town, instruction.landmark);
-          return makeTemplate(instruction, [
-            textPart('Giri a '),
-            slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
-              if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
-              return side === 'left' ? 'sinistra' : 'destra';
-            }),
-            textPart(' '),
-            landmarkSlot(SLOT_TYPES.LANDMARK, landmark, town),
-            textPart('.'),
-          ]);
-        }
-        case 'UNTIL':
-          if (instruction.target === 'junction') return makeCommandTemplate(instruction, town);
-          if (instruction.side !== undefined) return sidedLandmarkTemplate(instruction, 'Vada fino ', '.', town);
-          return makeTemplate(instruction, [
-            textPart('Vada fino '),
-            landmarkSlot(SLOT_TYPES.LANDMARK, requireLandmark(town, instruction.landmark), town),
-            textPart('.'),
-          ]);
-        case 'PASS':
-          if (instruction.side !== undefined) return sidedLandmarkTemplate(instruction, 'Passi davanti ', '.', town);
-          return makeTemplate(instruction, [
-            textPart('Passi davanti '),
-            landmarkSlot(SLOT_TYPES.LANDMARK, requireLandmark(town, instruction.landmark), town),
-            textPart('.'),
-          ]);
-        case 'TURN_AT_JUNCTION':
-          return makeTemplate(instruction, [
-            textPart('Giri a '),
-            slotPart(SLOT_TYPES.SIDE, instruction.turn, sideName),
-            textPart(' '),
-            slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
-              if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
-              return junctionOrdinal(n);
-            }),
-            textPart(' incrocio.'),
-          ]);
-        case 'TURN_AT_END':
-          return makeTemplate(instruction, [
-            textPart('Giri a '),
-            slotPart(SLOT_TYPES.SIDE, instruction.turn, sideName),
-            textPart(' alla fine della strada.'),
-          ]);
-        case 'DESTINATION_IS':
-          return makeCommandTemplate(instruction, town);
-        case 'CROSS':
-          return makeTemplate(instruction, [
-            textPart('Attraversi '),
-            slotPart(SLOT_TYPES.CROSSING, instruction.kind, (kind) => {
-              if (kind === 'bridge') return 'il ponte';
-              if (kind === 'street') return 'la strada';
-              throw new RangeError('Crossing must be bridge or street.');
-            }),
-            textPart('.'),
-          ]);
-        default:
-          throw new RangeError(`Unknown instruction type "${instruction.type}".`);
-      }
-    }).map((template, index) => Object.freeze({
-      ...template,
-      prefix: index === 0 ? '' : 'Poi ',
-      formatFirstPart: index === 0 ? (text) => text : continueSentence,
-    })),
-  );
+function gapFillTemplateFor(instruction, town) {
+  switch (instruction.type) {
+    case 'TURN':
+      return makeTemplate(instruction, [
+        slotPart(SLOT_TYPES.TURN, instruction.turn, (turn) =>
+          renderInstruction({ type: 'TURN', turn }, town),
+        ),
+      ]);
+    case 'STRAIGHT':
+    case 'ALONG':
+    case 'ARRIVE':
+      return makeCommandTemplate(instruction, town);
+    case 'TAKE_NTH':
+      return makeTemplate(instruction, [
+        textPart('Prenda la '),
+        slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
+          if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
+          return ordinalText(n);
+        }),
+        textPart(' strada a '),
+        slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
+          if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
+          return side === 'left' ? 'sinistra' : 'destra';
+        }),
+        textPart('.'),
+      ]);
+    case 'TURN_AT': {
+      const landmark = requireLandmark(town, instruction.landmark);
+      return makeTemplate(instruction, [
+        textPart('Giri a '),
+        slotPart(SLOT_TYPES.SIDE, instruction.side, (side) => {
+          if (side !== 'left' && side !== 'right') throw new RangeError('Side must be left or right.');
+          return side === 'left' ? 'sinistra' : 'destra';
+        }),
+        textPart(' '),
+        landmarkSlot(SLOT_TYPES.LANDMARK, landmark, town),
+        textPart('.'),
+      ]);
+    }
+    case 'UNTIL':
+      if (instruction.target === 'junction') return makeCommandTemplate(instruction, town);
+      if (instruction.side !== undefined) return sidedLandmarkTemplate(instruction, 'Vada fino ', '.', town);
+      return makeTemplate(instruction, [
+        textPart('Vada fino '),
+        landmarkSlot(SLOT_TYPES.LANDMARK, requireLandmark(town, instruction.landmark), town),
+        textPart('.'),
+      ]);
+    case 'PASS':
+      if (instruction.side !== undefined) return sidedLandmarkTemplate(instruction, 'Passi davanti ', '.', town);
+      return makeTemplate(instruction, [
+        textPart('Passi davanti '),
+        landmarkSlot(SLOT_TYPES.LANDMARK, requireLandmark(town, instruction.landmark), town),
+        textPart('.'),
+      ]);
+    case 'TURN_AT_JUNCTION':
+      return makeTemplate(instruction, [
+        textPart('Giri a '),
+        slotPart(SLOT_TYPES.SIDE, instruction.turn, sideName),
+        textPart(' '),
+        slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
+          if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
+          return junctionOrdinal(n);
+        }),
+        textPart(' incrocio.'),
+      ]);
+    case 'TURN_AT_END':
+      return makeTemplate(instruction, [
+        textPart('Giri a '),
+        slotPart(SLOT_TYPES.SIDE, instruction.turn, sideName),
+        textPart(' alla fine della strada.'),
+      ]);
+    case 'DESTINATION_IS':
+      return makeCommandTemplate(instruction, town);
+    case 'CROSS':
+      return makeTemplate(instruction, [
+        textPart('Attraversi '),
+        slotPart(SLOT_TYPES.CROSSING, instruction.kind, (kind) => {
+          if (kind === 'bridge') return 'il ponte';
+          if (kind === 'street') return 'la strada';
+          throw new RangeError('Crossing must be bridge or street.');
+        }),
+        textPart('.'),
+      ]);
+    default:
+      throw new RangeError(`Unknown instruction type "${instruction.type}".`);
+  }
 }
 
 /**
  * Word the opening question of a Task: where the walker is, and where they want to go.
  */
-export function taskQuestion(start, destination) {
+function taskQuestion(start, destination) {
   for (const landmark of [start, destination]) {
     if (!labels.landmarks[landmark?.kind] || !landmarkGenders[landmark.kind]) {
       throw new RangeError('Task landmarks need an Italian label and gender.');
@@ -966,11 +749,28 @@ export function taskQuestion(start, destination) {
 }
 
 /** Italian language pack implementing the shared language-pack contract. */
-export const italianLanguagePack = Object.freeze({
-  labels,
-  normalize,
-  parse,
-  render,
-  gapFillTemplates,
-  taskQuestion,
+export const italianLanguagePack = createLanguagePack({
+  data: {
+    labels,
+    landmarkGenders,
+    diagnosticMessages: DIAGNOSTIC_MESSAGES,
+  },
+  parsing: {
+    normalize,
+    splitUnits,
+    splitClauses,
+    parseClause,
+    parseFlexibleClause,
+    typoVocabulary,
+    typoCandidate: (clause, town) => parseClause(clause, town)?.instruction ?? null,
+  },
+  rendering: {
+    renderInstruction,
+    connectorFor: () => 'Poi ',
+    continueSentence,
+    composePassAndTurn,
+    formatTypoSuggestion: (instruction, town, { renderInstruction }) => renderInstruction(instruction, town),
+    taskQuestion,
+  },
+  gapFill: { templateFor: gapFillTemplateFor },
 });

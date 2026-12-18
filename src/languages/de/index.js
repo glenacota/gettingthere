@@ -1,10 +1,4 @@
-export {
-  gapFillTemplates,
-  germanLanguagePack,
-  labels,
-  landmarkGenders,
-  normalize,
-  parse,
-  render,
-  taskQuestion,
-} from './language-pack.js';
+import { germanLanguagePack } from './language-pack.js';
+
+export { germanLanguagePack, labels, landmarkGenders } from './language-pack.js';
+export const { gapFillTemplates, normalize, parse, render, taskQuestion } = germanLanguagePack;

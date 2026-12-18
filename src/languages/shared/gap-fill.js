@@ -1,0 +1,33 @@
+import { validateArrivePosition } from './guards.js';
+
+/**
+ * Build the shared gap-fill template builder for one language.
+ *
+ * `templateFor(instruction, town)` returns one instruction's template, built
+ * with the shared template constructors.
+ * `renderInstruction` validates each instruction before its template is built.
+ * `connectorFor` and `continueSentence` word the prefix of later rows.
+ */
+export function createGapFillTemplates({
+  templateFor,
+  renderInstruction,
+  connectorFor,
+  continueSentence,
+}) {
+  return function gapFillTemplates(instructions, town) {
+    if (!Array.isArray(instructions)) throw new TypeError('Instructions must be an array.');
+    validateArrivePosition(instructions);
+    return Object.freeze(
+      instructions
+        .map((instruction) => {
+          renderInstruction(instruction, town);
+          return templateFor(instruction, town);
+        })
+        .map((template, index) => Object.freeze({
+          ...template,
+          prefix: index === 0 ? '' : connectorFor(instructions, index),
+          formatFirstPart: index === 0 ? (text) => text : continueSentence,
+        })),
+    );
+  };
+}

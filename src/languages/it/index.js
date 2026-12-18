@@ -1,10 +1,4 @@
-export {
-  gapFillTemplates,
-  italianLanguagePack,
-  labels,
-  landmarkGenders,
-  normalize,
-  parse,
-  render,
-  taskQuestion,
-} from './language-pack.js';
+import { italianLanguagePack } from './language-pack.js';
+
+export { italianLanguagePack, labels, landmarkGenders } from './language-pack.js';
+export const { gapFillTemplates, normalize, parse, render, taskQuestion } = italianLanguagePack;
