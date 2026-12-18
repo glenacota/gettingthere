@@ -43,7 +43,7 @@ export const italianMapLabels = Object.freeze({
     cinema: 'Cinema',
     police_station: 'Questura',
     hospital: 'Ospedale',
-    fire_station: 'Pompieri',
+    fire_station: 'Caserma',
     university: 'Università',
     monument: 'Monumento',
     bank: 'Banca',

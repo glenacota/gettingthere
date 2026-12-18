@@ -371,11 +371,15 @@ export function simulateInstructions(townIndex, start, destination, startHeading
           failure = 'invalid_feature';
           break;
         }
+        // Walking along the river with no river ahead would change nothing, so the learner is told instead.
+        let moved = false;
         while (true) {
           const traversal = nextTraversal();
           if (!traversal || !traversal.riverAdjacent) break;
           appendTraversal(traversal);
+          moved = true;
         }
+        if (!moved) failure = 'no_river_ahead';
         break;
       }
       case 'ARRIVE':

@@ -29,3 +29,7 @@ test('landmark kind labels stay unique after lowercasing', () => {
   const labels = Object.values(italianMapLabels.landmarks).map((label) => label.toLowerCase());
   assert.equal(new Set(labels).size, labels.length);
 });
+
+test('Italian fire station is a feminine singular so its article agrees', () => {
+  assert.equal(italianMapLabels.landmarks.fire_station, 'Caserma');
+});

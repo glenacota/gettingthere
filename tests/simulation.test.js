@@ -294,3 +294,17 @@ test('TAKE_NTH fails at a dead end with no straight run', () => {
   assert.equal(result.reason, 'no_such_street');
   assert.deepEqual(result.traversedSegments, []);
 });
+
+test('ALONG river with no river ahead fails instead of doing nothing', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('b'),
+    junction('c'),
+    'east',
+    [{ type: 'ALONG', feature: 'river' }],
+  );
+
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'no_river_ahead');
+  assert.equal(result.failedAt, 0);
+  assert.deepEqual(result.path, ['b']);
+});

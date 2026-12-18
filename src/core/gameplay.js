@@ -75,20 +75,29 @@ function modelInstructions(index, route, destination) {
   return instructions;
 }
 
-function candidatesForSlot(slot, index) {
+// A sided PASS or UNTIL names a side of a street, so only landmarks on a street can be spoken there.
+// Junction landmarks would produce a sentence the parser rejects.
+function landmarkCandidates(index, instruction) {
+  const needsStreet = instruction.side !== undefined;
+  return index.landmarks
+    .filter(({ anchor }) => !needsStreet || anchor.type === 'segment')
+    .map(({ id }) => id);
+}
+
+function candidatesForSlot(slot, index, instruction) {
   switch (slot.slotType) {
     case 'turn': return ['left', 'right', 'around'];
     case 'side': return ['left', 'right'];
     case 'crossing': return ['bridge', 'street'];
     case 'ordinal': return [slot.value, 1, 2, 3];
-    case 'landmark': return index.landmarks.map(({ id }) => id);
+    case 'landmark': return landmarkCandidates(index, instruction);
     case 'command': return [slot.value, ...COMMAND_CHOICES];
     default: throw new Error(`Unknown gap slot type: ${slot.slotType}`);
   }
 }
 
-function gapOptions(slot, index) {
-  const values = [slot.value, ...candidatesForSlot(slot, index)];
+function gapOptions(slot, index, instruction) {
+  const values = [slot.value, ...candidatesForSlot(slot, index, instruction)];
   const unique = new Map();
   for (const value of values) {
     const text = slot.renderValue(value);
@@ -115,10 +124,10 @@ export function createTaskPool(town, pack) {
         const parsed = pack.parse(text, town);
         if (!parsed.success || !simulateInstructions(townIndex, start.anchor, destination.id, heading, parsed.instructions).success) continue;
         const templates = pack.gapFillTemplates(instructions, town);
-        const slots = templates.map((template) => {
+        const slots = templates.map((template, instructionIndex) => {
           const index = template.parts.findIndex((part) => part.type === 'slot');
           const slot = template.parts[index];
-          return { index, options: gapOptions(slot, townIndex) };
+          return { index, options: gapOptions(slot, townIndex, instructions[instructionIndex]) };
         });
         if (slots.some(({ index, options }) => index < 0 || options.length < 2)) continue;
         tasks.push({ start, destination, heading, route, instructions, text, templates, slots });

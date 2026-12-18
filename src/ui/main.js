@@ -7,26 +7,13 @@ import { focusTaskStart } from './focus.js';
 import { mountGapList } from './gap-list.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
+import { failureMessage } from './failure-messages.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { taskSummary } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 
 const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown', SUBMIT: 'submit' });
-const FAILURE_MESSAGES = Object.freeze({
-  no_exit: 'There is no street ahead.',
-  no_turn: 'There is no street in that direction.',
-  turn_not_at_junction: 'You can turn only at a junction.',
-  no_such_street: 'That numbered street is not on this route.',
-  landmark_not_ahead: 'That landmark is not ahead on this street.',
-  landmark_not_at_junction: 'That landmark is not at a junction.',
-  not_at_landmark: 'The walker is not at that landmark.',
-  no_crossing: 'There is nothing to cross ahead.',
-  wrong_crossing_kind: 'That crossing does not match the street ahead.',
-  cross_not_at_junction: 'Crossing starts at a junction.',
-  arrive_not_at_destination: 'The walker has not reached the destination.',
-  arrive_not_final: 'Arrival must be the final instruction.',
-});
 const elements = Object.fromEntries([
   'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
@@ -152,7 +139,7 @@ function feedbackFor(result) {
   const simulation = result.simulation;
   const location = describeLocation(town, pack.labels, simulation.state.location);
   if (simulation.status === 'stopped_short') return `The route stops at ${location}, not the destination. Try again.`;
-  const message = FAILURE_MESSAGES[simulation.reason] ?? `The route cannot continue (${simulation.reason}).`;
+  const message = failureMessage(simulation.reason);
   return `Instruction ${simulation.failedAt + 1}: ${message} The walker is at ${location}. Try again.`;
 }
 

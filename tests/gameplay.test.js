@@ -141,3 +141,43 @@ test('a junction destination is named in the final instruction', () => {
     assert.notEqual(last.type, 'STRAIGHT', destination.id);
   }
 });
+
+// chooseTask shows a sample of each menu, so these tests check every option in task.slots.
+function fullMenuTask(task) {
+  return { ...task, gaps: task.slots.map(({ index, options }) => ({ index, choices: options })) };
+}
+
+for (const { code, pack, pool } of pools) {
+  test(`${code}: every gap choice in every task parses back to a valid answer`, () => {
+    for (const { tasks } of pool) {
+      for (const sourceTask of tasks) {
+        const task = fullMenuTask(sourceTask);
+        task.gaps.forEach((gap, slotIndex) => {
+          gap.choices.forEach((choice, choiceIndex) => {
+            const picks = task.gaps.map(() => 0);
+            picks[slotIndex] = choiceIndex;
+            const text = renderGapDirections(task, picks);
+            const parsed = pack.parse(text, riversideGridTown);
+            assert.ok(parsed.success, `${text} did not parse: ${JSON.stringify(parsed.diagnostics)}`);
+          });
+        });
+      }
+    }
+  });
+
+  test(`${code}: a sided PASS or UNTIL menu offers only landmarks on a street`, () => {
+    const byId = new Map(riversideGridTown.landmarks.map((landmark) => [landmark.id, landmark]));
+    for (const { tasks } of pool) {
+      for (const sourceTask of tasks) {
+        sourceTask.instructions.forEach((instruction, index) => {
+          if (instruction.side === undefined) return;
+          for (const { value } of sourceTask.slots[index].options) {
+            if (typeof value === 'string' && byId.has(value)) {
+              assert.equal(byId.get(value).anchor.type, 'segment', `${value} is at a junction`);
+            }
+          }
+        });
+      }
+    }
+  });
+}
