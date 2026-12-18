@@ -14,6 +14,15 @@ const TURN_CHOICES = Object.freeze([
   Object.freeze({ type: 'TURN', turn: 'right' }),
   Object.freeze({ type: 'TURN', turn: 'around' }),
 ]);
+const STRAIGHT_CHOICE = Object.freeze({ type: 'STRAIGHT' });
+// Half the tasks take one phrasing enrichment, rotating so every reachable form gets coverage.
+// CROSS and ALONG are absent: no simplest Riverside route crosses a bridge or follows the river.
+const MODEL_STYLES = Object.freeze([
+  'base',
+  'turn-at',
+  'until-junction',
+  'arrive',
+]);
 
 function directionForTraversal(index, traversal) {
   const direction = index.directionsBySegment.get(traversal.segmentId);
@@ -44,27 +53,57 @@ function landmarkPassedOn(landmarks, traversal, destination) {
   return passed[0] ?? null;
 }
 
-function modelInstructions(index, route, destination) {
+function landmarkAtJunction(index, junctionId) {
+  return index.landmarks.find(({ anchor }) =>
+    anchor.type === 'junction' && anchor.junctionId === junctionId) ?? null;
+}
+
+// The junction the walker stands on before the first traversal, or null when starting mid-segment.
+function startJunctionId(index, route) {
+  const first = route.traversals[0];
+  if (!first || (first.fromPosition !== 0 && first.fromPosition !== 1)) return null;
+  const segment = index.segmentsById.get(first.segmentId);
+  return first.fromPosition === 0 ? segment.from : segment.to;
+}
+
+function endsAtJunction(traversal) {
+  return traversal.toPosition === 0 || traversal.toPosition === 1;
+}
+
+function modelInstructions(index, route, destination, style = 'base') {
   const instructions = [];
+  const traversals = route.traversals;
   let heading = route.startHeading;
-  for (const traversal of route.traversals) {
+  let junctionId = startJunctionId(index, route);
+  let styleUsed = false;
+
+  for (let position = 0; position < traversals.length; position += 1) {
+    const traversal = traversals[position];
     const direction = directionForTraversal(index, traversal);
     if (direction === turnHeading(heading, 'around')) return null;
     if (direction !== heading) {
-      instructions.push({
-        type: 'TURN',
-        turn: direction === turnHeading(heading, 'left') ? 'left' : 'right',
-      });
+      const turn = direction === turnHeading(heading, 'left') ? 'left' : 'right';
+      const landmark = style === 'turn-at' && !styleUsed && junctionId
+        ? landmarkAtJunction(index, junctionId)
+        : null;
+      if (landmark) {
+        instructions.push({ type: 'TURN_AT', landmark: landmark.id, side: turn });
+        styleUsed = true;
+      } else {
+        instructions.push({ type: 'TURN', turn });
+      }
     }
     heading = direction;
-    const endsAtJunction = traversal.toPosition === 0 || traversal.toPosition === 1;
-    if (!endsAtJunction) {
+
+    if (!endsAtJunction(traversal)) {
       instructions.push({ type: 'UNTIL', landmark: destination.id });
+      junctionId = null;
       continue;
     }
+
     const passed = landmarkPassedOn(index.landmarks, traversal, destination);
     // Name a junction destination so the last step tells the learner where they end up.
-    const arrivesAtDestination = traversal === route.traversals.at(-1)
+    const arrivesAtDestination = position === traversals.length - 1
       && destination.anchor.type === 'junction';
     if (passed) {
       instructions.push({ type: 'PASS', landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) });
@@ -77,11 +116,19 @@ function modelInstructions(index, route, destination) {
           instructions[instructions.length - 1] = { type: 'UNTIL', landmark: destination.id };
         }
       }
+    } else if (style === 'until-junction' && !styleUsed && !arrivesAtDestination) {
+      instructions.push({ type: 'UNTIL', target: 'junction' });
+      styleUsed = true;
     } else {
       instructions.push(arrivesAtDestination
         ? { type: 'UNTIL', landmark: destination.id }
         : { type: 'STRAIGHT' });
     }
+    junctionId = traversal.nextJunctionId;
+  }
+
+  if (style === 'arrive' && instructions.length < MAX_INSTRUCTIONS) {
+    instructions.push({ type: 'ARRIVE' });
   }
   return instructions;
 }
@@ -89,13 +136,15 @@ function modelInstructions(index, route, destination) {
 // A sided PASS or UNTIL names a side of a street, so only landmarks on a street can be spoken there.
 // Junction landmarks would produce a sentence the parser rejects.
 function landmarkCandidates(index, instruction, { startId, destinationId }) {
-  const needsStreet = instruction.side !== undefined;
+  // Only PASS and UNTIL put a side on a street landmark; TURN_AT names a junction landmark.
+  const needsStreet = instruction.side !== undefined
+    && (instruction.type === 'PASS' || instruction.type === 'UNTIL');
   // The closing step may name the destination; earlier steps must not send the walker to the goal
-  // or back to where it started.
+  // or back to where it started. TURN_AT may name the junction the walker already stands on.
   const closesAtDestination = instruction.type === 'UNTIL' && instruction.landmark === destinationId;
   const allowed = index.landmarks.filter(({ id, anchor }) =>
     id === instruction.landmark
-    || (id !== startId
+    || ((id !== startId || instruction.type === 'TURN_AT')
       && (id !== destinationId || closesAtDestination)
       && (!needsStreet || anchor.type === 'segment')));
   const correct = allowed.find(({ id }) => id === instruction.landmark);
@@ -141,6 +190,8 @@ function nearbyLandmarks(index, correct, pool) {
 // STRAIGHT, UNTIL junction and ALONG can all move the same single segment, so the command menu
 // contrasts the instruction with turns instead of offering a command that may mean the same thing.
 function commandChoices(instruction) {
+  // A turn at the goal keeps the walker there, so ARRIVE is only distinguished from moving away.
+  if (instruction.type === 'ARRIVE') return [STRAIGHT_CHOICE];
   return TURN_CHOICES.filter(({ turn }) => instruction.type !== 'TURN' || instruction.turn !== turn);
 }
 
@@ -170,6 +221,8 @@ export function createTaskPool(town, pack) {
   const townIndex = createTownIndex(town);
   const planner = createRoutePlanner(townIndex);
   const pairs = [];
+  const styleUses = new Map(MODEL_STYLES.map((style) => [style, 0]));
+  let routeCount = 0;
   for (const start of townIndex.landmarks) {
     for (const destination of townIndex.landmarks) {
       if (start.id === destination.id) continue;
@@ -177,7 +230,25 @@ export function createTaskPool(town, pack) {
       for (const heading of legalHeadings(townIndex, start.anchor)) {
         const route = planner.route(start.anchor, destination.anchor, heading);
         if (!route || route.turns < MIN_TURNS || route.turns > MAX_TURNS) continue;
-        const instructions = modelInstructions(townIndex, route, destination);
+        const base = modelInstructions(townIndex, route, destination, 'base');
+        let instructions = base;
+        // Keep half the tasks in the plain form, and let the other half take the least-used
+        // style that actually applies, so rare forms (named junctions) are not starved.
+        if (routeCount % 2 === 0) {
+          const styles = MODEL_STYLES
+            .filter((style) => style !== 'base')
+            .sort((a, b) => styleUses.get(a) - styleUses.get(b)
+              || MODEL_STYLES.indexOf(a) - MODEL_STYLES.indexOf(b));
+          for (const style of styles) {
+            const candidate = modelInstructions(townIndex, route, destination, style);
+            if (candidate && JSON.stringify(candidate) !== JSON.stringify(base)) {
+              instructions = candidate;
+              styleUses.set(style, styleUses.get(style) + 1);
+              break;
+            }
+          }
+        }
+        routeCount += 1;
         if (!instructions || instructions.length > MAX_INSTRUCTIONS) continue;
         // The model answer is shown composed; the gap-fill pieces stay one sentence each.
         const text = pack.render(instructions, town, { compose: true });

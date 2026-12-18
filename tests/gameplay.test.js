@@ -127,8 +127,12 @@ test('a junction destination is named in the final instruction', () => {
   assert.ok(tasks.length > 0);
   for (const { instructions, destination } of tasks) {
     const last = instructions.at(-1);
-    assert.equal(last.type, 'UNTIL', destination.id);
-    assert.equal(last.landmark, destination.id);
+    if (last.type === 'ARRIVE') {
+      assert.ok(instructions.some(({ landmark }) => landmark === destination.id), destination.id);
+    } else {
+      assert.equal(last.type, 'UNTIL', destination.id);
+      assert.equal(last.landmark, destination.id);
+    }
   }
 });
 
@@ -161,6 +165,7 @@ for (const { code, pack, pool } of pools) {
       for (const sourceTask of tasks) {
         sourceTask.instructions.forEach((instruction, index) => {
           if (instruction.side === undefined) return;
+          if (instruction.type !== 'PASS' && instruction.type !== 'UNTIL') return;
           for (const { value } of sourceTask.slots[index].options) {
             if (typeof value === 'string' && byId.has(value)) {
               assert.equal(byId.get(value).anchor.type, 'segment', `${value} is at a junction`);

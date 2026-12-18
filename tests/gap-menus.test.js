@@ -106,7 +106,9 @@ for (const [code, pack] of packs) {
         const closesAtDestination = instruction.type === 'UNTIL' && instruction.landmark === sourceTask.destination.id;
         for (const { value } of slot.options) {
           if (typeof value !== 'string') continue;
-          assert.notEqual(value, sourceTask.start.id, `${sourceTask.text} offers the start landmark`);
+          if (instruction.type !== 'TURN_AT') {
+            assert.notEqual(value, sourceTask.start.id, `${sourceTask.text} offers the start landmark`);
+          }
           if (value === sourceTask.destination.id) {
             assert.ok(closesAtDestination, `${sourceTask.text} offers the destination before the last step`);
           }
