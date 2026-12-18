@@ -64,19 +64,12 @@ for (const { code, pack, pool } of pools) {
   });
 }
 
-test('gap choices reconstruct a valid model and allow equivalent alternate commands', () => {
+test('gap choices reconstruct a valid model', () => {
   const task = chooseTask(germanPool, seededRandom('demo'));
   const correct = task.gaps.map((gap, index) =>
     gap.choices.findIndex(({ text }) => text === task.slots[index].options[0].text));
   const text = renderGapDirections(task, correct);
   assert.equal(evaluateDirections(riversideGridTown, germanLanguagePack, task, text).points, 2);
-  const commandIndex = task.gaps.findIndex((gap) =>
-    gap.choices.some(({ text: option }) => option === 'Gehen Sie bis zur nächsten Kreuzung.'));
-  assert.notEqual(commandIndex, -1);
-  correct[commandIndex] = task.gaps[commandIndex].choices.findIndex(
-    ({ text: option }) => option === 'Gehen Sie bis zur nächsten Kreuzung.',
-  );
-  assert.equal(evaluateDirections(riversideGridTown, germanLanguagePack, task, renderGapDirections(task, correct)).points, 2);
   assert.throws(() => renderGapDirections(task, []), /Choose an answer/);
 });
 
@@ -134,11 +127,8 @@ test('a junction destination is named in the final instruction', () => {
   assert.ok(tasks.length > 0);
   for (const { instructions, destination } of tasks) {
     const last = instructions.at(-1);
-    assert.ok(
-      last.landmark === destination.id || last.type === 'PASS',
-      `${destination.id} is not named by ${JSON.stringify(last)}`,
-    );
-    assert.notEqual(last.type, 'STRAIGHT', destination.id);
+    assert.equal(last.type, 'UNTIL', destination.id);
+    assert.equal(last.landmark, destination.id);
   }
 });
 

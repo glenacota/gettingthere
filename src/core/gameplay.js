@@ -7,10 +7,11 @@ const MIN_TURNS = 1;
 const MAX_TURNS = 2;
 const MAX_INSTRUCTIONS = 6;
 const MAX_CHOICES = 3;
-const COMMAND_CHOICES = Object.freeze([
-  Object.freeze({ type: 'STRAIGHT' }),
-  Object.freeze({ type: 'UNTIL', target: 'junction' }),
-  Object.freeze({ type: 'ALONG', feature: 'river' }),
+// Enough nearby landmarks to keep menus varied without offering half the town.
+const LANDMARK_CANDIDATE_LIMIT = 8;
+const TURN_CHOICES = Object.freeze([
+  Object.freeze({ type: 'TURN', turn: 'left' }),
+  Object.freeze({ type: 'TURN', turn: 'right' }),
 ]);
 
 function directionForTraversal(index, traversal) {
@@ -66,6 +67,15 @@ function modelInstructions(index, route, destination) {
       && destination.anchor.type === 'junction';
     if (passed) {
       instructions.push({ type: 'PASS', landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) });
+      if (arrivesAtDestination) {
+        // Passing a landmark on the last segment must not swallow the destination.
+        // At the row cap, the destination replaces the pass instead of adding a row.
+        if (instructions.length < MAX_INSTRUCTIONS) {
+          instructions.push({ type: 'UNTIL', landmark: destination.id });
+        } else {
+          instructions[instructions.length - 1] = { type: 'UNTIL', landmark: destination.id };
+        }
+      }
     } else {
       instructions.push(arrivesAtDestination
         ? { type: 'UNTIL', landmark: destination.id }
@@ -77,27 +87,76 @@ function modelInstructions(index, route, destination) {
 
 // A sided PASS or UNTIL names a side of a street, so only landmarks on a street can be spoken there.
 // Junction landmarks would produce a sentence the parser rejects.
-function landmarkCandidates(index, instruction) {
+function landmarkCandidates(index, instruction, { startId, destinationId }) {
   const needsStreet = instruction.side !== undefined;
-  return index.landmarks
-    .filter(({ anchor }) => !needsStreet || anchor.type === 'segment')
-    .map(({ id }) => id);
+  // The closing step may name the destination; earlier steps must not send the walker to the goal
+  // or back to where it started.
+  const closesAtDestination = instruction.type === 'UNTIL' && instruction.landmark === destinationId;
+  const allowed = index.landmarks.filter(({ id, anchor }) =>
+    id === instruction.landmark
+    || (id !== startId
+      && (id !== destinationId || closesAtDestination)
+      && (!needsStreet || anchor.type === 'segment')));
+  const correct = allowed.find(({ id }) => id === instruction.landmark);
+  if (!correct) return allowed.map(({ id }) => id);
+  return nearbyLandmarks(index, correct, allowed).map(({ id }) => id);
 }
 
-function candidatesForSlot(slot, index, instruction) {
+function junctionDistances(index, seeds) {
+  const distances = new Map(seeds.map((id) => [id, 0]));
+  const queue = [...seeds];
+  while (queue.length) {
+    const id = queue.shift();
+    for (const exit of Object.values(index.exitsByJunction.get(id) ?? {})) {
+      if (distances.has(exit.junctionId)) continue;
+      distances.set(exit.junctionId, distances.get(id) + 1);
+      queue.push(exit.junctionId);
+    }
+  }
+  return distances;
+}
+
+function proximityToAnchor(index, landmark, targetAnchor, distances) {
+  if (landmark.anchor.type === 'junction') return distances.get(landmark.anchor.junctionId) ?? Infinity;
+  if (targetAnchor.type === 'segment' && landmark.anchor.segmentId === targetAnchor.segmentId) return 0;
+  const segment = index.segmentsById.get(landmark.anchor.segmentId);
+  return 1 + Math.min(distances.get(segment.from) ?? Infinity, distances.get(segment.to) ?? Infinity);
+}
+
+// Plausible distractors sit near the street being walked, not on the other side of town.
+function nearbyLandmarks(index, correct, pool) {
+  const targetAnchor = correct.anchor;
+  const seeds = targetAnchor.type === 'junction'
+    ? [targetAnchor.junctionId]
+    : [index.segmentsById.get(targetAnchor.segmentId).from, index.segmentsById.get(targetAnchor.segmentId).to];
+  const distances = junctionDistances(index, seeds);
+  return [...pool]
+    .map((landmark) => ({ landmark, distance: proximityToAnchor(index, landmark, targetAnchor, distances) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, LANDMARK_CANDIDATE_LIMIT)
+    .map(({ landmark }) => landmark);
+}
+
+// STRAIGHT, UNTIL junction and ALONG can all move the same single segment, so the command menu
+// contrasts the instruction with turns instead of offering a command that may mean the same thing.
+function commandChoices(instruction) {
+  return TURN_CHOICES.filter(({ turn }) => instruction.type !== 'TURN' || instruction.turn !== turn);
+}
+
+function candidatesForSlot(slot, index, instruction, task) {
   switch (slot.slotType) {
     case 'turn': return ['left', 'right', 'around'];
     case 'side': return ['left', 'right'];
     case 'crossing': return ['bridge', 'street'];
     case 'ordinal': return [slot.value, 1, 2, 3];
-    case 'landmark': return landmarkCandidates(index, instruction);
-    case 'command': return [slot.value, ...COMMAND_CHOICES];
+    case 'landmark': return landmarkCandidates(index, instruction, task);
+    case 'command': return commandChoices(slot.value);
     default: throw new Error(`Unknown gap slot type: ${slot.slotType}`);
   }
 }
 
-function gapOptions(slot, index, instruction) {
-  const values = [slot.value, ...candidatesForSlot(slot, index, instruction)];
+function gapOptions(slot, index, instruction, task) {
+  const values = [slot.value, ...candidatesForSlot(slot, index, instruction, task)];
   const unique = new Map();
   for (const value of values) {
     const text = slot.renderValue(value);
@@ -127,7 +186,13 @@ export function createTaskPool(town, pack) {
         const slots = templates.map((template, instructionIndex) => {
           const index = template.parts.findIndex((part) => part.type === 'slot');
           const slot = template.parts[index];
-          return { index, options: gapOptions(slot, townIndex, instructions[instructionIndex]) };
+          return {
+            index,
+            options: gapOptions(slot, townIndex, instructions[instructionIndex], {
+              startId: start.id,
+              destinationId: destination.id,
+            }),
+          };
         });
         if (slots.some(({ index, options }) => index < 0 || options.length < 2)) continue;
         tasks.push({ start, destination, heading, route, instructions, text, templates, slots });
