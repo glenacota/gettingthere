@@ -41,3 +41,12 @@ The language being learned. Distinct from the interface language, in which butto
 
 **Valid route**
 A route that ends at the destination. Correct even if it is not the simplest route.
+
+**Town index**
+The shared read model over a Town: id lookups, exits by junction and direction, landmark anchors and the walking math. Consumers take it instead of scanning the Town's arrays.
+
+**Phrasing toolkit**
+The internal shared module behind every Language pack: parse pipeline, render loop, gap-fill skeleton, templates and diagnostics. A pack supplies only its matchers, phrases and language data.
+
+**Gap list**
+The mounted gap-fill rows for one Task: slots, choice menus, row locking, focus, ARIA and the remaining-gaps hint.
