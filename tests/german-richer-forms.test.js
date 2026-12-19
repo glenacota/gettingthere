@@ -36,7 +36,7 @@ test('German renders a sided PASS and UNTIL on a segment landmark', () => {
     [{ type: 'PASS', landmark: segmentLandmark.id, side: 'left' }],
     riversideGridTown,
   );
-  assert.match(pass, /auf der linken Seite vorbei\.$/);
+  assert.match(pass, /links .+ vorbei\.$/);
 
   const until = germanLanguagePack.render(
     [{ type: 'UNTIL', landmark: segmentLandmark.id, side: 'right' }],
@@ -97,7 +97,7 @@ test('German composes a pass-by and the turn after it into one sentence', () => 
   const text = germanLanguagePack.render(instructions, riversideGridTown, { compose: true });
   assert.match(
     text,
-    /^Gehen Sie weiter geradeaus, bis Sie (am|an der) .+ auf der linken Seite vorbei sind, und biegen Sie dann rechts ab\.$/,
+    /^Gehen Sie weiter geradeaus, bis Sie links (am|an der) .+ vorbei sind, und biegen Sie dann rechts ab\.$/,
   );
   assert.equal(text.split('. ').length, 1, 'composed into one sentence');
 

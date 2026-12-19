@@ -354,7 +354,7 @@ export const CORPUS = {
             "type": "ARRIVE"
           }
         ],
-        "text": "Biegen Sie links ab. Danach biegen Sie rechts ab. Danach kehren Sie um. Danach gehen Sie geradeaus. Dann nehmen Sie die zweite Straße links. Dort biegen Sie am Markt rechts ab. Danach gehen Sie bis zur Schule. Dann gehen Sie bis zur nächsten Kreuzung. Dann gehen Sie am Café Brückenkante vorbei. Dann gehen Sie über die Brücke. Dann gehen Sie über die Straße. Dann gehen Sie am Fluss entlang. Dann sind Sie da."
+        "text": "Biegen Sie links ab. Danach biegen Sie rechts ab. Danach kehren Sie um. Danach gehen Sie geradeaus. Dann nehmen Sie die zweite Straße links. Dann biegen Sie am Markt rechts ab. Danach gehen Sie bis zur Schule. Dort gehen Sie bis zur nächsten Kreuzung. Dort gehen Sie am Café Brückenkante vorbei. Dort gehen Sie über die Brücke. Dann gehen Sie über die Straße. Dann gehen Sie am Fluss entlang. Dann sind Sie da."
       },
       {
         "instructions": [
@@ -395,7 +395,7 @@ export const CORPUS = {
             "type": "ARRIVE"
           }
         ],
-        "text": "Gehen Sie bis zum Bahnhof. Dann gehen Sie am Café Brückenkante vorbei. Dort biegen Sie an der Schule links ab. Danach sind Sie da."
+        "text": "Gehen Sie bis zum Bahnhof. Dort gehen Sie am Café Brückenkante vorbei. Dort biegen Sie an der Schule links ab. Danach sind Sie da."
       }
     ],
     "gapFill": [
@@ -502,7 +502,7 @@ export const CORPUS = {
           },
           {
             "instructionType": "TURN_AT",
-            "prefix": "Dort ",
+            "prefix": "Dann ",
             "firstPartFormatted": "biegen Sie ",
             "parts": [
               {
@@ -554,7 +554,7 @@ export const CORPUS = {
           },
           {
             "instructionType": "UNTIL",
-            "prefix": "Dann ",
+            "prefix": "Dort ",
             "firstPartFormatted": "gehen Sie bis zur nächsten Kreuzung.",
             "parts": [
               {
@@ -567,7 +567,7 @@ export const CORPUS = {
           },
           {
             "instructionType": "PASS",
-            "prefix": "Dann ",
+            "prefix": "Dort ",
             "firstPartFormatted": "gehen Sie ",
             "parts": [
               {
@@ -588,7 +588,7 @@ export const CORPUS = {
           },
           {
             "instructionType": "CROSS",
-            "prefix": "Dann ",
+            "prefix": "Dort ",
             "firstPartFormatted": "gehen Sie über ",
             "parts": [
               {
@@ -1078,7 +1078,7 @@ export const CORPUS = {
             "type": "ARRIVE"
           }
         ],
-        "text": "Giri a sinistra. Poi giri a destra. Poi torni indietro. Poi vada dritto. Poi prenda la seconda strada a sinistra. Poi giri a destra al mercato. Poi vada fino alla scuola. Poi vada fino al prossimo incrocio. Poi passi davanti al caffè Brückenkante. Poi attraversi il ponte. Poi attraversi la strada. Poi vada lungo il fiume. Poi è arrivato."
+        "text": "Giri a sinistra. Poi giri a destra. Torni indietro. Poi vada dritto. Prenda la seconda strada a sinistra. Poi giri a destra al mercato. Vada fino alla scuola. Poi vada fino al prossimo incrocio. Passi davanti al caffè Brückenkante. Poi attraversi il ponte. Attraversi la strada. Poi vada lungo il fiume. È arrivato."
       },
       {
         "instructions": [
@@ -1098,7 +1098,7 @@ export const CORPUS = {
             "type": "STRAIGHT"
           }
         ],
-        "text": "Giri a sinistra. Poi vada fino al prossimo incrocio. Poi giri a destra. Poi vada dritto."
+        "text": "Giri a sinistra. Poi vada fino al prossimo incrocio. Giri a destra. Poi vada dritto."
       },
       {
         "instructions": [
@@ -1119,7 +1119,7 @@ export const CORPUS = {
             "type": "ARRIVE"
           }
         ],
-        "text": "Vada fino alla stazione. Poi passi davanti al caffè Brückenkante. Poi giri a sinistra alla scuola. Poi è arrivato."
+        "text": "Vada fino alla stazione. Poi passi davanti al caffè Brückenkante. Giri a sinistra alla scuola. È arrivato."
       }
     ],
     "gapFill": [
@@ -1195,8 +1195,8 @@ export const CORPUS = {
           },
           {
             "instructionType": "TAKE_NTH",
-            "prefix": "Poi ",
-            "firstPartFormatted": "prenda la ",
+            "prefix": "",
+            "firstPartFormatted": "Prenda la ",
             "parts": [
               {
                 "type": "text",
@@ -1257,8 +1257,8 @@ export const CORPUS = {
           },
           {
             "instructionType": "UNTIL",
-            "prefix": "Poi ",
-            "firstPartFormatted": "vada fino ",
+            "prefix": "",
+            "firstPartFormatted": "Vada fino ",
             "parts": [
               {
                 "type": "text",
@@ -1291,8 +1291,8 @@ export const CORPUS = {
           },
           {
             "instructionType": "PASS",
-            "prefix": "Poi ",
-            "firstPartFormatted": "passi davanti ",
+            "prefix": "",
+            "firstPartFormatted": "Passi davanti ",
             "parts": [
               {
                 "type": "text",
@@ -1333,8 +1333,8 @@ export const CORPUS = {
           },
           {
             "instructionType": "ALONG",
-            "prefix": "Poi ",
-            "firstPartFormatted": "vada lungo il fiume.",
+            "prefix": "",
+            "firstPartFormatted": "Vada lungo il fiume.",
             "parts": [
               {
                 "type": "slot",
@@ -1346,8 +1346,8 @@ export const CORPUS = {
           },
           {
             "instructionType": "ARRIVE",
-            "prefix": "Poi ",
-            "firstPartFormatted": "è arrivato.",
+            "prefix": "",
+            "firstPartFormatted": "È arrivato.",
             "parts": [
               {
                 "type": "slot",
@@ -1401,8 +1401,8 @@ export const CORPUS = {
           },
           {
             "instructionType": "ARRIVE",
-            "prefix": "Poi ",
-            "firstPartFormatted": "è arrivato.",
+            "prefix": "",
+            "firstPartFormatted": "È arrivato.",
             "parts": [
               {
                 "type": "slot",

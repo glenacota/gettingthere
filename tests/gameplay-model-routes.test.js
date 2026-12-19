@@ -1,11 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTaskPool, evaluateDirections } from '../src/core/gameplay.js';
+import { createTownIndex } from '../src/core/town-index.js';
+import { shortestWalkDistance } from '../src/core/routing.js';
 import { germanLanguagePack } from '../src/languages/de/index.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 
 const germanPool = createTaskPool(riversideGridTown, germanLanguagePack);
 const allTasks = germanPool.flatMap((pair) => pair.tasks);
+const townIndex = createTownIndex(riversideGridTown);
+
+test('model routes are never a detour from the shortest walk', () => {
+  for (const task of allTasks) {
+    const shortest = shortestWalkDistance(townIndex, task.start.anchor, task.destination.anchor);
+    // Same 1.25 threshold as createTaskPool: a quarter longer is no longer the obvious way.
+    assert.ok(
+      task.route.distance <= 1.25 * shortest + 1e-9,
+      `${task.start.id}>${task.destination.id}: ${task.route.distance} vs ${shortest}`,
+    );
+  }
+});
+
+test('model routes keep at most one passing row per task', () => {
+  for (const task of allTasks) {
+    const passes = task.instructions.filter((step) => step.type === 'PASS');
+    assert.ok(passes.length <= 1, `${task.start.id}>${task.destination.id} has ${passes.length} passes`);
+  }
+});
 
 test('model routes name a passed street landmark with a side instead of STRAIGHT', () => {
   const passing = allTasks.filter((task) => task.instructions.some((step) => step.type === 'PASS'));

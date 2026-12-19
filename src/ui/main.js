@@ -162,6 +162,11 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   elements.feedback.textContent = result.points === 2
     ? `Destination reached. Simplest route: +2 points. ${notes}`
     : `Destination reached: +1 point. A simpler route exists. Your route is solid; the model route is dashed. ${notes}`;
+  // The rows the learner assembled are not the composed sentence; show the natural phrasing.
+  const modelLine = document.createElement('div');
+  modelLine.className = 'model-answer';
+  modelLine.append('Model route: ', inTargetLanguage(task.text));
+  elements.feedback.append(modelLine);
   showMap(routeFeedback(result, { showModel: result.points === 1 }));
   elements.check.hidden = true;
   elements.skip.hidden = true;

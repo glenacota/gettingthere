@@ -305,3 +305,53 @@ export function createRoutePlanner(index) {
 
   return Object.freeze({ routesFrom, route });
 }
+
+/**
+ * Shortest walking distance between two locations, ignoring heading and turn count.
+ *
+ * `createRoutePlanner` minimizes turns first, which can prefer a long zigzag over a shorter
+ * walk with one more turn. This is the plain distance lower bound used to spot such detours.
+ */
+export function shortestWalkDistance(index, from, to) {
+  if (!index.validation.valid) throw makeInvalidTownError(index.validation.errors);
+
+  const lengthOf = (segmentId) => index.segmentsById.get(segmentId).length;
+  // A segment anchor joins the graph at both ends, paying the walk to each end.
+  const entryCosts = (location) => {
+    if (location.type === 'junction') return [[location.junctionId, 0]];
+    const segment = index.segmentsById.get(location.segmentId);
+    return [
+      [segment.from, location.position * segment.length],
+      [segment.to, (1 - location.position) * segment.length],
+    ];
+  };
+
+  if (from.type === 'segment' && to.type === 'segment' && from.segmentId === to.segmentId) {
+    return Math.abs(from.position - to.position) * lengthOf(from.segmentId);
+  }
+
+  const distances = new Map();
+  const queue = [];
+  for (const [junctionId, cost] of entryCosts(from)) {
+    distances.set(junctionId, cost);
+    queue.push([cost, junctionId]);
+  }
+  while (queue.length) {
+    queue.sort((first, second) => first[0] - second[0]);
+    const [distance, junctionId] = queue.shift();
+    if (distance > distances.get(junctionId)) continue;
+    for (const exit of Object.values(index.exitsByJunction.get(junctionId) ?? {})) {
+      const next = distance + lengthOf(exit.segmentId);
+      if (next < (distances.get(exit.junctionId) ?? Infinity)) {
+        distances.set(exit.junctionId, next);
+        queue.push([next, exit.junctionId]);
+      }
+    }
+  }
+
+  let best = Infinity;
+  for (const [junctionId, cost] of entryCosts(to)) {
+    best = Math.min(best, (distances.get(junctionId) ?? Infinity) + cost);
+  }
+  return best;
+}

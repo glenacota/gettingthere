@@ -262,7 +262,7 @@ function renderInstruction(instruction, town, context = {}) {
     case 'PASS':
       if (instruction.side !== undefined) {
         const landmark = requireSegmentLandmark(requireLandmark(town, instruction.landmark));
-        return `Gehen Sie ${atPhrase(landmark)} auf der ${sideSeatWord(instruction.side)} Seite vorbei.`;
+        return `Gehen Sie ${sideWord(instruction.side)} ${atPhrase(landmark)} vorbei.`;
       }
       return `Gehen Sie ${passPhrase(requireLandmark(town, instruction.landmark))}.`;
     case 'TURN_AT_JUNCTION':
@@ -293,12 +293,15 @@ function renderInstruction(instruction, town, context = {}) {
 }
 
 // Connectors make each sentence follow from the last: a turn happens where the walker stands.
-// A composed sentence already carries its own "dann", so it gets no connector.
+// "Dort" points back at the place the previous row named, whether or not the next row turns,
+// so it no longer marks the next row as a turn. A composed sentence already carries its own
+// "dann", so it gets no connector.
 function connectorFor(instructions, index, { composed = false } = {}) {
   if (composed) return '';
+  const previous = instructions[index - 1];
   const isTurn = (instruction) => instruction?.type === 'TURN' || instruction?.type === 'TURN_AT';
-  if (isTurn(instructions[index]) && !isTurn(instructions[index - 1])) return 'Dort ';
-  if (isTurn(instructions[index - 1])) return 'Danach ';
+  if (isTurn(previous)) return 'Danach ';
+  if (previous?.type === 'PASS' || previous?.type === 'UNTIL') return 'Dort ';
   return 'Dann ';
 }
 
@@ -329,21 +332,22 @@ function composePassAndTurn(instructions, index, town) {
   if (pass?.type !== 'PASS' || pass.side === undefined) return null;
   if (turn?.type !== 'TURN' || (turn.turn !== 'left' && turn.turn !== 'right')) return null;
   const landmark = requireSegmentLandmark(requireLandmark(town, pass.landmark));
-  return `Gehen Sie weiter geradeaus, bis Sie ${atPhrase(landmark)} auf der ${sideSeatWord(pass.side)} Seite vorbei sind, und biegen Sie dann ${sideWord(turn.turn)} ab.`;
+  return `Gehen Sie weiter geradeaus, bis Sie ${sideWord(pass.side)} ${atPhrase(landmark)} vorbei sind, und biegen Sie dann ${sideWord(turn.turn)} ab.`;
 }
 
 const COMPOSED_PASS_AND_TURN_PATTERN =
-  /^(?:(?:dann|danach|dort) )?gehen sie weiter geradeaus, bis sie (.+) auf der (linken|rechten) seite vorbei sind, und biegen sie dann (links|rechts) ab$/;
+  /^(?:(?:dann|danach|dort) )?gehen sie weiter geradeaus, bis sie (?:(?<side>links|rechts) (?<place>.+)|(?<placeOld>.+) auf der (?<sideOld>linken|rechten) seite) vorbei sind, und biegen sie dann (?<turn>links|rechts) ab$/;
 
 function parseComposedSentence(sentence, town) {
   const match = sentence.match(COMPOSED_PASS_AND_TURN_PATTERN);
   if (!match) return null;
-  const landmark = matchLandmarkPhrase(match[1], 'pass', town);
+  const side = (match.groups.side ?? match.groups.sideOld)?.startsWith('link') ? 'left' : 'right';
+  const landmark = matchLandmarkPhrase(match.groups.place ?? match.groups.placeOld, 'pass', town);
   if (landmark.status !== 'matched' || landmark.landmark.anchor?.type !== 'segment') return null;
   return {
     instructions: [
-      { type: 'PASS', landmark: landmark.landmark.id, side: match[2] === 'linken' ? 'left' : 'right' },
-      { type: 'TURN', turn: match[3] === 'links' ? 'left' : 'right' },
+      { type: 'PASS', landmark: landmark.landmark.id, side },
+      { type: 'TURN', turn: match.groups.turn === 'links' ? 'left' : 'right' },
     ],
   };
 }
@@ -498,6 +502,22 @@ function parseClause(clause, town) {
     let relation = 'ahead';
     if (destinationMatch[2]) relation = destinationMatch[2] === 'linken' ? 'left' : 'right';
     return { instruction: { type: 'DESTINATION_IS', relation }, diagnostics: [] };
+  }
+
+  const shortSidedPassMatch = clause.match(/^gehen sie (links|rechts) (.+) vorbei$/);
+  if (shortSidedPassMatch) {
+    const landmark = matchLandmarkPhrase(shortSidedPassMatch[2], 'pass', town);
+    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+    if (landmark.status === 'matched' && landmark.landmark.anchor?.type === 'segment') {
+      return {
+        instruction: {
+          type: 'PASS',
+          landmark: landmark.landmark.id,
+          side: shortSidedPassMatch[1] === 'links' ? 'left' : 'right',
+        },
+        diagnostics: landmark.diagnostics,
+      };
+    }
   }
 
   const sidedPassMatch = clause.match(/^gehen sie (.+) auf der (linken|rechten) seite vorbei$/);
@@ -750,7 +770,15 @@ function gapFillTemplateFor(instruction, town, context = {}) {
       ]);
     case 'PASS':
       if (instruction.side !== undefined) {
-        return sidedLandmarkTemplate(instruction, 'Gehen Sie ', 'at', ' Seite vorbei.', town);
+        // The side is fixed text: the landmark stays the gap, as in the long form.
+        const landmark = requireSegmentLandmark(requireLandmark(town, instruction.landmark));
+        return makeTemplate(instruction, [
+          textPart('Gehen Sie '),
+          textPart(sideWord(instruction.side)),
+          textPart(' '),
+          landmarkSlot(SLOT_TYPES.LANDMARK, 'at', landmark, town),
+          textPart(' vorbei.'),
+        ]);
       }
       return makeTemplate(instruction, [
         textPart('Gehen Sie '),

@@ -98,6 +98,17 @@ for (const [code, pack] of packs) {
     }
   });
 
+  test(`${code}: no menu offers a U-turn`, () => {
+    for (const task of tasks) {
+      for (const slot of task.slots) {
+        for (const { value, text } of slot.options) {
+          const turn = typeof value === 'string' ? value : value.turn;
+          assert.notEqual(turn, 'around', `${task.text}: ${text}`);
+        }
+      }
+    }
+  });
+
   test(`${code}: landmark menus never offer the start, nor the destination too early`, () => {
     for (const sourceTask of tasks) {
       sourceTask.slots.forEach((slot, slotIndex) => {

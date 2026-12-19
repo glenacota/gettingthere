@@ -117,6 +117,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .answer .composer { display: block; background: transparent; }
 .answer .composer-log { overflow: visible; }
 #feedback { flex: 0 0 auto; }
+#feedback .model-answer { margin-top: .35rem; }
 .traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 2rem}
 .traveler-turn { display: flex; flex: 1 1 auto; flex-direction: column; gap: .3rem; min-width: 0; }
 .turn-label { margin: 0 0 0 .2rem; color: var(--muted); font-size: .68rem; font-weight: 700; }

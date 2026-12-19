@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planRoute } from './support/plan-route.js';
+import { createTownIndex } from '../src/core/town-index.js';
+import { shortestWalkDistance } from '../src/core/routing.js';
 
 function makeAlternativeRoutes(topLength, bottomLength) {
   return {
@@ -70,6 +72,20 @@ function junction(junctionId) {
 function segment(segmentId, position) {
   return { type: 'segment', segmentId, position };
 }
+
+test('shortest walk ignores turn count', () => {
+  const town = makeAlternativeRoutes(30, 3);
+  const index = createTownIndex(town);
+  assert.equal(shortestWalkDistance(index, junction('start'), junction('destination')), 3);
+});
+
+test('shortest walk pays the partial segment at a segment anchor', () => {
+  const town = makeLineTown();
+  const index = createTownIndex(town);
+  assert.equal(shortestWalkDistance(index, segment('ab', 0.5), junction('c')), 25);
+  assert.equal(shortestWalkDistance(index, segment('ab', 0.5), segment('bc', 0.5)), 15);
+  assert.equal(shortestWalkDistance(index, segment('ab', 0.25), segment('ab', 0.75)), 5);
+});
 
 test('minimizes turns before distance', () => {
   const town = {

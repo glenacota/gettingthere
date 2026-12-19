@@ -9,15 +9,16 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
    The parser accepts more variants than the renderer produces; the renderer stays narrow.
 2. **Register.** German renders `Sie`, Italian renders `Lei`. Informal `du`/`tu` forms are parsed
    with an `INFORMAL_REGISTER` note but are never rendered.
-3. **Connectors.** German uses `Dann` (plain sequence), `Dort` (before a turn) and
-   `Danach` (after a turn). Italian uses `Poi`. A sentence that follows a connector is
-   lower-cased; a sentence with no connector keeps its capital.
+3. **Connectors.** German uses `Danach` after a turn, `Dort` after a row that named a place
+   (`PASS` or `UNTIL`) whether or not the next row turns, and `Dann` otherwise. Italian uses
+   `Poi`. A sentence that follows a connector is lower-cased; a sentence with no connector
+   keeps its capital.
 4. **No connector before a composed sentence.** `Gehen Sie weiter geradeaus, ... und biegen Sie
    dann rechts ab` already carries `dann`; `Poi` would double the Italian `poi`.
 5. **Repeated straight.** The second and later STRAIGHT in a row render as
    `Weiter geradeaus.` / `Prosegua dritto.` instead of repeating the full command.
 6. **Composed pass and turn.** Only a sided PASS followed by a left/right TURN is merged:
-   - `Gehen Sie weiter geradeaus, bis Sie {am|an der} X auf der {linken|rechten} Seite vorbei sind, und biegen Sie dann {links|rechts} ab.`
+   - `Gehen Sie weiter geradeaus, bis Sie {links|rechts} {am|an der} X vorbei sind, und biegen Sie dann {links|rechts} ab.`
    - `Vada dritto finché non passa davanti {al|allo|alla|all'}X sulla {sinistra|destra}, poi giri a {sinistra|destra} all'incrocio successivo.`
 7. **Destination last.** Every model route names the destination in its final step (`UNTIL`) or
    names it and then closes with `ARRIVE` (`Sie sind da.` / `È arrivato.`).
@@ -27,6 +28,8 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
    - The correct option is always present; a menu never has two options with the same effect.
    - Command gaps offer turns, never another command that can move the same segment.
      `ARRIVE` is contrasted with a straight move, because a turn at the goal would still be there.
+   - A U-turn is never offered: the model route never takes one, so the option only reveals
+     that the row is a turn.
    - Landmark distractors are the 8 nearest landmarks. They never include the start
      (except `TURN_AT`, where the start junction is a legitimate target) or the destination
      before the closing step.
@@ -43,7 +46,7 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
 | `UNTIL landmark + side` | `Gehen Sie bis zum Rathaus auf der linken Seite.` | `Vada fino al municipio sulla sinistra.` |
 | `UNTIL junction` | `Gehen Sie bis zur nächsten Kreuzung.` | `Vada fino al prossimo incrocio.` |
 | `PASS landmark` | `Gehen Sie am Rathaus vorbei.` | `Passi davanti al municipio.` |
-| `PASS landmark + side` | `Gehen Sie am Rathaus auf der rechten Seite vorbei.` | `Passi davanti al municipio sulla destra.` |
+| `PASS landmark + side` | `Gehen Sie links am Rathaus vorbei.` | `Passi davanti al municipio sulla destra.` |
 | `TURN_AT_JUNCTION` | `Biegen Sie an der zweiten Kreuzung links ab.` | `Giri a sinistra al secondo incrocio.` |
 | `TURN_AT_END` | `Biegen Sie am Ende der Straße rechts ab.` | `Giri a destra alla fine della strada.` |
 | `DESTINATION_IS` | `Ihr Ziel liegt auf der linken Seite.` | `La destinazione è sulla sinistra.` |
@@ -75,7 +78,7 @@ These need a native ear; the code deliberately does not change them yet.
 - Italian `sulla sinistra` after a landmark (`Passi davanti alla panetteria sulla sinistra`):
   does it clearly mean the landmark's side, or can it read as the walking side?
 - Italian map vocabulary: `benzinaio` (attendant) for a petrol station, `caserma` for a fire station.
-- German `am X auf der linken Seite vorbei` vs a shorter `links am X vorbei`.
+- German `links am X vorbei` (now rendered) vs the longer `am X auf der linken Seite vorbei`.
 - German connector mix (`Dann` / `Dort` / `Danach`, roughly 70% of sentences) and Italian `Poi`.
 - Whether `ARRIVE` after `UNTIL` feels like closure or repetition (`Gehen Sie bis zum Bahnhof. Sie sind da.`).
 - Connector before two same-verb sentences: currently kept (`Dann gehen Sie am X vorbei. Dann gehen Sie am Y vorbei.`).

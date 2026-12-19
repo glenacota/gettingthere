@@ -45,7 +45,7 @@ test('render produces every Italian instruction form', () => {
 test('render joins sentences with Poi and a lowercase start', () => {
   assert.equal(
     render([{ type: 'TURN', turn: 'left' }, { type: 'STRAIGHT' }, { type: 'ARRIVE' }], town),
-    'Giri a sinistra. Poi vada dritto. Poi è arrivato.',
+    'Giri a sinistra. Poi vada dritto. È arrivato.',
   );
 });
 

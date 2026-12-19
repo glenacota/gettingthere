@@ -1,5 +1,5 @@
 import { CARDINAL_DIRECTIONS, turnHeading } from './directions.js';
-import { createRoutePlanner } from './routing.js';
+import { createRoutePlanner, shortestWalkDistance } from './routing.js';
 import { createTownIndex } from './town-index.js';
 import { sideWhenWalking, simulateInstructions } from './simulation.js';
 
@@ -7,12 +7,14 @@ const MIN_TURNS = 1;
 const MAX_TURNS = 2;
 const MAX_INSTRUCTIONS = 6;
 const MAX_CHOICES = 3;
+// A model route more than a quarter longer than the shortest walk is a detour, not the obvious way.
+const MAX_ROUTE_DETOUR = 1.25;
 // Enough nearby landmarks to keep menus varied without offering half the town.
 const LANDMARK_CANDIDATE_LIMIT = 8;
+// A U-turn is never a model step, so offering one only marks the row as a turn.
 const TURN_CHOICES = Object.freeze([
   Object.freeze({ type: 'TURN', turn: 'left' }),
   Object.freeze({ type: 'TURN', turn: 'right' }),
-  Object.freeze({ type: 'TURN', turn: 'around' }),
 ]);
 const STRAIGHT_CHOICE = Object.freeze({ type: 'STRAIGHT' });
 // Half the tasks take one phrasing enrichment, rotating so every reachable form gets coverage.
@@ -69,6 +71,29 @@ function startJunctionId(index, route) {
 
 function endsAtJunction(traversal) {
   return traversal.toPosition === 0 || traversal.toPosition === 1;
+}
+
+// Repeated passing rows add words without adding a decision, so keep the one nearest a turn.
+// A PASS ends at the next junction, so a dropped pass can become STRAIGHT without moving differently.
+function capPassingRows(instructions) {
+  const passIndexes = [];
+  const turnIndexes = [];
+  instructions.forEach((instruction, index) => {
+    if (instruction.type === 'PASS') passIndexes.push(index);
+    if (instruction.type === 'TURN' || instruction.type === 'TURN_AT') turnIndexes.push(index);
+  });
+  if (passIndexes.length < 2) return;
+  // With no turn to approach, the last pass is the one nearest the destination.
+  const distanceToTurn = (index) => (turnIndexes.length
+    ? Math.min(...turnIndexes.map((turn) => Math.abs(turn - index)))
+    : -index);
+  let keep = passIndexes[0];
+  for (const index of passIndexes) {
+    if (distanceToTurn(index) < distanceToTurn(keep)) keep = index;
+  }
+  for (const index of passIndexes) {
+    if (index !== keep) instructions[index] = { type: 'STRAIGHT' };
+  }
 }
 
 function modelInstructions(index, route, destination, style = 'base') {
@@ -128,6 +153,7 @@ function modelInstructions(index, route, destination, style = 'base') {
     junctionId = traversal.nextJunctionId;
   }
 
+  capPassingRows(instructions);
   if (style === 'arrive' && instructions.length < MAX_INSTRUCTIONS) {
     instructions.push({ type: 'ARRIVE' });
   }
@@ -198,7 +224,7 @@ function commandChoices(instruction) {
 
 function candidatesForSlot(slot, index, instruction, task) {
   switch (slot.slotType) {
-    case 'turn': return ['left', 'right', 'around'];
+    case 'turn': return ['left', 'right'];
     case 'side': return ['left', 'right'];
     case 'crossing': return ['bridge', 'street'];
     case 'ordinal': return [slot.value, 1, 2, 3];
@@ -227,10 +253,12 @@ export function createTaskPool(town, pack) {
   for (const start of townIndex.landmarks) {
     for (const destination of townIndex.landmarks) {
       if (start.id === destination.id) continue;
+      const shortest = shortestWalkDistance(townIndex, start.anchor, destination.anchor);
       const tasks = [];
       for (const heading of legalHeadings(townIndex, start.anchor)) {
         const route = planner.route(start.anchor, destination.anchor, heading);
         if (!route || route.turns < MIN_TURNS || route.turns > MAX_TURNS) continue;
+        if (route.distance > MAX_ROUTE_DETOUR * shortest) continue;
         const base = modelInstructions(townIndex, route, destination, 'base');
         let instructions = base;
         // Keep half the tasks in the plain form, and let the other half take the least-used

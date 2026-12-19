@@ -768,7 +768,11 @@ export const italianLanguagePack = createLanguagePack({
   rendering: {
     renderInstruction,
     // A composed sentence already contains "poi", so it gets no connector.
-    connectorFor: (instructions, index, { composed = false } = {}) => (composed ? '' : 'Poi '),
+    // Draft mix for native review: alternate Poi with no connector, and never before ARRIVE.
+    connectorFor: (instructions, index, { composed = false } = {}) => {
+      if (composed || instructions[index]?.type === 'ARRIVE') return '';
+      return index % 2 === 1 ? 'Poi ' : '';
+    },
     continueSentence,
     composePassAndTurn,
     formatTypoSuggestion: (instruction, town, { renderInstruction }) => renderInstruction(instruction, town),

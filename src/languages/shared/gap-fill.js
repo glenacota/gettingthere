@@ -24,11 +24,15 @@ export function createGapFillTemplates({
           renderInstruction(instruction, town, context);
           return templateFor(instruction, town, context);
         })
-        .map((template, index) => Object.freeze({
-          ...template,
-          prefix: index === 0 ? '' : connectorFor(instructions, index),
-          formatFirstPart: index === 0 ? (text) => text : continueSentence,
-        })),
+        .map((template, index) => {
+          const prefix = index === 0 ? '' : connectorFor(instructions, index);
+          return Object.freeze({
+            ...template,
+            prefix,
+            // Only a row that follows a connector is lower-cased.
+            formatFirstPart: prefix ? continueSentence : (text) => text,
+          });
+        }),
     );
   };
 }

@@ -102,7 +102,7 @@ test('Italian composition still parses when it follows another sentence', () => 
 test('Italian words a repeated straight as a continuation', () => {
   const straight = { type: 'STRAIGHT' };
   const text = italianLanguagePack.render([straight, straight, straight], riversideGridTown);
-  assert.equal(text, 'Vada dritto. Poi prosegua dritto. Poi prosegua dritto.');
+  assert.equal(text, 'Vada dritto. Poi prosegua dritto. Prosegua dritto.');
   assert.deepEqual(italianLanguagePack.parse(text, riversideGridTown).instructions, [straight, straight, straight]);
 
   const templates = italianLanguagePack.gapFillTemplates([straight, straight], riversideGridTown);
