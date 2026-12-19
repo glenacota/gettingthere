@@ -299,7 +299,9 @@ function renderInstruction(instruction, town, context = {}) {
 function connectorFor(instructions, index, { composed = false } = {}) {
   if (composed) return '';
   const previous = instructions[index - 1];
-  const isTurn = (instruction) => instruction?.type === 'TURN' || instruction?.type === 'TURN_AT';
+  const isTurn = (instruction) => instruction?.type === 'TURN'
+    || instruction?.type === 'TURN_AT'
+    || instruction?.type === 'TURN_AT_JUNCTION';
   if (isTurn(previous)) return 'Danach ';
   if (previous?.type === 'PASS' || previous?.type === 'UNTIL') return 'Dort ';
   return 'Dann ';
@@ -636,8 +638,7 @@ function nthJunctionValue(token) {
   return index === -1 ? null : index + 1;
 }
 
-// "an der zweiten Kreuzung rechts abbiegen": two hops, then the turn. A "gehen Sie geradeaus"
-// right before it is the first hop, so the caller replaces it instead of adding another.
+// "an der zweiten Kreuzung rechts abbiegen": walk there, then turn, as one instruction.
 function parseNthJunction(clause) {
   const match = clause.match(NTH_JUNCTION);
   if (!match) return null;
@@ -646,10 +647,10 @@ function parseNthJunction(clause) {
   const rest = `${clause.slice(0, match.index)} ${clause.slice(match.index + match[0].length)}`.replace(/\s+/g, ' ').trim();
   const turn = parseFlexibleTurn(rest);
   if (!turn || turn.instructions.length !== 1 || turn.instructions[0].type !== 'TURN') return null;
+  if (turn.instructions[0].turn !== 'left' && turn.instructions[0].turn !== 'right') return null;
   return {
-    instructions: [...Array.from({ length: n }, () => ({ type: 'STRAIGHT' })), turn.instructions[0]],
+    instructions: [{ type: 'TURN_AT_JUNCTION', n, turn: turn.instructions[0].turn }],
     diagnostics: turn.diagnostics,
-    replacesLeadingStraight: true,
   };
 }
 
@@ -788,10 +789,8 @@ function gapFillTemplateFor(instruction, town, context = {}) {
     case 'TURN_AT_JUNCTION':
       return makeTemplate(instruction, [
         textPart('Biegen Sie an der '),
-        slotPart(SLOT_TYPES.ORDINAL, instruction.n, (n) => {
-          if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Ordinal must be positive.');
-          return ordinalDativeText(n);
-        }),
+        // The direction is the gap; a wrong ordinal would mostly test counting.
+        textPart(ordinalDativeText(instruction.n)),
         textPart(' Kreuzung '),
         slotPart(SLOT_TYPES.SIDE, instruction.turn, sideWord),
         textPart(' ab.'),

@@ -96,6 +96,19 @@ function capPassingRows(instructions) {
   }
 }
 
+// A STRAIGHT followed by a TURN is one junction turn. Folding after the pass cap also catches
+// a pass that just became STRAIGHT.
+function foldStraightTurns(instructions) {
+  for (let index = 1; index < instructions.length; index += 1) {
+    const previous = instructions[index - 1];
+    const current = instructions[index];
+    if (previous.type !== 'STRAIGHT' || current.type !== 'TURN') continue;
+    instructions[index - 1] = { type: 'TURN_AT_JUNCTION', n: 1, turn: current.turn };
+    instructions.splice(index, 1);
+    index -= 1;
+  }
+}
+
 function modelInstructions(index, route, destination, style = 'base') {
   const instructions = [];
   const traversals = route.traversals;
@@ -154,6 +167,7 @@ function modelInstructions(index, route, destination, style = 'base') {
   }
 
   capPassingRows(instructions);
+  foldStraightTurns(instructions);
   if (style === 'arrive' && instructions.length < MAX_INSTRUCTIONS) {
     instructions.push({ type: 'ARRIVE' });
   }

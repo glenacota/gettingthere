@@ -1007,10 +1007,8 @@ export const CORPUS = {
               "type": "STRAIGHT"
             },
             {
-              "type": "STRAIGHT"
-            },
-            {
-              "type": "TURN",
+              "type": "TURN_AT_JUNCTION",
+              "n": 2,
               "turn": "right"
             },
             {

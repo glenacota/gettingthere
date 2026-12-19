@@ -55,10 +55,9 @@ test('German rejects a side on a landmark that is not on a street segment', () =
   );
 });
 
-// TURN_AT_JUNCTION is not in this list: "an der zweiten Kreuzung" already parses as
-// a STRAIGHT walk (german-pack.test.js), so it does not round-trip. Decision pending.
 test('German parses each new form back to the same instruction', () => {
   const instructions = [
+    { type: 'TURN_AT_JUNCTION', n: 2, turn: 'left' },
     { type: 'TURN_AT_END', turn: 'right' },
     { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
     { type: 'UNTIL', landmark: segmentLandmark.id, side: 'right' },

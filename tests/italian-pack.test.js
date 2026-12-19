@@ -327,25 +327,24 @@ test('free text accepts a sentence that reaches the Nth junction in its own word
   const zoo = byKind('zoo').id;
   const expected = [
     { type: 'STRAIGHT' },
-    { type: 'STRAIGHT' },
-    { type: 'TURN', turn: 'right' },
+    { type: 'TURN_AT_JUNCTION', n: 2, turn: 'right' },
     { type: 'UNTIL', landmark: zoo },
   ];
   assert.deepEqual(parse('Vada dritto e giri a destra al secondo incrocio. Poi vada sempre dritto fino allo zoo', town).instructions, expected);
   assert.deepEqual(parse('Vada dritto a giri a destra al secondo incrocio. Poi vada sempre dritto fino allo zoo', town).instructions, expected);
-  assert.deepEqual(parse('Al secondo incrocio giri a destra. Vada fino allo zoo', town).instructions, expected);
+  assert.deepEqual(parse('Al secondo incrocio giri a destra. Vada fino allo zoo', town).instructions, [
+    { type: 'TURN_AT_JUNCTION', n: 2, turn: 'right' },
+    { type: 'UNTIL', landmark: zoo },
+  ]);
 });
 
-test('an Nth junction turn counts from the walker and replaces a leading straight move', () => {
+test('an Nth junction turn is one instruction and keeps a leading straight', () => {
   assert.deepEqual(parse('Giri a destra al primo incrocio.', town).instructions, [
-    { type: 'STRAIGHT' },
-    { type: 'TURN', turn: 'right' },
+    { type: 'TURN_AT_JUNCTION', n: 1, turn: 'right' },
   ]);
   assert.deepEqual(parse('Vada dritto e giri a sinistra al terzo incrocio.', town).instructions, [
     { type: 'STRAIGHT' },
-    { type: 'STRAIGHT' },
-    { type: 'STRAIGHT' },
-    { type: 'TURN', turn: 'left' },
+    { type: 'TURN_AT_JUNCTION', n: 3, turn: 'left' },
   ]);
 });
 

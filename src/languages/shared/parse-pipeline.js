@@ -51,7 +51,6 @@ export function createParse({
       const parsed = parseClause(clause, town) ?? parseFlexibleClause(clause, town);
       const instructions = clauseInstructions(parsed);
       if (instructions) {
-        if (parsed.replacesLeadingStraight && parsedInstructions.at(-1)?.type === 'STRAIGHT') parsedInstructions.pop();
         parsedInstructions.push(...instructions);
         diagnostics.push(...parsed.diagnostics.map((diagnostic) => ({ ...diagnostic, clauseIndex: index })));
         continue;

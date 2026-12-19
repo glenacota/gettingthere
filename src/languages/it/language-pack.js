@@ -545,8 +545,7 @@ function parseFlexibleTurn(clause) {
 const NTH_JUNCTION = /(?:^|\s)(?:al|all')\s?(\S+) incrocio(?=\s|$)/;
 const MAX_NTH_JUNCTION = 20;
 
-// "giri a destra al secondo incrocio": two hops, then the turn. A "vada dritto" right before it
-// is the first hop, so the caller replaces it instead of adding another.
+// "giri a destra al secondo incrocio": walk there, then turn, as one instruction.
 function parseNthJunction(clause) {
   const match = clause.match(NTH_JUNCTION);
   if (!match) return null;
@@ -555,10 +554,10 @@ function parseNthJunction(clause) {
   const rest = `${clause.slice(0, match.index)} ${clause.slice(match.index + match[0].length)}`.replace(/\s+/g, ' ').trim();
   const turn = parseFlexibleTurn(rest);
   if (!turn || turn.instructions.length !== 1 || turn.instructions[0].type !== 'TURN') return null;
+  if (turn.instructions[0].turn !== 'left' && turn.instructions[0].turn !== 'right') return null;
   return {
-    instructions: [...Array.from({ length: n }, () => ({ type: 'STRAIGHT' })), turn.instructions[0]],
+    instructions: [{ type: 'TURN_AT_JUNCTION', n, turn: turn.instructions[0].turn }],
     diagnostics: turn.diagnostics,
-    replacesLeadingStraight: true,
   };
 }
 

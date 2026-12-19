@@ -119,11 +119,11 @@ test('free text accepts an Nth-junction turn and emphasis words', () => {
   const zoo = byKind('zoo').id;
   assert.deepEqual(
     parse('Gehen Sie geradeaus und biegen Sie an der zweiten Kreuzung rechts ab. Gehen Sie immer geradeaus bis zum Zoo.', town).instructions,
-    [{ type: 'STRAIGHT' }, { type: 'STRAIGHT' }, TURN_RIGHT, { type: 'UNTIL', landmark: zoo }],
+    [{ type: 'STRAIGHT' }, { type: 'TURN_AT_JUNCTION', n: 2, turn: 'right' }, { type: 'UNTIL', landmark: zoo }],
   );
   assert.deepEqual(
     parse('Biegen Sie an der 2. Kreuzung rechts ab.', town).instructions,
-    [{ type: 'STRAIGHT' }, { type: 'STRAIGHT' }, TURN_RIGHT],
+    [{ type: 'TURN_AT_JUNCTION', n: 2, turn: 'right' }],
   );
 });
 

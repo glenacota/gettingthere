@@ -54,10 +54,9 @@ test('Italian rejects a side on a landmark that is not on a street segment', () 
   );
 });
 
-// TURN_AT_JUNCTION is not round-tripped: "al secondo incrocio" parses to the straight walk
-// it means (italian-pack.test.js), as German does.
 test('Italian parses each new form back to the same instruction', () => {
   const instructions = [
+    { type: 'TURN_AT_JUNCTION', n: 2, turn: 'left' },
     { type: 'TURN_AT_END', turn: 'right' },
     { type: 'PASS', landmark: segmentLandmark.id, side: 'left' },
     { type: 'UNTIL', landmark: segmentLandmark.id, side: 'right' },

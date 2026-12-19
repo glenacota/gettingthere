@@ -30,6 +30,8 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
      `ARRIVE` is contrasted with a straight move, because a turn at the goal would still be there.
    - A U-turn is never offered: the model route never takes one, so the option only reveals
      that the row is a turn.
+   - A `TURN_AT_JUNCTION` gap offers the turn direction; the ordinal is fixed text, so the row
+     practises the turn rather than counting crossings.
    - Landmark distractors are the 8 nearest landmarks. They never include the start
      (except `TURN_AT`, where the start junction is a legitimate target) or the destination
      before the closing step.
@@ -57,7 +59,8 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
 ## Task generation coverage
 
 The Riverside Grid pool (678 tasks per language) now exercises `TURN`, `STRAIGHT`, `PASS`,
-`UNTIL landmark`, `TURN_AT` and `UNTIL junction`. `ARRIVE` is supported by the packs and the
+`UNTIL landmark`, `TURN_AT`, `UNTIL junction` and `TURN_AT_JUNCTION` (a `STRAIGHT` followed by
+a `TURN` is folded into one junction turn, ADR 0007). `ARRIVE` is supported by the packs and the
 simulation but paused from generation: its only menu contrast is "go straight", so the row is
 answerable without the map. Three documented forms are not generated, and the reason is
 structural rather than stylistic:
