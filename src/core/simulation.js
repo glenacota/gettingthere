@@ -241,18 +241,23 @@ export function simulateInstructions(townIndex, start, destination, startHeading
       : 'destination_not_described';
   }
 
+  let turnedSinceMove = false;
   for (let index = 0; index < instructions.length; index += 1) {
     const instruction = instructions[index];
     if (!isRecord(instruction) || typeof instruction.type !== 'string') {
       return makeResult('blocked', state, path, traversedSegments, index, 'invalid_instruction');
     }
 
+    const movedBefore = traversedSegments.length;
     let failure = null;
     switch (instruction.type) {
       case 'TURN': {
         const heading = turnHeading(state.heading, instruction.turn);
         if (!heading) failure = 'invalid_turn';
         else if (state.location.type !== 'junction') failure = 'turn_not_at_junction';
+        // Two heading changes without movement compose into one, so a menu could pair a turn
+        // with its opposite and still reach the destination.
+        else if (turnedSinceMove) failure = 'consecutive_turns';
         else state.heading = heading;
         break;
       }
@@ -301,6 +306,10 @@ export function simulateInstructions(townIndex, start, destination, startHeading
         const heading = turnHeading(state.heading, instruction.side);
         if (!townIndex.traversalFrom(state.location, heading)) {
           failure = 'no_turn';
+          break;
+        }
+        if (turnedSinceMove) {
+          failure = 'consecutive_turns';
           break;
         }
         state.heading = heading;
@@ -395,6 +404,9 @@ export function simulateInstructions(townIndex, start, destination, startHeading
     if (failure) {
       return makeResult('blocked', state, path, traversedSegments, index, failure);
     }
+
+    if (traversedSegments.length > movedBefore) turnedSinceMove = false;
+    else if (instruction.type === 'TURN' || instruction.type === 'TURN_AT') turnedSinceMove = true;
   }
 
   const arrived = townIndex.sameLocation(state.location, destinationLocation);

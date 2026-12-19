@@ -17,11 +17,12 @@ const TURN_CHOICES = Object.freeze([
 const STRAIGHT_CHOICE = Object.freeze({ type: 'STRAIGHT' });
 // Half the tasks take one phrasing enrichment, rotating so every reachable form gets coverage.
 // CROSS and ALONG are absent: no simplest Riverside route crosses a bridge or follows the river.
+// ARRIVE is paused: its only menu contrast is "go straight", so the row is answerable without the
+// map until it has a real alternative. The instruction stays supported by the packs and simulation.
 const MODEL_STYLES = Object.freeze([
   'base',
   'turn-at',
   'until-junction',
-  'arrive',
 ]);
 
 function directionForTraversal(index, traversal) {

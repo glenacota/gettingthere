@@ -54,8 +54,10 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
 ## Task generation coverage
 
 The Riverside Grid pool (678 tasks per language) now exercises `TURN`, `STRAIGHT`, `PASS`,
-`UNTIL landmark`, `TURN_AT`, `UNTIL junction` and `ARRIVE`. Three documented forms are not
-generated, and the reason is structural rather than stylistic:
+`UNTIL landmark`, `TURN_AT` and `UNTIL junction`. `ARRIVE` is supported by the packs and the
+simulation but paused from generation: its only menu contrast is "go straight", so the row is
+answerable without the map. Three documented forms are not generated, and the reason is
+structural rather than stylistic:
 
 - **`CROSS` and `ALONG`:** no simplest route in the town crosses a bridge or follows two or more
   river-adjacent segments in a row (0/678 routes each). Teaching them needs a town or route

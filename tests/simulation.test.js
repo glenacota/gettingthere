@@ -20,6 +20,43 @@ test('executes TURN and STRAIGHT from a junction', () => {
   assert.equal(result.state.heading, 'north');
 });
 
+test('rejects a second TURN without movement in between', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('a'),
+    junction('a-north'),
+    'east',
+    [{ type: 'TURN', turn: 'left' }, { type: 'TURN', turn: 'around' }],
+  );
+
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'consecutive_turns');
+  assert.equal(result.failedAt, 1);
+});
+
+test('rejects TURN_AT right after another turn', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('a'),
+    junction('a-north'),
+    'east',
+    [{ type: 'TURN', turn: 'left' }, { type: 'TURN_AT', landmark: 'station', side: 'right' }],
+  );
+
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'consecutive_turns');
+});
+
+test('allows turning again after moving', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('a'),
+    junction('a-north'),
+    'east',
+    [{ type: 'TURN', turn: 'left' }, { type: 'STRAIGHT' }, { type: 'TURN', turn: 'around' }],
+  );
+
+  assert.equal(result.status, 'arrived');
+  assert.equal(result.state.heading, 'south');
+});
+
 test('TAKE_NTH counts along the straight run and enters selected branch', () => {
   const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),

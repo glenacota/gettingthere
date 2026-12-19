@@ -10,6 +10,7 @@ export const FAILURE_MESSAGES = Object.freeze({
   no_exit: 'There is no street ahead.',
   no_turn: 'There is no street in that direction.',
   turn_not_at_junction: 'You can turn only at a junction.',
+  consecutive_turns: 'You cannot turn twice in a row. Move on first.',
   no_such_street: 'That numbered street is not on this route.',
   no_such_intersection: 'There is no such crossing on this route.',
   landmark_not_ahead: 'That landmark is not ahead on this street.',
