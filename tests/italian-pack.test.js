@@ -348,6 +348,18 @@ test('an Nth junction turn is one instruction and keeps a leading straight', () 
   ]);
 });
 
+test('Italian renders and parses a counted straight', () => {
+  assert.equal(render([{ type: 'STRAIGHT', n: 2 }], town), 'Vada dritto per due incroci.');
+  assert.deepEqual(
+    parse('Vada dritto per due incroci.', town).instructions,
+    [{ type: 'STRAIGHT', n: 2 }],
+  );
+  assert.deepEqual(
+    parse('Prosegua dritto per 13 incroci.', town).instructions,
+    [{ type: 'STRAIGHT', n: 13 }],
+  );
+});
+
 test('an unrecognized clause is reported with the learner’s own words', () => {
   const result = parse('Giri a destra. Voli a sinistra.', town);
   assert.equal(result.success, false);

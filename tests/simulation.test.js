@@ -57,6 +57,30 @@ test('allows turning again after moving', () => {
   assert.equal(result.state.heading, 'south');
 });
 
+test('STRAIGHT with a count walks that many junctions', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('a'),
+    junction('c'),
+    'east',
+    [{ type: 'STRAIGHT', n: 2 }],
+  );
+
+  assert.equal(result.status, 'arrived');
+  assert.deepEqual(result.path, ['a', 'b', 'c']);
+});
+
+test('STRAIGHT rejects a count that is not a positive integer', () => {
+  const result = simulateInstructions(createTownIndex(makeCoreTown()),
+    junction('a'),
+    junction('c'),
+    'east',
+    [{ type: 'STRAIGHT', n: 0 }],
+  );
+
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'invalid_instruction');
+});
+
 test('TAKE_NTH counts along the straight run and enters selected branch', () => {
   const result = simulateInstructions(createTownIndex(makeCoreTown()),
     junction('s'),

@@ -17,6 +17,8 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
    dann rechts ab` already carries `dann`; `Poi` would double the Italian `poi`.
 5. **Repeated straight.** The second and later STRAIGHT in a row render as
    `Weiter geradeaus.` / `Prosegua dritto.` instead of repeating the full command.
+   Generated tasks merge a straight run into one counted instruction (ADR 0008), so this
+   applies to direct input only.
 6. **Composed pass and turn.** Only a sided PASS followed by a left/right TURN is merged:
    - `Gehen Sie weiter geradeaus, bis Sie {links|rechts} {am|an der} X vorbei sind, und biegen Sie dann {links|rechts} ab.`
    - `Vada dritto finché non passa davanti {al|allo|alla|all'}X sulla {sinistra|destra}, poi giri a {sinistra|destra} all'incrocio successivo.`
@@ -41,7 +43,7 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
 | Instruction | German | Italian |
 |---|---|---|
 | `TURN left/right/around` | `Biegen Sie links ab.` / `... rechts ...` / `Kehren Sie um.` | `Giri a sinistra.` / `... destra ...` / `Torni indietro.` |
-| `STRAIGHT` | `Gehen Sie geradeaus.` (then `Weiter geradeaus.`) | `Vada dritto.` (then `Prosegua dritto.`) |
+| `STRAIGHT` | `Gehen Sie geradeaus.` (then `Weiter geradeaus.`; counted `Gehen Sie zwei Kreuzungen geradeaus.`) | `Vada dritto.` (then `Prosegua dritto.`; counted `Vada dritto per due incroci.`) |
 | `TAKE_NTH` | `Nehmen Sie die zweite Straße links.` | `Prenda la seconda strada a sinistra.` |
 | `TURN_AT` | `Biegen Sie am Schloss rechts ab.` | `Giri a destra al castello.` |
 | `UNTIL landmark` | `Gehen Sie bis zum Rathaus.` | `Vada fino al municipio.` |
@@ -82,6 +84,7 @@ These need a native ear; the code deliberately does not change them yet.
   does it clearly mean the landmark's side, or can it read as the walking side?
 - Italian map vocabulary: `benzinaio` (attendant) for a petrol station, `caserma` for a fire station.
 - German `links am X vorbei` (now rendered) vs the longer `am X auf der linken Seite vorbei`.
+- Counted straight: German `zwei Kreuzungen geradeaus` and Italian `per due incroci`.
 - German connector mix (`Dann` / `Dort` / `Danach`, roughly 70% of sentences) and Italian `Poi`.
 - Whether `ARRIVE` after `UNTIL` feels like closure or repetition (`Gehen Sie bis zum Bahnhof. Sie sind da.`).
 - Connector before two same-verb sentences: currently kept (`Dann gehen Sie am X vorbei. Dann gehen Sie am Y vorbei.`).

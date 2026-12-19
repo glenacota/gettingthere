@@ -75,6 +75,25 @@ function ordinalText(n) {
   return n <= ORDINAL_WORDS.length ? ORDINAL_WORDS[n - 1] : `${n}.`;
 }
 
+const CARDINAL_WORDS = Object.freeze([
+  'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf',
+]);
+
+// Same spoken/digit split as the ordinals. One is never written as a count.
+function cardinalText(n) {
+  return n <= CARDINAL_WORDS.length + 1 ? CARDINAL_WORDS[n - 2] : String(n);
+}
+
+function cardinalValue(token) {
+  const digits = token.match(/^(\d+)$/);
+  if (digits) {
+    const n = Number(digits[1]);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+  const index = CARDINAL_WORDS.indexOf(token);
+  return index === -1 ? null : index + 2;
+}
+
 function ordinalValue(token) {
   const digits = token.match(/^(\d+)\.$/);
   if (digits) {
@@ -231,9 +250,17 @@ function renderInstruction(instruction, town, context = {}) {
       if (instruction.turn === 'right') return 'Biegen Sie rechts ab.';
       if (instruction.turn === 'around') return 'Kehren Sie um.';
       throw new RangeError('TURN requires left, right, or around.');
-    case 'STRAIGHT':
-      // A second straight sentence in a row reads as a continuation, not a new command.
-      return context.previous?.type === 'STRAIGHT' ? 'Weiter geradeaus.' : 'Gehen Sie geradeaus.';
+    case 'STRAIGHT': {
+      const count = instruction.n ?? 1;
+      if (!Number.isSafeInteger(count) || count < 1) {
+        throw new RangeError('STRAIGHT requires a positive integer count.');
+      }
+      if (count === 1) {
+        // A second straight sentence in a row reads as a continuation, not a new command.
+        return context.previous?.type === 'STRAIGHT' ? 'Weiter geradeaus.' : 'Gehen Sie geradeaus.';
+      }
+      return `Gehen Sie ${cardinalText(count)} Kreuzungen geradeaus.`;
+    }
     case 'TAKE_NTH':
       if (!Number.isSafeInteger(instruction.n) || instruction.n < 1) {
         throw new RangeError('TAKE_NTH requires a positive integer n.');
@@ -624,6 +651,17 @@ function parseFlexibleTurn(clause) {
   return null;
 }
 
+// "gehen sie zwei kreuzungen geradeaus": one row for a straight run.
+const COUNTED_STRAIGHT = /^gehen sie (\S+) kreuzungen geradeaus$/;
+
+function parseCountedStraight(clause) {
+  const match = clause.match(COUNTED_STRAIGHT);
+  if (!match) return null;
+  const n = cardinalValue(match[1]);
+  if (n === null || n < 2) return null;
+  return { instructions: [{ type: 'STRAIGHT', n }], diagnostics: [] };
+}
+
 // "an der zweiten Kreuzung" in dative (-en) or nominative (-e) form; digits such as "2." also work.
 const NTH_JUNCTION = /(?:^|\s)an der (\S+) kreuzung(?=\s|$)/;
 const MAX_NTH_JUNCTION = 20;
@@ -680,7 +718,7 @@ function parseFlexibleMove(clause, town) {
 function parseFlexibleClause(clause, town) {
   const stripped = clause.replace(LEADING_FILLERS, '').replace(EMPHASIS_WORDS, ' ').replace(/\s+/g, ' ').trim();
   if (!stripped) return null;
-  return parseNthJunction(stripped) ?? parseFlexibleMove(stripped, town) ?? parseFlexibleTurn(stripped);
+  return parseNthJunction(stripped) ?? parseCountedStraight(stripped) ?? parseFlexibleMove(stripped, town) ?? parseFlexibleTurn(stripped);
 }
 
 function typoVocabulary(town) {

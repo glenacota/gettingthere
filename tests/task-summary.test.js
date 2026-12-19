@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { riversideGridTown as town } from '../src/maps/riverside-grid.js';
 import { germanLanguagePack as pack } from '../src/languages/de/index.js';
 import { landmarkName } from '../src/ui/location-label.js';
-import { taskSummary } from '../src/ui/task-summary.js';
+import { taskSummary, modelAnswer } from '../src/ui/task-summary.js';
 
 test('task summary lists start, heading and destination chips', () => {
   const start = town.landmarks[0];
@@ -16,5 +16,12 @@ test('task summary lists start, heading and destination chips', () => {
       { kind: 'heading', label: 'Facing', value: 'north', lang: 'en' },
       { kind: 'destination', label: 'Destination', value: landmarkName(pack.labels, destination), lang: 'de' },
     ],
+  );
+});
+
+test('model answer exposes the composed sentence', () => {
+  assert.deepEqual(
+    modelAnswer({ text: 'Gehen Sie geradeaus. Dann biegen Sie links ab.' }),
+    { label: 'Model route', text: 'Gehen Sie geradeaus. Dann biegen Sie links ab.' },
   );
 });

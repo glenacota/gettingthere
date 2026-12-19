@@ -28,6 +28,19 @@ test('model routes keep at most one passing row per task', () => {
   }
 });
 
+test('model routes never repeat a STRAIGHT row', () => {
+  for (const task of allTasks) {
+    for (let index = 1; index < task.instructions.length; index += 1) {
+      const previous = task.instructions[index - 1];
+      const current = task.instructions[index];
+      assert.ok(
+        !(previous.type === 'STRAIGHT' && current.type === 'STRAIGHT'),
+        `${task.start.id}>${task.destination.id} repeats STRAIGHT`,
+      );
+    }
+  }
+});
+
 test('model routes name a passed street landmark with a side instead of STRAIGHT', () => {
   const passing = allTasks.filter((task) => task.instructions.some((step) => step.type === 'PASS'));
   assert.ok(passing.length > 0, 'expected at least one task that passes a landmark');

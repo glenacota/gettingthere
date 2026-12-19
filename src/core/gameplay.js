@@ -109,6 +109,23 @@ function foldStraightTurns(instructions) {
   }
 }
 
+// A straight run is one decision, so one counted row replaces several.
+function mergeStraights(instructions) {
+  const merged = [];
+  for (const instruction of instructions) {
+    const last = merged[merged.length - 1];
+    if (instruction.type === 'STRAIGHT' && last?.type === 'STRAIGHT') {
+      merged[merged.length - 1] = {
+        type: 'STRAIGHT',
+        n: (last.n ?? 1) + (instruction.n ?? 1),
+      };
+    } else {
+      merged.push(instruction);
+    }
+  }
+  return merged;
+}
+
 function modelInstructions(index, route, destination, style = 'base') {
   const instructions = [];
   const traversals = route.traversals;
@@ -168,10 +185,11 @@ function modelInstructions(index, route, destination, style = 'base') {
 
   capPassingRows(instructions);
   foldStraightTurns(instructions);
-  if (style === 'arrive' && instructions.length < MAX_INSTRUCTIONS) {
-    instructions.push({ type: 'ARRIVE' });
+  const merged = mergeStraights(instructions);
+  if (style === 'arrive' && merged.length < MAX_INSTRUCTIONS) {
+    merged.push({ type: 'ARRIVE' });
   }
-  return instructions;
+  return merged;
 }
 
 // A sided PASS or UNTIL names a side of a street, so only landmarks on a street can be spoken there.

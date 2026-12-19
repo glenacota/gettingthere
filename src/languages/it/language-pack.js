@@ -83,6 +83,25 @@ function ordinalValue(token) {
   return masculine === -1 ? null : masculine + 1;
 }
 
+const CARDINAL_WORDS = Object.freeze([
+  'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici',
+]);
+
+// Same spoken/digit split as the ordinals. One is never written as a count.
+function cardinalText(n) {
+  return n <= CARDINAL_WORDS.length + 1 ? CARDINAL_WORDS[n - 2] : String(n);
+}
+
+function cardinalValue(token) {
+  const digits = token.match(/^(\d+)$/);
+  if (digits) {
+    const n = Number(digits[1]);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+  const index = CARDINAL_WORDS.indexOf(token);
+  return index === -1 ? null : index + 2;
+}
+
 // User-facing diagnostics are in Italian for the Italian pack.
 const DIAGNOSTIC_MESSAGES = Object.freeze({
   ambiguousLandmark: 'Indichi il luogo con il suo nome proprio.',
@@ -203,9 +222,17 @@ function renderInstruction(instruction, town, context = {}) {
       if (instruction.turn === 'right') return 'Giri a destra.';
       if (instruction.turn === 'around') return 'Torni indietro.';
       throw new RangeError('TURN requires left, right, or around.');
-    case 'STRAIGHT':
-      // A second straight sentence in a row reads as a continuation, not a new command.
-      return context.previous?.type === 'STRAIGHT' ? 'Prosegua dritto.' : 'Vada dritto.';
+    case 'STRAIGHT': {
+      const count = instruction.n ?? 1;
+      if (!Number.isSafeInteger(count) || count < 1) {
+        throw new RangeError('STRAIGHT requires a positive integer count.');
+      }
+      if (count === 1) {
+        // A second straight sentence in a row reads as a continuation, not a new command.
+        return context.previous?.type === 'STRAIGHT' ? 'Prosegua dritto.' : 'Vada dritto.';
+      }
+      return `Vada dritto per ${cardinalText(count)} incroci.`;
+    }
     case 'TAKE_NTH':
       if (!Number.isSafeInteger(instruction.n) || instruction.n < 1) {
         throw new RangeError('TAKE_NTH requires a positive integer n.');
@@ -541,6 +568,17 @@ function parseFlexibleTurn(clause) {
   return { instructions: [{ type: 'UNTIL', target: 'junction' }, turn], diagnostics };
 }
 
+// "vada dritto per due incroci": one row for a straight run.
+const COUNTED_STRAIGHT = /^(?:vada|prosegua|continui) dritto per (\S+) incroci$/;
+
+function parseCountedStraight(clause) {
+  const match = clause.match(COUNTED_STRAIGHT);
+  if (!match) return null;
+  const n = cardinalValue(match[1]);
+  if (n === null || n < 2) return null;
+  return { instructions: [{ type: 'STRAIGHT', n }], diagnostics: [] };
+}
+
 // "al secondo incrocio", "all'undicesimo incrocio". "prossimo" and "successivo" are not ordinals here.
 const NTH_JUNCTION = /(?:^|\s)(?:al|all')\s?(\S+) incrocio(?=\s|$)/;
 const MAX_NTH_JUNCTION = 20;
@@ -611,6 +649,7 @@ function parseFlexibleClause(clause, town) {
   const stripped = clause.replace(LEADING_FILLERS, '').replace(EMPHASIS_WORDS, ' ').replace(/\s+/g, ' ').trim();
   if (!stripped) return null;
   return parseNthJunction(stripped)
+    ?? parseCountedStraight(stripped)
     ?? parseFlexibleMove(stripped, town)
     ?? parseFlexibleTurn(stripped)
     ?? parseJunctionThenTurn(stripped);

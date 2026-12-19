@@ -261,9 +261,15 @@ export function simulateInstructions(townIndex, start, destination, startHeading
         else state.heading = heading;
         break;
       }
-      case 'STRAIGHT':
-        failure = moveToNextJunction();
+      case 'STRAIGHT': {
+        const count = instruction.n ?? 1;
+        if (!Number.isSafeInteger(count) || count < 1) {
+          failure = 'invalid_instruction';
+          break;
+        }
+        for (let step = 0; step < count && !failure; step += 1) failure = moveToNextJunction();
         break;
+      }
       case 'TAKE_NTH': {
         if (!Number.isInteger(instruction.n) || instruction.n < 1) {
           failure = 'invalid_street_number';

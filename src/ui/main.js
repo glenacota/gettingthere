@@ -10,7 +10,7 @@ import { mountLanguageSwitcher } from './language-switcher.js';
 import { failureMessage } from './failure-messages.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
-import { taskSummary } from './task-summary.js';
+import { taskSummary, modelAnswer } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 
 const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown', SUBMIT: 'submit' });
@@ -163,9 +163,10 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
     ? `Destination reached. Simplest route: +2 points. ${notes}`
     : `Destination reached: +1 point. A simpler route exists. Your route is solid; the model route is dashed. ${notes}`;
   // The rows the learner assembled are not the composed sentence; show the natural phrasing.
+  const answer = modelAnswer(task);
   const modelLine = document.createElement('div');
   modelLine.className = 'model-answer';
-  modelLine.append('Model route: ', inTargetLanguage(task.text));
+  modelLine.append(`${answer.label}: `, inTargetLanguage(answer.text));
   elements.feedback.append(modelLine);
   showMap(routeFeedback(result, { showModel: result.points === 1 }));
   elements.check.hidden = true;

@@ -127,6 +127,18 @@ test('free text accepts an Nth-junction turn and emphasis words', () => {
   );
 });
 
+test('German renders and parses a counted straight', () => {
+  assert.equal(render([{ type: 'STRAIGHT', n: 2 }], town), 'Gehen Sie zwei Kreuzungen geradeaus.');
+  assert.deepEqual(
+    parse('Gehen Sie zwei Kreuzungen geradeaus.', town).instructions,
+    [{ type: 'STRAIGHT', n: 2 }],
+  );
+  assert.deepEqual(
+    parse('Gehen Sie 13 Kreuzungen geradeaus.', town).instructions,
+    [{ type: 'STRAIGHT', n: 13 }],
+  );
+});
+
 test('an unrecognized clause is reported with the learner’s own words', () => {
   const result = parse('Gehen Sie irgendwas Seltsames.', town);
   assert.equal(result.success, false);
