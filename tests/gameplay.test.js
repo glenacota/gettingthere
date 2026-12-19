@@ -13,18 +13,13 @@ const pools = Object.entries(LANGUAGES).map(([code, { pack }]) => ({
 }));
 const germanPool = pools.find(({ code }) => code === 'de').pool;
 
-function findTask(startId, destinationId, heading) {
-  const pair = germanPool.find((item) => item.startId === startId && item.destinationId === destinationId);
-  return pair?.tasks.find((task) => task.heading === heading);
-}
-
 for (const { code, pack, pool } of pools) {
   test(`${code}: eligible tasks round-trip their model and have usable gap choices`, () => {
     assert.ok(pool.length > 0);
     for (const pair of pool) {
       for (const task of pair.tasks) {
         assert.ok(task.route.turns >= 1 && task.route.turns <= 2);
-        assert.ok(task.instructions.length <= 6);
+        assert.ok(task.instructions.length <= 4);
         assert.equal(evaluateDirections(riversideGridTown, pack, task, task.text).points, 2);
         assert.ok(task.slots.every((slot) => slot.options.length >= 2));
         assert.ok(task.slots.every((slot) => new Set(slot.options.map(({ text }) => text)).size >= 2));
@@ -74,7 +69,10 @@ test('gap choices reconstruct a valid model', () => {
 });
 
 test('scores longer routes and reports parse or simulation failures', () => {
-  const task = findTask('castle', 'fire-station', 'west');
+  const task = germanPool
+    .flatMap((pair) => pair.tasks)
+    .find((candidate) => evaluateDirections(riversideGridTown, germanLanguagePack, candidate, 'Gehen Sie geradeaus.')
+      .simulation?.status === 'stopped_short');
   assert.ok(task);
   const evaluate = (text) => evaluateDirections(riversideGridTown, germanLanguagePack, task, text);
   assert.equal(evaluate(task.text).points, 2);

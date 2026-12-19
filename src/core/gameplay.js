@@ -5,7 +5,8 @@ import { sideWhenWalking, simulateInstructions } from './simulation.js';
 
 const MIN_TURNS = 1;
 const MAX_TURNS = 2;
-const MAX_INSTRUCTIONS = 6;
+// The learner types the answer row by row; four rows keeps a task short enough to finish in one sitting.
+const MAX_INSTRUCTIONS = 4;
 const MAX_CHOICES = 3;
 // A model route more than a quarter longer than the shortest walk is a detour, not the obvious way.
 const MAX_ROUTE_DETOUR = 1.25;
