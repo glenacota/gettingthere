@@ -13,7 +13,7 @@ import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { taskSummary, modelAnswer } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 
-const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown', SUBMIT: 'submit' });
+const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
 const elements = Object.fromEntries([
   'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',

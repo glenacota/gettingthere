@@ -138,7 +138,6 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
       close({ focusTrigger: true });
       return;
     }
-    
     if (event.key === 'Tab') {
       close();
       return;

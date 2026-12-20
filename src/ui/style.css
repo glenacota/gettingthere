@@ -59,8 +59,8 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .exchange-column { display: flex; grid-area: 1 / 1 / 3 / 2; min-width: 0; min-height: 0; }
 .exchange { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .thread { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 1rem; overflow: auto; }
-#task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; margin-top: 1rem}
-.map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding:.2rem;}
+#task-summary { grid-area: 1 / 2 / 2 / 3; align-self: end; min-width: 0; margin-top: 1rem; }
+.map-column { display: flex; grid-area: 2 / 2 / 3 / 3; min-width: 0; min-height: 0; border-radius: 1.25rem; background: var(--card); box-shadow: 0 5px 16px var(--shadow); padding: .2rem; }
 .map-figure { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; min-height: 0; margin: 0; }
 .map-tools { position: absolute; z-index: 4; top: .6rem; right: .6rem; display: flex; gap: .35rem; margin: 0; }
 .map-tools .map-zoom { min-width: 2.5rem; margin: 0; padding: .45rem .7rem; box-shadow: 0 2px 6px var(--shadow); }
@@ -82,9 +82,8 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 
 .map-marker-halo { fill: none; stroke-width: 2; transform-box: view-box; transform-origin: 24px 24px; transform: scale(.55); opacity: 0; animation: marker-ping 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
 #map-start-marker .map-marker-halo { stroke: var(--blue); }
-#map-destination-marker .map-marker-halo { stroke: var(--orange-d); }
+#map-destination-marker .map-marker-halo { stroke: var(--orange-d); animation-delay: .8s; }
 .map-marker-halo + .map-marker-halo { animation-delay: 1.2s; }
-#map-destination-marker .map-marker-halo { animation-delay: .8s; }
 #map-destination-marker .map-marker-halo + .map-marker-halo { animation-delay: 2s; }
 #map-start-marker path { transform-box: view-box; transform-origin: 24px 24px; animation: marker-waggle 2.8s ease-in-out infinite; }
 
@@ -111,17 +110,17 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .map-help { margin: 0; }
 .map-help summary { color: var(--teal-d); font-size: .78rem; }
 .map-help span { display: block; max-width: 100ch; margin-top: .35rem; }
-.answer { position: relative; min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line-teal); border-radius: 1.1rem 1.1rem 0 1.1rem; background: var(--teal-l); margin-bottom: 2rem}
+.answer { position: relative; min-width: 0; padding: .75rem .85rem; border: 1px solid var(--line-teal); border-radius: 1.1rem 1.1rem 0 1.1rem; background: var(--teal-l); margin-bottom: 2rem; }
 
 .answer::after { content: ""; position: absolute; right: -8px; bottom: 7px; width: 10px; height: 10px; background: var(--teal-l); border-right: 1px solid var(--line-teal); border-bottom: 1px solid var(--line-teal); transform: rotate(-45deg); transform-origin: 100% 100%; }
 .answer .composer { display: block; background: transparent; }
 .answer .composer-log { overflow: visible; }
 #feedback { flex: 0 0 auto; }
 #feedback .model-answer { margin-top: .35rem; }
-.traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 2rem}
+.traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 2rem; }
 .traveler-turn { display: flex; flex: 1 1 auto; flex-direction: column; gap: .3rem; min-width: 0; }
 .turn-label { margin: 0 0 0 .2rem; color: var(--muted); font-size: .68rem; font-weight: 700; }
-.answer-head { display: flex; justify-content: flex-end; padding: 0.2rem 0}
+.answer-head { display: flex; justify-content: flex-end; padding: 0.2rem 0; }
 .answer-head .turn-label { margin: 0 .2rem 0 0; }
 .traveler-portrait { flex: 0 0 44px; width: 44px; height: 52px; }
 .traveler .task { flex: 0 1 auto; position: relative; border: 1px solid var(--line); border-radius: 1.1rem 1.1rem 1.1rem 0; }
@@ -132,7 +131,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .task-loaded { box-shadow: 0 2px 4px var(--shadow); }
 .task-spinner { display: inline-block; width: 1.25rem; height: 1.25rem; border: .2rem solid var(--line-teal); border-top-color: var(--teal-d); border-radius: 50%; animation: task-spin .8s linear infinite; }
 @keyframes task-spin { to { transform: rotate(1turn); } }
-.task-heading { margin: 0; font-size: inherit; font-weight: 700; letter-spacing: 0; font-size: 16px}
+.task-heading { margin: 0; font-weight: 700; letter-spacing: 0; font-size: 16px; }
 .task-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .task-chip { display: inline-flex; align-items: baseline; gap: .3rem; padding: .2rem .55rem; border: 1px solid transparent; border-radius: 2rem; font-size: .72rem; line-height: 1.35; }
 .task-chip-label { font-weight: 700; }
@@ -181,7 +180,7 @@ summary { cursor: pointer; }
 #feedback:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line-teal); border-radius: 1rem 1rem 1rem .25rem; background: var(--card); font-size: .85rem; line-height: 1.45; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 [hidden] { display: none !important; }
-.game-footer { flex: 0 0 auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; background: var(--shadow)}
+.game-footer { flex: 0 0 auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; background: var(--shadow); }
 .game-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; max-width: 1540px; margin: 0 auto; padding: .7rem 2rem; }
 .footer-credit { display: flex; align-items: center; gap: .4rem; margin: 0; }
 .footer-credit a { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink); text-decoration: none; }

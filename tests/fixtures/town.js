@@ -27,7 +27,7 @@ export function makeCoreTown() {
         kind: 'cafe',
         anchor: { type: 'segment', segmentId: 'ab', position: 0.5, side: 'left' },
       },
-      { id: 'post', kind: 'post', anchor: { type: 'junction', junctionId: 'c' } },
+      { id: 'post', kind: 'post_office', anchor: { type: 'junction', junctionId: 'c' } },
     ],
   };
 }

@@ -159,7 +159,8 @@ regenerate it casually. See `tests/fixtures/phrasing-corpus.js`.
 
 ## Imports
 
-Order: Node builtins, blank line, internal modules. Alphabetical inside each group.
+Order: Node builtins (`node:test`, then `node:assert/strict`, matching the suite),
+blank line, internal modules. Keep internal modules alphabetical inside their group.
 
 ```js
 import { test } from 'node:test';
