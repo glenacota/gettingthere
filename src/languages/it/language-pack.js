@@ -7,11 +7,15 @@ import {
   clauseInstructions,
   createLandmarkLookup,
   createLanguagePack,
+  createNumberWords,
   isRecord,
+  landmarkParseResult,
   makeDiagnostic,
   makeTemplate,
+  normalizeText,
   requireSegmentLandmark,
   slotPart,
+  splitUnitsIntoClauses,
   textPart,
 } from '../shared/index.js';
 
@@ -63,48 +67,24 @@ const ORDINAL_WORDS = Object.freeze([
   'settima', 'ottava', 'nona', 'decima', 'undicesima', 'dodicesima',
 ]);
 
-// Spoken Italian uses ordinal words; digits are kept for streets beyond twelve.
-function ordinalText(n) {
-  return n <= ORDINAL_WORDS.length ? ORDINAL_WORDS[n - 1] : `${n}ª`;
-}
-
 // "al secondo incrocio" takes the masculine form; the feminine list serves "la seconda strada".
 const ORDINAL_WORDS_MASCULINE = Object.freeze([
   'primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto',
   'settimo', 'ottavo', 'nono', 'decimo', 'undicesimo', 'dodicesimo',
 ]);
 
-function ordinalValue(token) {
-  const digits = token.match(/^(\d+)(?:ª|a|°)$/);
-  if (digits) {
-    const n = Number(digits[1]);
-    return Number.isSafeInteger(n) && n > 0 ? n : null;
-  }
-  const feminine = ORDINAL_WORDS.indexOf(token);
-  if (feminine !== -1) return feminine + 1;
-  const masculine = ORDINAL_WORDS_MASCULINE.indexOf(token);
-  return masculine === -1 ? null : masculine + 1;
-}
-
 const CARDINAL_WORDS = Object.freeze([
   'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici',
 ]);
 
-// Same spoken/digit split as the ordinals. One is never written as a count.
-function cardinalText(n) {
-  if (!Number.isSafeInteger(n) || n < 2) throw new RangeError('Cardinal count must be at least two.');
-  return n <= CARDINAL_WORDS.length + 1 ? CARDINAL_WORDS[n - 2] : String(n);
-}
-
-function cardinalValue(token) {
-  const digits = token.match(/^(\d+)$/);
-  if (digits) {
-    const n = Number(digits[1]);
-    return Number.isSafeInteger(n) && n > 0 ? n : null;
-  }
-  const index = CARDINAL_WORDS.indexOf(token);
-  return index === -1 ? null : index + 2;
-}
+// Spoken Italian uses words up to twelve; digits are kept beyond that.
+const { ordinalText, ordinalValue, cardinalText, cardinalValue } = createNumberWords({
+  ordinals: ORDINAL_WORDS,
+  alternateOrdinals: ORDINAL_WORDS_MASCULINE,
+  cardinals: CARDINAL_WORDS,
+  ordinalDigits: (n) => `${n}ª`,
+  ordinalDigitPattern: /^(\d+)(?:ª|a|°)$/,
+});
 
 // User-facing diagnostics are in Italian for the Italian pack.
 const DIAGNOSTIC_MESSAGES = Object.freeze({
@@ -151,16 +131,13 @@ function definiteArticle(landmark) {
 }
 
 // Contraction of "a" with the definite article. "fino a" and "davanti a" use the same forms.
+const CONTRACTIONS = Object.freeze({ il: 'al', lo: 'allo', la: 'alla' });
+
 function aPhrase(landmark) {
   const article = definiteArticle(landmark).trimEnd();
-  const contraction = article === 'il'
-    ? 'al '
-    : article === 'lo'
-      ? 'allo '
-      : article === 'la'
-        ? 'alla '
-        : "all'";
-  return `${contraction}${landmarkNoun(landmark)}`;
+  const contraction = CONTRACTIONS[article] ?? "all'";
+  const separator = contraction.endsWith("'") ? '' : ' ';
+  return `${contraction}${separator}${landmarkNoun(landmark)}`;
 }
 
 // Masculine ordinal with its article: "al secondo", "all'ottavo". Digits take "al" before them.
@@ -204,14 +181,13 @@ function parseComposedSentence(sentence, town) {
 // Sentences are split first so a composed sentence is read whole; its commas and "poi"
 // would otherwise be clause breaks.
 function splitUnits(text, town) {
-  return normalize(text)
-    .split(/\.\s*/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean)
-    .flatMap((sentence) => {
-      const composed = parseComposedSentence(stripAccents(sentence), town);
-      return composed ? [composed] : splitClauses(sentence).map(stripAccents);
-    });
+  return splitUnitsIntoClauses(text, {
+    normalize,
+    sentencePattern: /\.\s*/,
+    parseComposed: (sentence) => parseComposedSentence(stripAccents(sentence), town),
+    splitClauses,
+    mapClause: stripAccents,
+  });
 }
 
 function renderInstruction(instruction, town, context = {}) {
@@ -300,12 +276,7 @@ function continueSentence(sentence) {
  * Accents stay: the parser splits clauses before it strips them.
  */
 function normalize(text) {
-  if (typeof text !== 'string') throw new TypeError('Text to normalize must be a string.');
-  return text
-    .toLowerCase()
-    .replace(/’/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizeText(text, (lowered) => lowered.replace(/’/g, "'"));
 }
 
 const ARRIVE_SENTINEL = '\uE000';
@@ -374,11 +345,7 @@ function informalNote() {
 }
 
 function correctPrefix(landmark) {
-  const article = definiteArticle(landmark).trimEnd();
-  if (article === 'il') return 'al';
-  if (article === 'lo') return 'allo';
-  if (article === 'la') return 'alla';
-  return "all'";
+  return CONTRACTIONS[definiteArticle(landmark).trimEnd()] ?? "all'";
 }
 
 function grammarHint(landmark) {
@@ -440,25 +407,25 @@ function parseClause(clause, town) {
   const sidedUntilMatch = clause.match(/^(vada|vai) fino (.+) sulla (sinistra|destra)$/);
   if (sidedPassMatch || sidedUntilMatch) {
     const match = sidedPassMatch ?? sidedUntilMatch;
-    const landmark = matchLandmarkPhrase(match[2], town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched' && landmark.landmark.anchor?.type === 'segment') {
-      const informal = match[1] === 'passa' || match[1] === 'vai';
-      return {
-        instruction: {
+    const informal = match[1] === 'passa' || match[1] === 'vai';
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(match[2], town),
+      (landmark) => {
+        if (landmark.anchor?.type !== 'segment') return null;
+        return {
           type: sidedPassMatch ? INSTRUCTION_TYPES.PASS : INSTRUCTION_TYPES.UNTIL,
-          landmark: landmark.landmark.id,
+          landmark: landmark.id,
           side: sideOf(match[3]),
-        },
-        diagnostics: [...(informal ? [informalNote()] : []), ...landmark.diagnostics],
-      };
-    }
+        };
+      },
+      informal ? [informalNote()] : [],
+    );
+    if (result) return result;
   }
 
   const destinationMatch = clause.match(/^la destinazione e (davanti a lei|sulla (sinistra|destra))$/);
   if (destinationMatch) {
-    let relation = 'ahead';
-    if (destinationMatch[2]) relation = sideOf(destinationMatch[2]);
+    const relation = destinationMatch[2] ? sideOf(destinationMatch[2]) : 'ahead';
     return { instruction: { type: INSTRUCTION_TYPES.DESTINATION_IS, relation }, diagnostics: [] };
   }
 
@@ -472,51 +439,36 @@ function parseClause(clause, town) {
 
   const turnAtMatch = clause.match(/^(giri|gira) a (sinistra|destra) (.+)$/);
   if (turnAtMatch) {
-    const landmark = matchLandmarkPhrase(turnAtMatch[3], town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched') {
-      return {
-        instruction: {
-          type: INSTRUCTION_TYPES.TURN_AT,
-          landmark: landmark.landmark.id,
-          side: turnAtMatch[2] === 'sinistra' ? SIDES.LEFT : SIDES.RIGHT,
-        },
-        diagnostics: [
-          ...(turnAtMatch[1] === 'giri' ? [] : [informalNote()]),
-          ...landmark.diagnostics,
-        ],
-      };
-    }
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(turnAtMatch[3], town),
+      (landmark) => ({
+        type: INSTRUCTION_TYPES.TURN_AT,
+        landmark: landmark.id,
+        side: turnAtMatch[2] === 'sinistra' ? SIDES.LEFT : SIDES.RIGHT,
+      }),
+      turnAtMatch[1] === 'giri' ? [] : [informalNote()],
+    );
+    if (result) return result;
   }
 
   const untilMatch = clause.match(/^(vada|vai) fino (.+)$/);
   if (untilMatch) {
-    const landmark = matchLandmarkPhrase(untilMatch[2], town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched') {
-      return {
-        instruction: { type: INSTRUCTION_TYPES.UNTIL, landmark: landmark.landmark.id },
-        diagnostics: [
-          ...(untilMatch[1] === 'vada' ? [] : [informalNote()]),
-          ...landmark.diagnostics,
-        ],
-      };
-    }
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(untilMatch[2], town),
+      (landmark) => ({ type: INSTRUCTION_TYPES.UNTIL, landmark: landmark.id }),
+      untilMatch[1] === 'vada' ? [] : [informalNote()],
+    );
+    if (result) return result;
   }
 
   const passMatch = clause.match(/^(passi|passa) davanti (.+)$/);
   if (passMatch) {
-    const landmark = matchLandmarkPhrase(passMatch[2], town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched') {
-      return {
-        instruction: { type: INSTRUCTION_TYPES.PASS, landmark: landmark.landmark.id },
-        diagnostics: [
-          ...(passMatch[1] === 'passi' ? [] : [informalNote()]),
-          ...landmark.diagnostics,
-        ],
-      };
-    }
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(passMatch[2], town),
+      (landmark) => ({ type: INSTRUCTION_TYPES.PASS, landmark: landmark.id }),
+      passMatch[1] === 'passi' ? [] : [informalNote()],
+    );
+    if (result) return result;
   }
 
   const crossMatch = clause.match(/^(attraversi|attraversa) (.+)$/);

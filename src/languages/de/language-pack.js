@@ -7,11 +7,15 @@ import {
   clauseInstructions,
   createLandmarkLookup,
   createLanguagePack,
+  createNumberWords,
   isRecord,
+  landmarkParseResult,
   makeDiagnostic,
   makeTemplate,
+  normalizeText,
   requireSegmentLandmark,
   slotPart,
+  splitUnitsIntoClauses,
   textPart,
 } from '../shared/index.js';
 
@@ -67,45 +71,30 @@ const ARTICLE_PREFIXES = Object.freeze({
   pass: AT_PREFIXES,
 });
 
+// Accepted long and short forms for each required prefix. A wrong one earns a grammar note.
+const EQUIVALENT_PREFIXES = Object.freeze({
+  am: Object.freeze(['am', 'an dem']),
+  'an der': Object.freeze(['an der']),
+  zum: Object.freeze(['zum', 'zu dem']),
+  zur: Object.freeze(['zur', 'zu der']),
+});
+
 const ORDINAL_WORDS = Object.freeze([
   'erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste',
   'siebte', 'achte', 'neunte', 'zehnte', 'elfte', 'zwölfte',
 ]);
 
-// Spoken German uses ordinal words; digits are kept for streets beyond twelve.
-function ordinalText(n) {
-  return n <= ORDINAL_WORDS.length ? ORDINAL_WORDS[n - 1] : `${n}.`;
-}
-
 const CARDINAL_WORDS = Object.freeze([
   'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf',
 ]);
 
-// Same spoken/digit split as the ordinals. One is never written as a count.
-function cardinalText(n) {
-  if (!Number.isSafeInteger(n) || n < 2) throw new RangeError('Cardinal count must be at least two.');
-  return n <= CARDINAL_WORDS.length + 1 ? CARDINAL_WORDS[n - 2] : String(n);
-}
-
-function cardinalValue(token) {
-  const digits = token.match(/^(\d+)$/);
-  if (digits) {
-    const n = Number(digits[1]);
-    return Number.isSafeInteger(n) && n > 0 ? n : null;
-  }
-  const index = CARDINAL_WORDS.indexOf(token);
-  return index === -1 ? null : index + 2;
-}
-
-function ordinalValue(token) {
-  const digits = token.match(/^(\d+)\.$/);
-  if (digits) {
-    const n = Number(digits[1]);
-    return Number.isSafeInteger(n) && n > 0 ? n : null;
-  }
-  const index = ORDINAL_WORDS.indexOf(token);
-  return index === -1 ? null : index + 1;
-}
+// Spoken German uses words up to twelve; digits are kept beyond that.
+const { ordinalText, ordinalValue, cardinalText, cardinalValue } = createNumberWords({
+  ordinals: ORDINAL_WORDS,
+  cardinals: CARDINAL_WORDS,
+  ordinalDigits: (n) => `${n}.`,
+  ordinalDigitPattern: /^(\d+)\.$/,
+});
 
 // After "an der" the ordinal takes -en: "an der zweiten Kreuzung".
 function ordinalDativeText(n) {
@@ -341,13 +330,7 @@ function continueSentence(sentence) {
  * Normalize text using the spelling tolerance supported by the German pack.
  */
 function normalize(text) {
-  if (typeof text !== 'string') throw new TypeError('Text to normalize must be a string.');
-  return text
-    .toLowerCase()
-    .replace(/ä/g, 'ae')
-    .replace(/ß/g, 'ss')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizeText(text, (lowered) => lowered.replace(/ä/g, 'ae').replace(/ß/g, 'ss'));
 }
 
 // Passing a landmark already ends at the next junction, so a turn that follows
@@ -381,14 +364,13 @@ function parseComposedSentence(sentence, town) {
 // Sentences are split first so a composed sentence is seen whole; its commas and
 // "und" would otherwise be taken as clause breaks. Ordinal dots ("2. Kreuzung") stay.
 function splitUnits(text, town) {
-  return normalize(text)
-    .split(/(?<!\d)\.\s*/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean)
-    .flatMap((sentence) => {
-      const composed = parseComposedSentence(sentence, town);
-      return composed ? [composed] : splitClauses(sentence);
-    });
+  return splitUnitsIntoClauses(text, {
+    normalize,
+    // Ordinal dots ("2. Kreuzung") are not sentence ends.
+    sentencePattern: /(?<!\d)\.\s*/,
+    parseComposed: (sentence) => parseComposedSentence(sentence, town),
+    splitClauses,
+  });
 }
 
 function splitClauses(text) {
@@ -424,8 +406,7 @@ function matchLandmarkPhrase(text, role, town) {
 
   const landmark = kindMatches[0];
   const correct = expectedPrefix(role, landmark);
-  const equivalentPrefixes =
-    correct === 'am' ? ['am', 'an dem'] : correct === 'zum' ? ['zum', 'zu dem'] : [correct, correct === 'zur' ? 'zu der' : 'an der'];
+  const equivalentPrefixes = EQUIVALENT_PREFIXES[correct] ?? [correct];
   return {
     status: 'matched',
     landmark,
@@ -532,18 +513,18 @@ function parseClause(clause, town) {
 
   const shortSidedPassMatch = clause.match(/^gehen sie (links|rechts) (.+) vorbei$/);
   if (shortSidedPassMatch) {
-    const landmark = matchLandmarkPhrase(shortSidedPassMatch[2], 'pass', town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched' && landmark.landmark.anchor?.type === 'segment') {
-      return {
-        instruction: {
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(shortSidedPassMatch[2], 'pass', town),
+      (landmark) => {
+        if (landmark.anchor?.type !== 'segment') return null;
+        return {
           type: INSTRUCTION_TYPES.PASS,
-          landmark: landmark.landmark.id,
+          landmark: landmark.id,
           side: shortSidedPassMatch[1] === 'links' ? SIDES.LEFT : SIDES.RIGHT,
-        },
-        diagnostics: landmark.diagnostics,
-      };
-    }
+        };
+      },
+    );
+    if (result) return result;
   }
 
   const sidedPassMatch = clause.match(/^gehen sie (.+) auf der (linken|rechten) seite vorbei$/);
@@ -551,58 +532,49 @@ function parseClause(clause, town) {
   if (sidedPassMatch || sidedUntilMatch) {
     const isPass = Boolean(sidedPassMatch);
     const match = sidedPassMatch ?? sidedUntilMatch;
-    const landmark = matchLandmarkPhrase(match[1], isPass ? 'pass' : 'until', town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched' && landmark.landmark.anchor?.type === 'segment') {
-      return {
-        instruction: {
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(match[1], isPass ? 'pass' : 'until', town),
+      (landmark) => {
+        if (landmark.anchor?.type !== 'segment') return null;
+        return {
           type: isPass ? INSTRUCTION_TYPES.PASS : INSTRUCTION_TYPES.UNTIL,
-          landmark: landmark.landmark.id,
+          landmark: landmark.id,
           side: match[2] === 'linken' ? SIDES.LEFT : SIDES.RIGHT,
-        },
-        diagnostics: landmark.diagnostics,
-      };
-    }
+        };
+      },
+    );
+    if (result) return result;
   }
 
   const turnAtMatch = clause.match(/^biegen sie (.+) (links|rechts) ab$/);
   if (turnAtMatch) {
-    const landmark = matchLandmarkPhrase(turnAtMatch[1], 'at', town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched') {
-      return {
-        instruction: {
-          type: INSTRUCTION_TYPES.TURN_AT,
-          landmark: landmark.landmark.id,
-          side: turnAtMatch[2] === 'links' ? SIDES.LEFT : SIDES.RIGHT,
-        },
-        diagnostics: landmark.diagnostics,
-      };
-    }
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(turnAtMatch[1], 'at', town),
+      (landmark) => ({
+        type: INSTRUCTION_TYPES.TURN_AT,
+        landmark: landmark.id,
+        side: turnAtMatch[2] === 'links' ? SIDES.LEFT : SIDES.RIGHT,
+      }),
+    );
+    if (result) return result;
   }
 
   const untilMatch = clause.match(/^gehen sie bis (.+)$/);
   if (untilMatch) {
-    const landmark = matchLandmarkPhrase(untilMatch[1], 'until', town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched') {
-      return {
-        instruction: { type: INSTRUCTION_TYPES.UNTIL, landmark: landmark.landmark.id },
-        diagnostics: landmark.diagnostics,
-      };
-    }
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(untilMatch[1], 'until', town),
+      (landmark) => ({ type: INSTRUCTION_TYPES.UNTIL, landmark: landmark.id }),
+    );
+    if (result) return result;
   }
 
   const passMatch = clause.match(/^gehen sie (.+) vorbei$/);
   if (passMatch) {
-    const landmark = matchLandmarkPhrase(passMatch[1], 'pass', town);
-    if (landmark.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
-    if (landmark.status === 'matched') {
-      return {
-        instruction: { type: INSTRUCTION_TYPES.PASS, landmark: landmark.landmark.id },
-        diagnostics: landmark.diagnostics,
-      };
-    }
+    const result = landmarkParseResult(
+      matchLandmarkPhrase(passMatch[1], 'pass', town),
+      (landmark) => ({ type: INSTRUCTION_TYPES.PASS, landmark: landmark.id }),
+    );
+    if (result) return result;
   }
 
   const crossMatch = clause.match(/^(?:überqueren sie|gehen sie über) (.+)$/);

@@ -8,6 +8,21 @@ export function clauseInstructions(parsed) {
 }
 
 /**
+ * Turn a landmark match into a parse result.
+ *
+ * `build(landmark)` returns an instruction, or null when the match is not the right
+ * shape for the clause (for example a side on a junction landmark). Diagnostics from
+ * the match follow any the caller adds (such as an informal-register note).
+ */
+export function landmarkParseResult(match, build, extraDiagnostics = []) {
+  if (match.status === 'ambiguous') return { error: DIAGNOSTIC_CODES.AMBIGUOUS_LANDMARK };
+  if (match.status !== 'matched') return null;
+  const instruction = build(match.landmark);
+  if (!instruction) return null;
+  return { instruction, diagnostics: [...extraDiagnostics, ...match.diagnostics] };
+}
+
+/**
  * Build the shared parser for one language.
  *
  * `messages` is the pack's diagnostic copy.

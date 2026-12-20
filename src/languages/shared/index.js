@@ -10,7 +10,10 @@ export {
 } from './guards.js';
 export { SLOT_TYPES, makeTemplate, slotPart, textPart } from './templates.js';
 export { createTypoSuggestion } from './typo-search.js';
-export { clauseInstructions, createParse } from './parse-pipeline.js';
+export { clauseInstructions, createParse, landmarkParseResult } from './parse-pipeline.js';
 export { createRender } from './render-pipeline.js';
 export { createGapFillTemplates } from './gap-fill.js';
 export { createLanguagePack } from './pack.js';
+export { createNumberWords } from './number-words.js';
+export { normalizeText } from './normalize.js';
+export { splitUnitsIntoClauses } from './split-units.js';
