@@ -43,7 +43,7 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
     return document.activeElement?.closest?.(OPTION_SELECTOR)?.dataset.code ?? null;
   }
 
-  function close({ focusTrigger = false } = {}) {
+  function closeMenu({ focusTrigger = false } = {}) {
     if (menu.hidden) return;
     menu.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
@@ -52,10 +52,10 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
   }
 
   function onOutside(event) {
-    if (!menu.contains(event.target) && !trigger.contains(event.target)) close();
+    if (!menu.contains(event.target) && !trigger.contains(event.target)) closeMenu();
   }
 
-  function open() {
+  function openMenu() {
     if (!menu.hidden) return;
     menu.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
@@ -76,7 +76,7 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
 
   function choose(code) {
     setLanguage(code);
-    close({ focusTrigger: true });
+    closeMenu({ focusTrigger: true });
     onSelect(code);
   }
 
@@ -114,19 +114,19 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
   setLanguage(selected);
 
   trigger.addEventListener(DOM_EVENTS.CLICK, () => {
-    if (menu.hidden) open();
-    else close();
+    if (menu.hidden) openMenu();
+    else closeMenu();
   });
 
   trigger.addEventListener(DOM_EVENTS.KEYDOWN, (event) => {
     if (event.key === 'Escape') {
-      close();
+      closeMenu();
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const wasClosed = menu.hidden;
-    open();
+    openMenu();
     if (wasClosed) return;
     const next = nextOptionIndex(codes.indexOf(focusedCode()), event.key, codes.length);
     if (next !== null) focusOption(codes[next]);
@@ -135,11 +135,11 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
   menu.addEventListener(DOM_EVENTS.KEYDOWN, (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      close({ focusTrigger: true });
+      closeMenu({ focusTrigger: true });
       return;
     }
     if (event.key === 'Tab') {
-      close();
+      closeMenu();
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {

@@ -39,7 +39,7 @@ let language = resolveLanguage({ search: location.search, storage });
 let pack = getLanguage(language).pack;
 let pool;
 let task;
-let previous = null;
+let previousTaskPair = null;
 let score = 0;
 let stage = 'loading';
 let unmountMap;
@@ -86,7 +86,7 @@ function showMap({ routes = [], stop = null } = {}, { fit = false } = {}) {
   if (fit) mapNavigation.fitTask();
 }
 
-function routeFeedback(result, { showModel = false } = {}) {
+function overlayForResult(result, { showModel = false } = {}) {
   const { simulation } = result;
   const overlay = routeOverlay(simulation.traversedSegments, task.route.traversals, {
     showModel,
@@ -107,8 +107,8 @@ function mountGaps() {
 }
 
 function beginTask({ moveFocus = false } = {}) {
-  task = chooseTask(pool, random, previous);
-  previous = { startId: task.start.id, destinationId: task.destination.id };
+  task = chooseTask(pool, random, previousTaskPair);
+  previousTaskPair = { startId: task.start.id, destinationId: task.destination.id };
   const portrait = pickTravelerPortrait(portraitRandom);
   elements['traveler-portrait'].innerHTML = portrait.markup;
   elements.task.classList.add('task-loaded');
@@ -151,7 +151,7 @@ elements['gap-form'].addEventListener(DOM_EVENTS.SUBMIT, (event) => {
   const text = renderGapDirections(task, picks);
   const result = evaluateDirections(town, pack, task, text);
   if (!result.simulation?.success) {
-    if (result.simulation) showMap(routeFeedback(result));
+    if (result.simulation) showMap(overlayForResult(result));
     elements.feedback.textContent = feedbackFor(result);
     return;
   }
@@ -168,7 +168,7 @@ elements['gap-form'].addEventListener(DOM_EVENTS.SUBMIT, (event) => {
   modelLine.className = 'model-answer';
   modelLine.append(`${answer.label}: `, inTargetLanguage(answer.text));
   elements.feedback.append(modelLine);
-  showMap(routeFeedback(result, { showModel: result.points === 1 }));
+  showMap(overlayForResult(result, { showModel: result.points === 1 }));
   elements.check.hidden = true;
   elements.skip.hidden = true;
   elements.next.hidden = false;
@@ -194,7 +194,7 @@ function startLanguage(code) {
   }
   mapNavigation.setSigns(pack.labels.signs);
   pool = createTaskPool(town, pack);
-  previous = null;
+  previousTaskPair = null;
   beginTask();
 }
 

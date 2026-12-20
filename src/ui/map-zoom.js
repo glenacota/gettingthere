@@ -17,6 +17,8 @@ const TARGET_LANDMARK_PX = 24;
 const WHEEL_ZOOM_RATE = 0.002;
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_DISTANCE = 30;
+// A touch zoom can make the browser fire a synthetic double-click; ignore it briefly.
+const TOUCH_ZOOM_GUARD_MS = 500;
 const DRAG_DISTANCE = 5;
 const EDGE_MARGIN = 30;
 const EDGE_GAP = 4;
@@ -68,6 +70,10 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   const zoomSettleListeners = new Set();
   const pointers = new Map();
   const mapPadding = content === canvas ? 0 : TASK_PADDING;
+  // style.css holds the static map geometry; these properties keep it in step with the constants above.
+  region.style.setProperty('--map-width', `${MAP_LAYOUT.width}px`);
+  region.style.setProperty('--map-height', `${MAP_LAYOUT.height}px`);
+  region.style.setProperty('--map-padding', `${mapPadding}px`);
 
   function minimumZoom() {
     if (!region.clientWidth || !region.clientHeight) return 1;
@@ -105,6 +111,14 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     }, TOUCH_HIGHLIGHT_MS);
   }
 
+  function landmarkHighlights(target) {
+    return {
+      highlight: target.querySelector('.map-landmark-highlight'),
+      label: target.querySelector('.map-landmark-label-highlight'),
+      marker: target.querySelector('.map-landmark-marker-highlight'),
+    };
+  }
+
   function showCaption(target) {
     if (!caption || !shell || Number(target.dataset.fontSize) * zoom >= CAPTION_THRESHOLD) {
       hideCaption();
@@ -122,7 +136,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     let left = Math.max(0, Math.min(maxLeft, targetRect.left - shellRect.left));
     let top = Math.max(0, Math.min(maxTop, targetRect.top - shellRect.top - caption.offsetHeight));
     if (target.dataset.landmarkId) {
-      const marker = target.children[2].getBoundingClientRect();
+      const marker = landmarkHighlights(target).marker.getBoundingClientRect();
       const gap = 7;
       const markerLeft = marker.left - shellRect.left - gap;
       const markerRight = marker.right - shellRect.left + gap;
@@ -237,7 +251,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       target.style.height = `${height}px`;
       target.hidden = !landmark && fontSize * zoom >= CAPTION_THRESHOLD;
       if (landmark) {
-        const [highlight, labelHighlight, markerHighlight] = target.children;
+        const { highlight, label: labelHighlight, marker: markerHighlight } = landmarkHighlights(target);
         highlight.style.left = `${landmark.box.left * zoom - left}px`;
         highlight.style.top = `${landmark.box.top * zoom - top}px`;
         highlight.style.width = `${(landmark.box.right - landmark.box.left) * zoom}px`;
@@ -370,11 +384,11 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     }
   }
 
-  function setZoom(requested, x = region.clientWidth / 2, y = region.clientHeight / 2) {
-    const next = Math.max(minimumZoom(), Math.min(MAX_ZOOM, requested));
-    const mapX = (region.scrollLeft + x - offsetX - mapPadding) / zoom;
-    const mapY = (region.scrollTop + y - offsetY - mapPadding) / zoom;
-    zoom = next;
+  function clampZoom(requested) {
+    return Math.max(minimumZoom(), Math.min(MAX_ZOOM, requested));
+  }
+
+  function applyLayout() {
     offsetX = Math.max(0, (region.clientWidth - (MAP_LAYOUT.width * zoom + 2 * mapPadding)) / 2);
     offsetY = Math.max(0, (region.clientHeight - (MAP_LAYOUT.height * zoom + 2 * mapPadding)) / 2);
     canvas.style.width = `${MAP_LAYOUT.width * zoom}px`;
@@ -383,14 +397,30 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       content.style.width = `${MAP_LAYOUT.width * zoom + 2 * mapPadding}px`;
       content.style.height = `${MAP_LAYOUT.height * zoom + 2 * mapPadding}px`;
     }
-    region.scrollLeft = offsetX + mapPadding + mapX * zoom - x;
-    region.scrollTop = offsetY + mapPadding + mapY * zoom - y;
+  }
+
+  function syncZoomControls() {
     zoomIn.disabled = zoom >= MAX_ZOOM;
     zoomOut.disabled = zoom <= minimumZoom();
+  }
+
+  function positionAll() {
     positionTargets();
     positionMarkers();
     positionRiverExtension();
     updateEdges();
+  }
+
+  function setZoom(requested, x = region.clientWidth / 2, y = region.clientHeight / 2) {
+    // Hold the map point under (x, y) still while the scale changes.
+    const mapX = (region.scrollLeft + x - offsetX - mapPadding) / zoom;
+    const mapY = (region.scrollTop + y - offsetY - mapPadding) / zoom;
+    zoom = clampZoom(requested);
+    applyLayout();
+    region.scrollLeft = offsetX + mapPadding + mapX * zoom - x;
+    region.scrollTop = offsetY + mapPadding + mapY * zoom - y;
+    syncZoomControls();
+    positionAll();
   }
 
   function minimumFitZoom() {
@@ -459,7 +489,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     setZoom(zoom * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), point.x, point.y);
   };
   const onDoubleClick = (event) => {
-    if (event.target.closest('.map-label-target') || performance.now() - lastTouchZoom < 500) return;
+    if (event.target.closest('.map-label-target') ||
+        performance.now() - lastTouchZoom < TOUCH_ZOOM_GUARD_MS) return;
     beginZoomChange();
     const point = localPoint(event);
     setZoom(zoom * ZOOM_STEP, point.x, point.y);
@@ -551,20 +582,26 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     }
   };
 
-  zoomIn.addEventListener(DOM_EVENTS.CLICK, onZoomIn);
-  zoomOut.addEventListener(DOM_EVENTS.CLICK, onZoomOut);
-  reset.addEventListener(DOM_EVENTS.CLICK, fitTask);
-  region.addEventListener(DOM_EVENTS.WHEEL, onWheel, { passive: false });
-  region.addEventListener(DOM_EVENTS.DOUBLE_CLICK, onDoubleClick);
-  region.addEventListener(DOM_EVENTS.POINTER_DOWN, onPointerDown);
-  region.addEventListener(DOM_EVENTS.POINTER_MOVE, onPointerMove);
-  region.addEventListener(DOM_EVENTS.POINTER_UP, onPointerEnd);
-  region.addEventListener(DOM_EVENTS.POINTER_CANCEL, onPointerEnd);
-  region.addEventListener(DOM_EVENTS.SCROLL, updateEdges);
-  region.addEventListener(DOM_EVENTS.KEYDOWN, onKeyDown);
-  startEdge?.addEventListener(DOM_EVENTS.CLICK, onStartEdge);
-  destinationEdge?.addEventListener(DOM_EVENTS.CLICK, onDestinationEdge);
-  caption?.addEventListener(DOM_EVENTS.POINTER_LEAVE, onCaptionLeave);
+  // One table drives both wiring and teardown, so a listener cannot be added without its removal.
+  const listeners = [
+    [zoomIn, DOM_EVENTS.CLICK, onZoomIn],
+    [zoomOut, DOM_EVENTS.CLICK, onZoomOut],
+    [reset, DOM_EVENTS.CLICK, fitTask],
+    [region, DOM_EVENTS.WHEEL, onWheel, { passive: false }],
+    [region, DOM_EVENTS.DOUBLE_CLICK, onDoubleClick],
+    [region, DOM_EVENTS.POINTER_DOWN, onPointerDown],
+    [region, DOM_EVENTS.POINTER_MOVE, onPointerMove],
+    [region, DOM_EVENTS.POINTER_UP, onPointerEnd],
+    [region, DOM_EVENTS.POINTER_CANCEL, onPointerEnd],
+    [region, DOM_EVENTS.SCROLL, updateEdges],
+    [region, DOM_EVENTS.KEYDOWN, onKeyDown],
+    [startEdge, DOM_EVENTS.CLICK, onStartEdge],
+    [destinationEdge, DOM_EVENTS.CLICK, onDestinationEdge],
+    [caption, DOM_EVENTS.POINTER_LEAVE, onCaptionLeave],
+  ].filter(([element]) => element);
+  for (const [element, type, handler, options] of listeners) {
+    element.addEventListener(type, handler, options);
+  }
   setZoom(1);
   const observer = ResizeObserverImplementation
     ? new ResizeObserverImplementation(() => setZoom(zoom))
@@ -609,20 +646,9 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       return () => zoomSettleListeners.delete(listener);
     },
     destroy() {
-      zoomIn.removeEventListener(DOM_EVENTS.CLICK, onZoomIn);
-      zoomOut.removeEventListener(DOM_EVENTS.CLICK, onZoomOut);
-      reset.removeEventListener(DOM_EVENTS.CLICK, fitTask);
-      region.removeEventListener(DOM_EVENTS.WHEEL, onWheel);
-      region.removeEventListener(DOM_EVENTS.DOUBLE_CLICK, onDoubleClick);
-      region.removeEventListener(DOM_EVENTS.POINTER_DOWN, onPointerDown);
-      region.removeEventListener(DOM_EVENTS.POINTER_MOVE, onPointerMove);
-      region.removeEventListener(DOM_EVENTS.POINTER_UP, onPointerEnd);
-      region.removeEventListener(DOM_EVENTS.POINTER_CANCEL, onPointerEnd);
-      region.removeEventListener(DOM_EVENTS.SCROLL, updateEdges);
-      region.removeEventListener(DOM_EVENTS.KEYDOWN, onKeyDown);
-      startEdge?.removeEventListener(DOM_EVENTS.CLICK, onStartEdge);
-      destinationEdge?.removeEventListener(DOM_EVENTS.CLICK, onDestinationEdge);
-      caption?.removeEventListener(DOM_EVENTS.POINTER_LEAVE, onCaptionLeave);
+      for (const [element, type, handler] of listeners) {
+        element.removeEventListener(type, handler);
+      }
       observer?.disconnect();
       clearTimeout(touchTimer);
       clearTimeout(zoomSettleTimer);

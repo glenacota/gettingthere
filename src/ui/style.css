@@ -66,12 +66,12 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .map-tools .map-zoom { min-width: 2.5rem; margin: 0; padding: .45rem .7rem; box-shadow: 0 2px 6px var(--shadow); }
 .map-tools .map-zoom:disabled { opacity: .5; cursor: default; }
 .map-shell { position: relative; flex: 1 1 auto; min-height: 0; }
-.map-scroll-region { max-width: 100%; height: 100%; overflow: auto; overscroll-behavior: contain; border-radius: 1.25rem 1.25rem 0 0; background: #dcebcf; box-shadow: 0 5px 16px var(--shadow); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.map-scroll-region { --map-width: 2400px; --map-height: 2400px; --map-padding: 50px; max-width: 100%; height: 100%; overflow: auto; overscroll-behavior: contain; border-radius: 1.25rem 1.25rem 0 0; background: #dcebcf; box-shadow: 0 5px 16px var(--shadow); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 .map-scroll-region.dragging { cursor: grabbing; }
-.map-content { position: relative; width: 2500px; height: 2500px; min-width: 100%; min-height: 100%; }
+.map-content { position: relative; width: calc(var(--map-width) + 2 * var(--map-padding)); height: calc(var(--map-height) + 2 * var(--map-padding)); min-width: 100%; min-height: 100%; }
 .map-river-extension { position: absolute; left: 0; top: 0; pointer-events: none; }
-#town-map { display: block; position: absolute; left: 50px; top: 50px; width: 2400px; height: 2400px; background: #dcebcf; -webkit-touch-callout: none; }
-.map-labels { position: absolute; inset: 50px; pointer-events: none; }
+#town-map { display: block; position: absolute; left: var(--map-padding); top: var(--map-padding); width: var(--map-width); height: var(--map-height); background: #dcebcf; -webkit-touch-callout: none; }
+.map-labels { position: absolute; inset: var(--map-padding); pointer-events: none; }
 .map-label-target { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; pointer-events: auto; }
 .map-landmark-highlight, .map-landmark-label-highlight, .map-landmark-marker-highlight { position: absolute; pointer-events: none; visibility: hidden; filter: drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 3px white) drop-shadow(0 -3px white) drop-shadow(1px 0 black) drop-shadow(-1px 0 black) drop-shadow(0 1px black) drop-shadow(0 -1px black); }
 .map-landmark-label-highlight { display: flex; align-items: center; justify-content: center; color: #48565a; background: white; font-family: system-ui, sans-serif; font-weight: 600; line-height: 1; white-space: nowrap; }

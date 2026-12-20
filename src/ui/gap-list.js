@@ -1,9 +1,5 @@
+import { choiceText } from '../core/gameplay.js';
 import { DOM_EVENTS } from './dom-events.js';
-
-function choiceText(task, index, choiceIndex) {
-  const text = task.gaps[index].choices[choiceIndex].text;
-  return task.gaps[index].index === 0 ? task.templates[index].formatFirstPart(text) : text;
-}
 
 /**
  * Mount the gap-fill rows for one task inside its form.
@@ -16,7 +12,7 @@ export function mountGapList(form, task, onChange) {
   const container = form.querySelector('#gaps');
   const hint = form.querySelector('#gap-hint');
   const picks = Array.from({ length: task.templates.length }, () => null);
-  let open = -1;
+  let openMenuIndex = -1;
 
   const row = (index) => container.children[index];
   const slot = (index) => row(index).querySelector('.gap-slot');
@@ -71,11 +67,11 @@ export function mountGapList(form, task, onChange) {
     currentSlot.classList.toggle('is-filled', picked !== null);
     currentSlot.disabled = !unlocked;
     currentRow.classList.toggle('is-locked', !unlocked);
-    currentSlot.setAttribute('aria-expanded', String(open === index));
+    currentSlot.setAttribute('aria-expanded', String(openMenuIndex === index));
     currentSlot.setAttribute('aria-label', `Instruction ${index + 1}: ${picked === null ? 'choose a phrase' : label}`);
     currentRow.querySelector('.gap-bubble').classList.toggle('is-complete', picked !== null);
     currentRow.querySelector('.gap-menu')?.remove();
-    if (open === index) {
+    if (openMenuIndex === index) {
       const menu = makeMenu(index);
       currentRow.append(menu);
       (menu.querySelector('[aria-selected="true"]') ?? menu.firstElementChild).focus();
@@ -83,9 +79,9 @@ export function mountGapList(form, task, onChange) {
   }
 
   function toggle(index) {
-    const previousOpen = open;
-    open = open === index ? -1 : index;
-    if (previousOpen >= 0 && previousOpen !== index) refresh(previousOpen);
+    const previousOpenIndex = openMenuIndex;
+    openMenuIndex = openMenuIndex === index ? -1 : index;
+    if (previousOpenIndex >= 0 && previousOpenIndex !== index) refresh(previousOpenIndex);
     refresh(index);
   }
 
@@ -97,14 +93,14 @@ export function mountGapList(form, task, onChange) {
       throw new Error('Gap is locked until the gaps above it are filled.');
     }
     picks[index] = choice;
-    if (open === index) open = -1;
+    if (openMenuIndex === index) openMenuIndex = -1;
   }
 
   function onKeydown(event) {
-    if (event.key !== 'Escape' || open < 0) return;
+    if (event.key !== 'Escape' || openMenuIndex < 0) return;
     event.preventDefault();
-    const index = open;
-    open = -1;
+    const index = openMenuIndex;
+    openMenuIndex = -1;
     refresh(index);
     slot(index).focus();
   }

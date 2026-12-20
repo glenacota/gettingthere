@@ -7,7 +7,7 @@ function element() {
   const attributes = new Map();
   const classes = new Set();
   return {
-    style: {}, dataset: {}, hidden: false, disabled: false, children: [],
+    style: { setProperty(name, value) { this[name] = value; } }, dataset: {}, hidden: false, disabled: false, children: [],
     clientWidth: 700, clientHeight: 375, clientLeft: 0, clientTop: 0,
     scrollLeft: 0, scrollTop: 0, offsetWidth: 80, offsetHeight: 24,
     classList: {
@@ -46,6 +46,19 @@ function element() {
     },
     append(child) { this.children.push(child); },
     replaceChildren() { this.children = []; },
+    querySelector(selector) {
+      const className = selector.startsWith('.') ? selector.slice(1) : null;
+      if (!className) return null;
+      const find = (node) => {
+        for (const child of node.children) {
+          if (child.className?.split(' ').includes(className)) return child;
+          const nested = find(child);
+          if (nested) return nested;
+        }
+        return null;
+      };
+      return find(this);
+    },
   };
 }
 
@@ -61,6 +74,14 @@ function setup(options = {}) {
   });
   return { canvas, region, zoomIn, zoomOut, reset, navigation };
 }
+
+test('exposes the map layout to CSS from one source', () => {
+  const content = element();
+  const { region } = setup({ content });
+  assert.equal(region.style['--map-width'], `${MAP_LAYOUT.width}px`);
+  assert.equal(region.style['--map-height'], `${MAP_LAYOUT.height}px`);
+  assert.equal(region.style['--map-padding'], '50px');
+});
 
 test('river extensions reach viewport edges and stay aligned through zoom and resize', () => {
   const content = element();

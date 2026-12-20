@@ -371,10 +371,10 @@ function menuKey(choices) {
   return choices.map(({ text }) => text).sort().join('\u0000');
 }
 
-export function chooseTask(pool, random, previous = null) {
+export function chooseTask(pool, random, previousTaskPair = null) {
   if (!pool.length) throw new Error('No playable tasks are available.');
-  const alternatives = pool.filter((pair) => !previous ||
-    pair.startId !== previous.startId || pair.destinationId !== previous.destinationId);
+  const alternatives = pool.filter((pair) => !previousTaskPair ||
+    pair.startId !== previousTaskPair.startId || pair.destinationId !== previousTaskPair.destinationId);
   const eligible = alternatives.length ? alternatives : pool;
   const pair = eligible[Math.floor(random() * eligible.length)];
   const task = pair.tasks[Math.floor(random() * pair.tasks.length)];
@@ -389,6 +389,14 @@ export function chooseTask(pool, random, previous = null) {
     return { index, choices };
   });
   return { ...task, gaps };
+}
+
+/** The text a gap menu shows for one choice, with the same first-part formatting as the composed sentence. */
+export function choiceText(task, instructionIndex, choiceIndex) {
+  const text = task.gaps[instructionIndex].choices[choiceIndex].text;
+  return task.gaps[instructionIndex].index === 0
+    ? task.templates[instructionIndex].formatFirstPart(text)
+    : text;
 }
 
 export function renderGapDirections(task, choices) {
