@@ -196,3 +196,29 @@ the documented interface (language packs may import from `languages/shared/index
 - Every exported function in `src/` gets a one-line JSDoc contract.
 - ADRs record decisions; do not rewrite them to match the code. If the code needs to
   change the decision, add a new ADR.
+
+---
+
+## Clean code budget
+
+ESLint enforces the mechanical rules: no shadowing, `const` when possible, `===`,
+no `else` after `return`, no nested ternaries, consistent returns, no parameter
+reassignment, no implicit coercion, object shorthand and template literals.
+
+Size and complexity are warnings with a fixed budget, so a change cannot quietly
+make the codebase bigger:
+
+| Rule | Budget |
+| --- | --- |
+| `max-len` | 120 columns |
+| `max-params` | 4 |
+| `complexity` | 15 |
+| `max-lines-per-function` | 80 |
+| `max-depth` | 4 |
+| `max-lines` | 500 |
+
+The budget is a ratchet. `npm run lint` fails when the warning count rises above
+the `--max-warnings` number in `package.json`. Do not raise that number to land a
+change; split or simplify the code instead. When a change removes warnings, lower
+the number in the same commit. When a rule reaches zero, promote it from `warn` to
+`error` in `eslint.config.js`.

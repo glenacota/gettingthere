@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 186",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage"
   },

@@ -32,6 +32,13 @@ function midpoint(a, b) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
+// Distance along one axis from a point to the viewport edge it would leave by.
+function distanceToEdge(position, delta, extent) {
+  if (delta > 0) return (extent - position) / delta;
+  if (delta < 0) return -position / delta;
+  return Infinity;
+}
+
 function median(values) {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -50,10 +57,11 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   destinationEdge = null,
   startMarker = null,
   destinationMarker = null,
-  signs = {},
+  signs: initialSigns = {},
   ResizeObserverImplementation = globalThis.ResizeObserver,
   matchMedia = globalThis.matchMedia,
 } = {}) {
+  let signs = initialSigns;
   let zoom = 1;
   let offsetX = 0;
   let offsetY = 0;
@@ -314,7 +322,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       (height / 2 - margin) / Math.max(Math.abs(dy), 0.001),
       1,
     );
-    const direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? '◀' : '▶') : (dy < 0 ? '▲' : '▼');
+    let direction = dy < 0 ? '▲' : '▼';
+    if (Math.abs(dx) > Math.abs(dy)) direction = dx < 0 ? '◀' : '▶';
     button.textContent = `${direction} ${button.dataset.label}`;
     button.style.left = `${Math.max(0, Math.min(width - button.offsetWidth, width / 2 + dx * factor - button.offsetWidth / 2))}px`;
     button.style.top = `${Math.max(0, Math.min(height - button.offsetHeight, height / 2 + dy * factor - button.offsetHeight / 2))}px`;
@@ -362,8 +371,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       const inner = project(inside);
       const dx = edge.x - inner.x;
       const dy = edge.y - inner.y;
-      const xDistance = dx > 0 ? (width - edge.x) / dx : dx < 0 ? -edge.x / dx : Infinity;
-      const yDistance = dy > 0 ? (height - edge.y) / dy : dy < 0 ? -edge.y / dy : Infinity;
+      const xDistance = distanceToEdge(edge.x, dx, width);
+      const yDistance = distanceToEdge(edge.y, dy, height);
       const reach = Math.min(xDistance, yDistance);
       return { edge, outer: { x: edge.x + dx * reach, y: edge.y + dy * reach } };
     };

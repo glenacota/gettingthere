@@ -159,9 +159,10 @@ function getRiverPoints(town, project, width, height) {
       : point.y + (neighbor.y - point.y) * (value - point.x) / (neighbor.x - point.x);
     return { x: value, y };
   };
+  const farEdge = vertical ? height : width;
   const forward = vertical ? first.y <= last.y : first.x <= last.x;
-  const start = forward ? 0 : (vertical ? height : width);
-  const end = forward ? (vertical ? height : width) : 0;
+  const start = forward ? 0 : farEdge;
+  const end = forward ? farEdge : 0;
   return [edge(first, second, start), ...points, edge(last, previous, end)];
 }
 
@@ -351,8 +352,8 @@ function getTextBox(context, text, x, y, align, fontSize, rotation = 0) {
   const height = fontSize * 1.5;
   const boxWidth = Math.abs(rotation) === Math.PI / 2 ? height : width;
   const boxHeight = Math.abs(rotation) === Math.PI / 2 ? width : height;
-  const left =
-    align === 'center' ? x - boxWidth / 2 : align === 'right' ? x - boxWidth : x;
+  const alignOffset = { center: boxWidth / 2, right: boxWidth }[align] ?? 0;
+  const left = x - alignOffset;
   return {
     left,
     top: y - boxHeight / 2,
