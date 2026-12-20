@@ -7,6 +7,12 @@ export default [
   },
   js.configs.recommended,
   {
+    rules: {
+      'no-shadow': 'error',
+      'prefer-const': 'error',
+    },
+  },
+  {
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

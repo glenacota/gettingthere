@@ -19,5 +19,14 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Test
-        run: npm test
+      - name: Test with coverage
+        run: |
+          set -o pipefail
+          npm run test:coverage | tee coverage.txt
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-coverage
+          path: coverage.txt
+          if-no-files-found: warn
