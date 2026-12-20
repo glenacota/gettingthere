@@ -29,6 +29,8 @@ function compareLabels(first, second) {
 }
 
 function extendLabel(current, transition, turns) {
+  // Staying on the same segment in the same direction extends the last traversal instead
+  // of starting a new one, so a route reports a street once and its distance stays exact.
   const traversals = current.traversals.slice();
   const lastTraversal = traversals[traversals.length - 1];
   const continuesSameSegment =
@@ -195,6 +197,9 @@ function searchTree(graph, startKey, startHeading) {
   const bestByState = new Map([[getStateKey(startKey, startHeading), initialEntry]]);
   const pending = [initialEntry];
 
+  // A sorted array stands in for a priority queue: the frontier stays small on these Town
+  // graphs and this keeps the search dependency-free. Labels compare turns before distance
+  // because a route with fewer turns is easier to follow, and distance only breaks ties.
   while (pending.length > 0) {
     pending.sort((first, second) => compareLabels(first.label, second.label));
     const current = pending.shift();
@@ -248,6 +253,7 @@ function searchWithExtraNodes(index, resolvedStart, resolvedDestination, startHe
   };
 }
 
+/** A planner for one Town that caches route trees per start location and heading. */
 export function createRoutePlanner(index) {
   if (!index.validation.valid) throw makeInvalidTownError(index.validation.errors);
 

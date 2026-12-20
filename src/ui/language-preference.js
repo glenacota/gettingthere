@@ -14,6 +14,7 @@ function storedCode(storage) {
   }
 }
 
+/** The language from the URL or saved preference, falling back to the default. */
 export function resolveLanguage({ search = '', storage = null } = {}) {
   const fromSearch = validCode(new URLSearchParams(search).get('lang'));
   if (fromSearch) return fromSearch;
@@ -22,6 +23,7 @@ export function resolveLanguage({ search = '', storage = null } = {}) {
   return DEFAULT_LANGUAGE;
 }
 
+/** Persist the chosen language, ignoring unavailable storage. */
 export function saveLanguage(storage, code) {
   if (!storage || !validCode(code)) return false;
   try {

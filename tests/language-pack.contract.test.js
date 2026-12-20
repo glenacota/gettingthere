@@ -7,6 +7,8 @@ import {
 } from '../src/languages/de/index.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import { LANGUAGES } from '../src/languages/index.js';
+import { PACK_KEYS } from '../src/languages/shared/index.js';
+import { ROUND_TRIP_INSTRUCTIONS } from './fixtures/instructions.js';
 
 const languageEntries = Object.entries(LANGUAGES);
 
@@ -31,38 +33,19 @@ test('new Town landmarks round-trip in German directions', () => {
   }
 });
 
-const roundTripInstructions = [
-  { type: 'TURN', turn: 'left' },
-  { type: 'TURN', turn: 'right' },
-  { type: 'TURN', turn: 'around' },
-  { type: 'STRAIGHT' },
-  { type: 'TAKE_NTH', n: 12, side: 'right' },
-  { type: 'TURN_AT', landmark: market.id, side: 'left' },
-  { type: 'UNTIL', landmark: station.id },
-  { type: 'UNTIL', target: 'junction' },
-  { type: 'PASS', landmark: cafe.id },
-  { type: 'CROSS', kind: 'bridge' },
-  { type: 'CROSS', kind: 'street' },
-  { type: 'ALONG', feature: 'river' },
-  { type: 'ARRIVE' },
-];
-
 for (const [code, { pack }] of languageEntries) {
   test(`${code}: language pack exports the shared contract`, () => {
-    assert.deepEqual(
-      Object.keys(pack).sort(),
-      ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render', 'taskQuestion'].sort(),
-    );
+    assert.deepEqual(Object.keys(pack).sort(), [...PACK_KEYS].sort());
     assert.ok(Object.values(pack.labels.streets).every((label) => typeof label === 'string'));
     assert.ok(Object.values(pack.labels.landmarks).every((label) => typeof label === 'string'));
   });
 
   test(`${code}: render and parse round-trip every instruction form`, () => {
-    const directions = pack.render(roundTripInstructions, riversideGridTown);
+    const directions = pack.render(ROUND_TRIP_INSTRUCTIONS, riversideGridTown);
     const result = pack.parse(directions, riversideGridTown);
 
     assert.equal(result.success, true);
-    assert.deepEqual(result.instructions, roundTripInstructions);
+    assert.deepEqual(result.instructions, ROUND_TRIP_INSTRUCTIONS);
     assert.deepEqual(result.diagnostics, []);
   });
 }

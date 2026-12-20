@@ -1,6 +1,7 @@
 import { drawLandmarkArt } from '../render/landmark-art.js';
 import { DOM_EVENTS } from './dom-events.js';
 
+/** The Town map's drawing size in world units; CSS and the zoom math both derive from it. */
 export const MAP_LAYOUT = Object.freeze({ width: 2400, height: 2400 });
 
 const HEADING_ROTATION = Object.freeze({ north: 0, east: 90, south: 180, west: 270 });
@@ -38,6 +39,7 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+/** Wire dragging, pinch, wheel and button zoom for the Town map, and return its navigation controls. */
 export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   content = canvas,
   riverExtension = null,

@@ -4,6 +4,7 @@ import { DOM_EVENTS } from './dom-events.js';
 const OPTION_SELECTOR = '[role="option"]';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** The option index a menu key moves to, or null when the key is not a menu key. */
 export function nextOptionIndex(current, key, count) {
   if (count <= 0) return null;
   switch (key) {
@@ -31,6 +32,7 @@ function checkIcon() {
   return svg;
 }
 
+/** Wire the language menu and return its API for updating the selection. */
 export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, onSelect }) {
   const options = new Map();
   let active = selected;

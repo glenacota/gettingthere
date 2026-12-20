@@ -14,6 +14,7 @@ function getDisplayLabel(labels, collection, key) {
   return label;
 }
 
+/** A screen-reader description of the Town map's streets and destinations. */
 export function getAccessibleMapDescription(town, labels) {
   if (!isRecord(town) || typeof town.name !== 'string' || town.name.trim() === '') {
     throw new TypeError('Town must have a display name for its accessible map description.');
@@ -37,6 +38,7 @@ export function getAccessibleMapDescription(town, labels) {
   return `${town.name} map. North is at the top. A river runs through the town. ${bridgeDescription} Streets: ${streetNames}. Destinations: ${landmarkNames}.`;
 }
 
+/** Draw the Town map when it resizes and return the teardown. */
 export function mountTownMap(
   canvas,
   description,

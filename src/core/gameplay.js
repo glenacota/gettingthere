@@ -279,6 +279,7 @@ function gapOptions(slot, index, instruction, task) {
   return [...unique.values()];
 }
 
+/** Every playable start/destination pair with its tasks, built once per Town and language. */
 export function createTaskPool(town, pack) {
   const townIndex = createTownIndex(town);
   const planner = createRoutePlanner(townIndex);
@@ -339,6 +340,7 @@ export function createTaskPool(town, pack) {
   return pairs;
 }
 
+/** A deterministic random function in [0, 1) so a seed string reproduces the same tasks. */
 export function seededRandom(seed) {
   let state = 2166136261;
   for (const char of seed) {
@@ -371,6 +373,7 @@ function menuKey(choices) {
   return choices.map(({ text }) => text).sort().join('\u0000');
 }
 
+/** Pick a task, avoiding the previous start/destination pair when another pair is available. */
 export function chooseTask(pool, random, previousTaskPair = null) {
   if (!pool.length) throw new Error('No playable tasks are available.');
   const alternatives = pool.filter((pair) => !previousTaskPair ||
@@ -399,6 +402,7 @@ export function choiceText(task, instructionIndex, choiceIndex) {
     : text;
 }
 
+/** Compose the directions sentence from the learner's choices for each gap. */
 export function renderGapDirections(task, choices) {
   return task.templates.map((template, instructionIndex) => {
     const body = template.parts.map((part, partIndex) => {
@@ -413,6 +417,7 @@ export function renderGapDirections(task, choices) {
   }).join(' ');
 }
 
+/** Parse and simulate one answer, then score it against the task's route. */
 export function evaluateDirections(town, pack, task, text) {
   const townIndex = createTownIndex(town);
   const parsed = pack.parse(text, town);

@@ -2,33 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTownIndex } from '../src/core/town-index.js';
 import { getSegmentDirection, turnHeading } from '../src/core/directions.js';
-
-function makeTown() {
-  return {
-    junctions: [
-      { id: 'a', x: 0, y: 0 },
-      { id: 'b', x: 10, y: 0 },
-      { id: 'c', x: 10, y: -10 },
-      { id: 'd', x: 10, y: 10 },
-    ],
-    segments: [
-      { id: 'ab', from: 'a', to: 'b', length: 5, kind: 'street', streetId: 'main' },
-      { id: 'bc', from: 'b', to: 'c', length: 10, kind: 'bridge', riverAdjacent: true, streetId: 'hill' },
-      { id: 'bd', from: 'b', to: 'd', length: 8, kind: 'street', streetId: 'main' },
-    ],
-    landmarks: [
-      { id: 'station', kind: 'station', anchor: { type: 'junction', junctionId: 'b' } },
-      {
-        id: 'cafe',
-        kind: 'cafe',
-        anchor: { type: 'segment', segmentId: 'ab', position: 0.5, side: 'left' },
-      },
-    ],
-  };
-}
+import { makeSmallTown } from './fixtures/town.js';
 
 test('indexes entities by id and street', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.equal(index.junctionsById.get('a').x, 0);
   assert.equal(index.segmentsById.get('bc').kind, 'bridge');
@@ -37,7 +14,7 @@ test('indexes entities by id and street', () => {
 });
 
 test('indexes exits by junction and direction', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.equal(index.segmentAt('b', 'north').id, 'bc');
   assert.equal(index.segmentAt('b', 'west').id, 'ab');
@@ -45,7 +22,7 @@ test('indexes exits by junction and direction', () => {
 });
 
 test('resolves landmark anchors to locations in both directions', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.deepEqual(index.landmarkLocationsById.get('station'), {
     type: 'junction',
@@ -63,7 +40,7 @@ test('resolves landmark anchors to locations in both directions', () => {
 });
 
 test('resolveLocation normalizes valid locations and rejects invalid ones', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.deepEqual(index.resolveLocation({ type: 'junction', junctionId: 'a' }), {
     type: 'junction',
@@ -83,7 +60,7 @@ test('resolveLocation normalizes valid locations and rejects invalid ones', () =
 });
 
 test('sameLocation compares resolved points exactly', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.equal(
     index.sameLocation({ type: 'junction', junctionId: 'a' }, { type: 'junction', junctionId: 'a' }),
@@ -103,7 +80,7 @@ test('sameLocation compares resolved points exactly', () => {
 });
 
 test('gets traversals from junctions in either segment orientation', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.deepEqual(index.traversalFrom({ type: 'junction', junctionId: 'a' }, 'east'), {
     segmentId: 'ab',
@@ -128,7 +105,7 @@ test('gets traversals from junctions in either segment orientation', () => {
 });
 
 test('traverses from segment positions and reports blocked directions', () => {
-  const index = createTownIndex(makeTown());
+  const index = createTownIndex(makeSmallTown());
 
   assert.equal(index.traversalFrom({ type: 'junction', junctionId: 'a' }, 'north'), null);
   assert.deepEqual(index.traversalFrom({ type: 'segment', segmentId: 'ab', position: 0.5 }, 'east'), {
@@ -148,7 +125,7 @@ test('traverses from segment positions and reports blocked directions', () => {
 });
 
 test('carries the validation verdict without enforcing it', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   const index = createTownIndex(town);
   assert.equal(index.validation.valid, true);
 

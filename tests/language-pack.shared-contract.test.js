@@ -3,31 +3,11 @@ import assert from 'node:assert/strict';
 import { LANGUAGES } from '../src/languages/index.js';
 import { germanMapLabels } from '../src/languages/de/map-labels.js';
 import { riversideGridTown as town } from '../src/maps/riverside-grid.js';
+import { PACK_KEYS } from '../src/languages/shared/index.js';
+import { ROUND_TRIP_INSTRUCTIONS } from './fixtures/instructions.js';
 
 // The renderer's sign vocabulary is fixed by the illustrations; the German labels are the complete reference.
 const SIGN_KEYS = Object.keys(germanMapLabels.signs);
-const PACK_KEYS = ['gapFillTemplates', 'labels', 'normalize', 'parse', 'render', 'taskQuestion'];
-
-const market = town.landmarks.find(({ kind }) => kind === 'market');
-const station = town.landmarks.find(({ kind }) => kind === 'station');
-const cafe = town.landmarks.find(({ name }) => name === 'Brückenkante');
-
-// Landmark ids are language-independent, so one list serves every pack.
-const ROUND_TRIP = [
-  { type: 'TURN', turn: 'left' },
-  { type: 'TURN', turn: 'right' },
-  { type: 'TURN', turn: 'around' },
-  { type: 'STRAIGHT' },
-  { type: 'TAKE_NTH', n: 12, side: 'right' },
-  { type: 'TURN_AT', landmark: market.id, side: 'left' },
-  { type: 'UNTIL', landmark: station.id },
-  { type: 'UNTIL', target: 'junction' },
-  { type: 'PASS', landmark: cafe.id },
-  { type: 'CROSS', kind: 'bridge' },
-  { type: 'CROSS', kind: 'street' },
-  { type: 'ALONG', feature: 'river' },
-  { type: 'ARRIVE' },
-];
 
 function fill(template) {
   const body = template.parts
@@ -54,23 +34,23 @@ for (const [code, { pack }] of Object.entries(LANGUAGES)) {
   });
 
   test(`${code}: render then parse round-trips every instruction form`, () => {
-    for (const instruction of ROUND_TRIP) {
+    for (const instruction of ROUND_TRIP_INSTRUCTIONS) {
       const text = pack.render([instruction], town);
       const result = pack.parse(text, town);
       assert.equal(result.success, true, text);
       assert.deepEqual(result.instructions, [instruction], text);
     }
-    const directions = pack.render(ROUND_TRIP, town);
+    const directions = pack.render(ROUND_TRIP_INSTRUCTIONS, town);
     const result = pack.parse(directions, town);
     assert.equal(result.success, true, directions);
-    assert.deepEqual(result.instructions, ROUND_TRIP, directions);
+    assert.deepEqual(result.instructions, ROUND_TRIP_INSTRUCTIONS, directions);
     assert.deepEqual(result.diagnostics, [], directions);
   });
 
   test(`${code}: filled gap-fill templates equal render`, () => {
     assert.equal(
-      pack.gapFillTemplates(ROUND_TRIP, town).map(fill).join(' '),
-      pack.render(ROUND_TRIP, town),
+      pack.gapFillTemplates(ROUND_TRIP_INSTRUCTIONS, town).map(fill).join(' '),
+      pack.render(ROUND_TRIP_INSTRUCTIONS, town),
     );
   });
 

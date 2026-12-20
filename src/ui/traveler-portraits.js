@@ -352,6 +352,7 @@ const PORTRAITS = [
 
 export const TRAVELER_PORTRAITS = Object.freeze(PORTRAITS);
 
+/** Pick a portrait deterministically from the supplied random function. */
 export function pickTravelerPortrait(random) {
   return TRAVELER_PORTRAITS[Math.floor(random() * TRAVELER_PORTRAITS.length)];
 }

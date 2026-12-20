@@ -77,6 +77,7 @@ function sharesJunctionAtIntersection(first, second, intersection, junctionsById
   });
 }
 
+/** Check a Town's shape, references and geometry, reporting every issue found. */
 export function validateTown(town) {
   const errors = [];
 

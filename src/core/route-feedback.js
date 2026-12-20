@@ -30,6 +30,7 @@ function modelCoverage(model) {
   return intervals;
 }
 
+/** Mark each attempted traversal as on or off the model route. */
 export function classifyRoute(attempted, model) {
   const coverage = modelCoverage(model);
   return attempted.map((traversal) => {
@@ -41,6 +42,7 @@ export function classifyRoute(attempted, model) {
   });
 }
 
+/** Overlay data for the map: styled attempted traversals plus an optional model route and stop point. */
 export function routeOverlay(attempted, model, { showModel = false, stop = null } = {}) {
   const routes = showModel ? [{ traversals: model, style: 'model' }] : [];
   for (const { traversal, onRoute } of classifyRoute(attempted, model)) {

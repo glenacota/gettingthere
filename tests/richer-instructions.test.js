@@ -3,13 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulateInstructions } from '../src/core/simulation.js';
 import { makeCoreTown } from './fixtures/town.js';
+import { junction, segment } from './fixtures/locations.js';
 
 // Fixture: s—a—b—c runs east. Side streets: a has north and south, b has
 // north only, c has north only. The cafe sits on segment ab, left of the
 // walker going east. The station is junction a, the market is junction b.
-
-const junction = (junctionId) => ({ type: 'junction', junctionId });
-const segment = (segmentId, position) => ({ type: 'segment', segmentId, position });
 
 test('TURN_AT_JUNCTION turns at the first intersection ahead', () => {
   const result = simulateInstructions(createTownIndex(makeCoreTown()),

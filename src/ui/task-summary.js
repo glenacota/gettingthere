@@ -1,5 +1,6 @@
 import { landmarkName } from './location-label.js';
 
+/** The start, heading and destination chips shown above a task. */
 export function taskSummary(task, labels) {
   return [
     { kind: 'start', label: 'Start', value: landmarkName(labels, task.start) },

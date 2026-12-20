@@ -4,6 +4,7 @@ import { FAILURE_REASONS } from './failure-reasons.js';
 import { isSide, otherSide } from './sides.js';
 import { isRecord } from './value-guards.js';
 
+/** Which side of the walker a landmark's left/right anchor appears on. */
 export function sideWhenWalking(anchorSide, traversal) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   if (walkingForward) return anchorSide;
@@ -31,6 +32,7 @@ function isAhead(position, fromPosition, toPosition) {
     : position < fromPosition && position > toPosition;
 }
 
+/** Follow instructions from the start anchor and report the final state, traversals and any failure. */
 export function simulateInstructions(townIndex, start, destination, startHeading, instructions) {
   const initialState = {
     location: isRecord(start) ? { ...start } : { type: 'invalid' },

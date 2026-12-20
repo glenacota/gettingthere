@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 
 import { simulateInstructions } from '../src/core/simulation.js';
 import { createTownIndex } from '../src/core/town-index.js';
+import { junction } from './fixtures/locations.js';
 import { makeCoreTown } from './fixtures/town.js';
-
-const junction = (junctionId) => ({ type: 'junction', junctionId });
 
 test('executes TURN and STRAIGHT from a junction', () => {
   const result = simulateInstructions(createTownIndex(makeCoreTown()),

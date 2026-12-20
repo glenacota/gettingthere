@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { planRoute } from './support/plan-route.js';
 import { createTownIndex } from '../src/core/town-index.js';
 import { shortestWalkDistance } from '../src/core/routing.js';
+import { junction, segment } from './fixtures/locations.js';
 
 function makeAlternativeRoutes(topLength, bottomLength) {
   return {
@@ -65,13 +66,7 @@ function makeLineTown() {
   };
 }
 
-function junction(junctionId) {
-  return { type: 'junction', junctionId };
-}
 
-function segment(segmentId, position) {
-  return { type: 'segment', segmentId, position };
-}
 
 test('shortest walk ignores turn count', () => {
   const town = makeAlternativeRoutes(30, 3);

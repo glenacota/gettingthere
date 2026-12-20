@@ -101,7 +101,7 @@ src/languages   one folder per language (de first)
 src/maps        Town data and validators
 src/ui          screens, map navigation, portraits
 tests/          node --test
-docs/           ADRs, specs, glossary, plan
+docs/           ADRs, specs, style guides, reports
 .github/        CI workflow (lint and tests)
 ```
 
@@ -109,9 +109,9 @@ docs/           ADRs, specs, glossary, plan
 
 ### Add a language
 
-1. Create `src/languages/<code>/` and export `labels`, `normalize`, `parse`, `render` and `gapFillTemplates`. `src/languages/de/` is the worked example.
+1. Create `src/languages/<code>/` and export `labels`, `normalize`, `parse`, `render`, `gapFillTemplates` and `taskQuestion`. `src/languages/de/` is the worked example.
 2. `labels` needs a string for every street ID and landmark kind, plus `signs` text for illustrations that show a sign. Missing or blank values throw instead of being skipped.
-3. Add the pack to `languagePacks` in `tests/language-pack.contract.test.js`. `render` followed by `parse` must round-trip for every instruction form.
+3. Register the pack in `LANGUAGES` in `src/languages/index.js`. `render` followed by `parse` must round-trip for every instruction form, checked by `tests/language-pack.shared-contract.test.js`.
 
 ### Add a Town
 
@@ -121,7 +121,7 @@ A Town is a hand-authored graph in `src/maps/`: junctions, cardinal street segme
 
 - `GLOSSARY.md` for the terms: Town, Junction, Landmark, Task, Directions and others.
 - `docs/adr/` for the decisions: parse-and-simulate, language packs as code, no build step, graph-based towns.
-- `docs/PLAN.md` for the milestones and rules, and `docs/specs/` for the design notes.
+- `docs/specs/` for the design notes and `docs/reports/` for audits.
 - `AGENTS.md` for conventions when working on the code with an AI agent.
 
 ## 🤗 OSS!

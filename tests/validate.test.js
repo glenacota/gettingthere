@@ -1,30 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateTown } from '../src/maps/validate.js';
-
-function makeTown() {
-  return {
-    junctions: [
-      { id: 'a', x: 0, y: 0 },
-      { id: 'b', x: 10, y: 0 },
-      { id: 'c', x: 10, y: -10 },
-      { id: 'd', x: 10, y: 10 },
-    ],
-    segments: [
-      { id: 'ab', from: 'a', to: 'b', length: 5, kind: 'street' },
-      { id: 'bc', from: 'b', to: 'c', length: 10, kind: 'bridge', riverAdjacent: true },
-      { id: 'bd', from: 'b', to: 'd', length: 8, kind: 'street' },
-    ],
-    landmarks: [
-      { id: 'station', kind: 'station', anchor: { type: 'junction', junctionId: 'b' } },
-      {
-        id: 'cafe',
-        kind: 'cafe',
-        anchor: { type: 'segment', segmentId: 'ab', position: 0.5, side: 'left' },
-      },
-    ],
-  };
-}
+import { makeSmallTown } from './fixtures/town.js';
 
 function errorCodes(town) {
   return validateTown(town).errors.map(({ code }) => code);
@@ -52,7 +29,7 @@ function makeCrossingTown(crossingKind) {
 }
 
 test('validates a connected Town with junction and segment landmarks', () => {
-  assert.deepEqual(validateTown(makeTown()), { valid: true, errors: [] });
+  assert.deepEqual(validateTown(makeSmallTown()), { valid: true, errors: [] });
 });
 
 test('rejects non-Town input and missing collections explicitly', () => {
@@ -67,7 +44,7 @@ test('rejects non-Town input and missing collections explicitly', () => {
 });
 
 test('rejects invalid segment references, lengths, and kinds', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.segments[0].from = 'missing';
   town.segments[1].length = 0;
   town.segments[2].kind = 'river';
@@ -79,7 +56,7 @@ test('rejects invalid segment references, lengths, and kinds', () => {
 });
 
 test('rejects non-finite geometry and malformed river markers', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.junctions[0].x = Number.NaN;
   town.segments[0].length = Number.POSITIVE_INFINITY;
   town.segments[0].riverAdjacent = 'yes';
@@ -91,7 +68,7 @@ test('rejects non-finite geometry and malformed river markers', () => {
 });
 
 test('rejects non-cardinal segments and duplicate exits', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.junctions.push({ id: 'e', x: 10, y: -20 });
   town.segments.push({ id: 'be', from: 'b', to: 'e', length: 12, kind: 'street' });
   town.segments[0].to = 'd';
@@ -102,7 +79,7 @@ test('rejects non-cardinal segments and duplicate exits', () => {
 });
 
 test('rejects overlapping segments', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.segments.push({ id: 'ab-copy', from: 'a', to: 'b', length: 5, kind: 'street' });
 
   const codes = errorCodes(town);
@@ -111,7 +88,7 @@ test('rejects overlapping segments', () => {
 });
 
 test('rejects disconnected junctions', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.junctions.push({ id: 'isolated', x: 30, y: 30 });
 
   assert.ok(errorCodes(town).includes('DISCONNECTED_TOWN'));
@@ -126,7 +103,7 @@ test('allows a geometric crossing only when a bridge marks it grade-separated', 
 });
 
 test('rejects invalid landmark anchors, positions, and sides', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.landmarks[0].anchor.junctionId = 'missing';
   town.landmarks[1].anchor.position = 1;
   town.landmarks[1].anchor.side = 'above';
@@ -138,7 +115,7 @@ test('rejects invalid landmark anchors, positions, and sides', () => {
 });
 
 test('rejects duplicate IDs across Town entities', () => {
-  const town = makeTown();
+  const town = makeSmallTown();
   town.landmarks[0].id = 'ab';
 
   assert.ok(errorCodes(town).includes('DUPLICATE_ID'));

@@ -1,10 +1,12 @@
 import { createTownIndex } from '../core/town-index.js';
 
+/** The display name for a landmark, including its proper name when it has one. */
 export function landmarkName(labels, landmark) {
   const label = labels.landmarks[landmark.kind];
   return landmark.name ? `${label} ${landmark.name}` : label;
 }
 
+/** A learner-facing phrase for a walker's current position. */
 export function describeLocation(town, labels, location) {
   // Describing one location is rare (feedback only), so the index is built here
   // rather than threaded through the render path.

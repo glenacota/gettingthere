@@ -139,6 +139,10 @@ const RIVER_WIDTH = 3.2;
 const RIVER_CORE_RATIO = 0.6;
 
 function getRiverPoints(town, project, width, height) {
+  // The river path ends inside the map, so extend its first and last markers to the
+  // viewport edge: take the axis the river runs along, then slide each endpoint along
+  // that edge by interpolating from its neighbour. The result lets the drawn river
+  // reach the border instead of stopping short.
   const points = town.river.map(project);
   const first = points[0];
   const second = points[1];
@@ -735,6 +739,7 @@ function drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, d
   context.fill();
 }
 
+/** Draw the Town map at the given size and return the geometry that labels and markers are placed from. */
 export function renderTownMap(canvas, town, labels, { width, height, pixelRatio = 1, overlay = null, layout = null, drawMarkers = true } = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') {
     throw new TypeError('A Canvas element is required.');

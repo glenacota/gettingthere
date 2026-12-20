@@ -3,9 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planRoute } from './support/plan-route.js';
 import { simulateInstructions } from '../src/core/simulation.js';
+import { junction } from './fixtures/locations.js';
 import { makeCoreTown } from './fixtures/town.js';
-
-const junction = (junctionId) => ({ type: 'junction', junctionId });
 
 test('route and instruction replay agree on junction destination and traversals', () => {
   const town = makeCoreTown();

@@ -222,6 +222,7 @@ function validateLandmarkAnchors(landmarks, errors) {
   }
 }
 
+/** Validate a Town and the extra rules that make it playable, reporting every issue found. */
 export function validatePlayableTown(town) {
   const result = validateTown(town);
   const errors = [...result.errors];

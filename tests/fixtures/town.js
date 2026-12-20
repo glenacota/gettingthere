@@ -1,3 +1,28 @@
+/** A four-junction Town with a bridge, a segment landmark and a junction landmark. */
+export function makeSmallTown() {
+  return {
+    junctions: [
+      { id: 'a', x: 0, y: 0 },
+      { id: 'b', x: 10, y: 0 },
+      { id: 'c', x: 10, y: -10 },
+      { id: 'd', x: 10, y: 10 },
+    ],
+    segments: [
+      { id: 'ab', from: 'a', to: 'b', length: 5, kind: 'street', streetId: 'main' },
+      { id: 'bc', from: 'b', to: 'c', length: 10, kind: 'bridge', riverAdjacent: true, streetId: 'hill' },
+      { id: 'bd', from: 'b', to: 'd', length: 8, kind: 'street', streetId: 'main' },
+    ],
+    landmarks: [
+      { id: 'station', kind: 'station', anchor: { type: 'junction', junctionId: 'b' } },
+      {
+        id: 'cafe',
+        kind: 'cafe',
+        anchor: { type: 'segment', segmentId: 'ab', position: 0.5, side: 'left' },
+      },
+    ],
+  };
+}
+
 export function makeCoreTown() {
   return {
     junctions: [

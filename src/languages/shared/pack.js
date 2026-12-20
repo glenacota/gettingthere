@@ -3,6 +3,11 @@ import { createParse } from './parse-pipeline.js';
 import { createRender } from './render-pipeline.js';
 import { createTypoSuggestion } from './typo-search.js';
 
+/** The keys every language pack exposes; together they are the pack contract. */
+export const PACK_KEYS = Object.freeze([
+  'gapFillTemplates', 'labels', 'normalize', 'parse', 'render', 'taskQuestion',
+]);
+
 /**
  * Assemble one language pack from its hooks.
  *
