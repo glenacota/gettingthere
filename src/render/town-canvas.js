@@ -3,7 +3,7 @@ import { isRecord } from '../core/value-guards.js';
 import { validatePlayableTown } from '../maps/validate-playable-town.js';
 import { drawLandmarkArt } from './landmark-art.js';
 
-const palette = Object.freeze({
+const PALETTE = Object.freeze({
   paper: '#DCEBCF',
   ink: '#48565A',
   water: '#A7DCE8',
@@ -12,6 +12,13 @@ const palette = Object.freeze({
   bridge: '#D4B895',
   landmark: '#C18B38',
   flag: '#EF8A2B',
+  leader: '#85968B',
+  signPost: '#7d4f2d',
+  signBoard: '#fff8e6',
+  treeTrunk: '#8A745B',
+  treeCanopy: '#83B98B',
+  bench: '#a86e44',
+  sail: '#fcfbf8',
 });
 
 const ROUTE = Object.freeze({
@@ -20,6 +27,18 @@ const ROUTE = Object.freeze({
   marker: '#ffffff',
   onRoute: '#1f7a77',
   offRoute: '#b8432c',
+});
+
+// Road strokes are drawn outline-first, then surface. Label collision boxes use the outline.
+const ROAD_STYLES = Object.freeze({
+  street: Object.freeze({
+    outline: (scale) => Math.max(7, scale * 0.42),
+    surface: (scale) => Math.max(4, scale * 0.28),
+  }),
+  bridge: Object.freeze({
+    outline: (scale) => Math.max(11, scale * 0.68),
+    surface: (scale) => Math.max(7, scale * 0.48),
+  }),
 });
 
 function makeError(message, code, issues = []) {
@@ -168,12 +187,12 @@ function drawRiver(context, town, project, scale, width, height) {
   context.lineJoin = 'round';
 
   traceRiver(context, start, points, end);
-  context.strokeStyle = palette.water;
+  context.strokeStyle = PALETTE.water;
   context.lineWidth = riverWidth;
   context.stroke();
 
   traceRiver(context, start, points, end);
-  context.strokeStyle = palette.waterLight;
+  context.strokeStyle = PALETTE.waterLight;
   context.lineWidth = riverWidth * RIVER_CORE_RATIO;
   context.stroke();
 
@@ -181,9 +200,9 @@ function drawRiver(context, town, project, scale, width, height) {
     start: { point: start, inside: points[0] },
     end: { point: end, inside: last },
     width: riverWidth,
-    color: palette.water,
+    color: PALETTE.water,
     coreWidth: riverWidth * RIVER_CORE_RATIO,
-    coreColor: palette.waterLight,
+    coreColor: PALETTE.waterLight,
   };
 }
 
@@ -196,9 +215,9 @@ function drawHarborBoat(context, town, project, scale) {
   const size = scale * RIVER_WIDTH * 0.55;
   context.save();
   context.translate(point.x, point.y);
-  context.strokeStyle = palette.ink;
+  context.strokeStyle = PALETTE.ink;
   context.lineWidth = Math.max(1, size * 0.035);
-  context.fillStyle = palette.flag;
+  context.fillStyle = PALETTE.flag;
   context.beginPath();
   context.moveTo(-size / 2, size * 0.25);
   context.lineTo(size / 2, size * 0.25);
@@ -207,7 +226,7 @@ function drawHarborBoat(context, town, project, scale) {
   context.closePath();
   context.fill();
   context.stroke();
-  context.fillStyle = '#fcfbf8';
+  context.fillStyle = PALETTE.sail;
   context.beginPath();
   context.moveTo(0, -size * 0.42);
   context.lineTo(0, size * 0.2);
@@ -222,8 +241,9 @@ function drawStreets(context, town, junctionsById, project, scale) {
   for (const segment of town.segments) {
     if (segment.kind !== 'street') continue;
     const { from, to } = projectSegment(segment, junctionsById, project);
-    strokeLine(context, from, to, palette.ink, Math.max(7, scale * 0.42));
-    strokeLine(context, from, to, palette.road, Math.max(4, scale * 0.28));
+    const { outline, surface } = ROAD_STYLES.street;
+    strokeLine(context, from, to, PALETTE.ink, outline(scale));
+    strokeLine(context, from, to, PALETTE.road, surface(scale));
   }
 }
 
@@ -231,11 +251,12 @@ function drawBridges(context, town, junctionsById, project, scale) {
   for (const segment of town.segments) {
     if (segment.kind !== 'bridge') continue;
     const { from, to } = projectSegment(segment, junctionsById, project);
-    strokeLine(context, from, to, palette.ink, Math.max(11, scale * 0.68));
-    strokeLine(context, from, to, palette.bridge, Math.max(7, scale * 0.48));
+    const { outline, surface } = ROAD_STYLES.bridge;
+    strokeLine(context, from, to, PALETTE.ink, outline(scale));
+    strokeLine(context, from, to, PALETTE.bridge, surface(scale));
     context.save();
     context.setLineDash([3, 4]);
-    strokeLine(context, from, to, palette.paper, 1.5);
+    strokeLine(context, from, to, PALETTE.paper, 1.5);
     context.restore();
   }
 }
@@ -245,9 +266,9 @@ function drawJunctions(context, town, project) {
     const point = project(junction);
     context.beginPath();
     context.arc(point.x, point.y, 4.5, 0, Math.PI * 2);
-    context.fillStyle = palette.paper;
+    context.fillStyle = PALETTE.paper;
     context.fill();
-    context.strokeStyle = palette.ink;
+    context.strokeStyle = PALETTE.ink;
     context.lineWidth = 1.5;
     context.stroke();
   }
@@ -278,10 +299,10 @@ function getLandmarkPoint(landmark, town, junctionsById, project) {
 
 function drawTextWithHalo(context, text, x, y) {
   context.lineJoin = 'round';
-  context.strokeStyle = palette.paper;
+  context.strokeStyle = PALETTE.paper;
   context.lineWidth = 2.5;
   context.strokeText(text, x, y);
-  context.fillStyle = palette.ink;
+  context.fillStyle = PALETTE.ink;
   context.fillText(text, x, y);
 }
 
@@ -299,16 +320,16 @@ function drawLandmarks(context, town, junctionsById, project) {
       : anchorPoint;
 
     if (normal) {
-      strokeLine(context, anchorPoint, marker, palette.ink, 1.25);
+      strokeLine(context, anchorPoint, marker, PALETTE.ink, 1.25);
     }
 
     context.beginPath();
     context.arc(marker.x, marker.y, 6, 0, Math.PI * 2);
-    context.fillStyle = palette.ink;
+    context.fillStyle = PALETTE.ink;
     context.fill();
     context.beginPath();
     context.arc(marker.x, marker.y, 3.5, 0, Math.PI * 2);
-    context.fillStyle = palette.landmark;
+    context.fillStyle = PALETTE.landmark;
     context.fill();
 
     labelPositions.push({
@@ -352,9 +373,7 @@ function isInsideViewport(box, width, height) {
 function getRoadBoxes(town, junctionsById, project, scale) {
   return town.segments.map((segment) => {
     const { from, to } = projectSegment(segment, junctionsById, project);
-    const halfWidth = segment.kind === 'bridge'
-      ? Math.max(11, scale * 0.68) / 2
-      : Math.max(7, scale * 0.42) / 2;
+    const halfWidth = ROAD_STYLES[segment.kind].outline(scale) / 2;
     return {
       left: Math.min(from.x, to.x) - halfWidth,
       right: Math.max(from.x, to.x) + halfWidth,
@@ -364,21 +383,29 @@ function getRoadBoxes(town, junctionsById, project, scale) {
   });
 }
 
+// Prefer off-center spots that keep street names clear of landmarks; the middle is the fallback.
+const LABEL_POSITIONS = Object.freeze([0.35, 0.65, 0.4, 0.6, 0.5]);
+
+function distanceToNearest(position, occupied) {
+  return Math.min(...occupied.map((other) => Math.abs(position - other)));
+}
+
 function chooseLabelPosition(segment, landmarks) {
   const occupied = landmarks
-    .filter(
-      ({ anchor }) =>
-        anchor.type === 'segment' && anchor.segmentId === segment.id,
-    )
+    .filter(({ anchor }) => anchor.type === 'segment' && anchor.segmentId === segment.id)
     .map(({ anchor }) => anchor.position);
 
   if (occupied.length === 0) return 0.5;
-  const candidates = [0.35, 0.65, 0.4, 0.6, 0.5];
-  return candidates.reduce((best, candidate) => {
-    const distance = Math.min(...occupied.map((position) => Math.abs(candidate - position)));
-    const bestDistance = Math.min(...occupied.map((position) => Math.abs(best - position)));
-    return distance > bestDistance ? candidate : best;
-  });
+  let best = LABEL_POSITIONS[0];
+  let bestDistance = distanceToNearest(best, occupied);
+  for (const candidate of LABEL_POSITIONS.slice(1)) {
+    const candidateDistance = distanceToNearest(candidate, occupied);
+    if (candidateDistance > bestDistance) {
+      best = candidate;
+      bestDistance = candidateDistance;
+    }
+  }
+  return best;
 }
 
 function orderedStreetSegments(town, streetId) {
@@ -407,8 +434,16 @@ function orderedStreetSegments(town, streetId) {
   return ordered;
 }
 
-function drawStreetLabels(context, town, labels, junctionsById, project, scale, draw = true, targets = null) {
-  const labelBoxes = [];
+// Street names shrink to fit their segment, within readable bounds.
+const STREET_LABEL = Object.freeze({
+  minFontSize: 8,
+  maxFontSize: 13,
+  fontScale: 0.62,
+  edgeInset: 14,
+});
+
+function layoutStreetLabels(context, town, labels, junctionsById, project, scale) {
+  const entries = [];
   for (const street of town.streets) {
     const segments = orderedStreetSegments(town, street.id);
     for (const [index, segment] of segments.entries()) {
@@ -416,43 +451,49 @@ function drawStreetLabels(context, town, labels, junctionsById, project, scale, 
       const position = chooseLabelPosition(segment, town.landmarks);
       const from = junctionsById.get(segment.from);
       const to = junctionsById.get(segment.to);
-      const worldPoint = {
+      const point = project({
         x: from.x + (to.x - from.x) * position,
         y: from.y + (to.y - from.y) * position,
-      };
-      const point = project(worldPoint);
+      });
       const projected = projectSegment(segment, junctionsById, project);
       const segmentLength = Math.hypot(
         projected.to.x - projected.from.x,
         projected.to.y - projected.from.y,
       );
       const text = labels.streets[street.id];
-      let fontSize = Math.max(8, Math.min(13, scale * 0.62));
+      let fontSize = Math.max(
+        STREET_LABEL.minFontSize,
+        Math.min(STREET_LABEL.maxFontSize, scale * STREET_LABEL.fontScale),
+      );
       context.font = `600 ${fontSize}px system-ui, sans-serif`;
-      const availableWidth = Math.max(1, segmentLength - 14);
+      const availableWidth = Math.max(1, segmentLength - STREET_LABEL.edgeInset);
       const textWidth = context.measureText(text).width;
       if (textWidth > availableWidth) {
         fontSize *= availableWidth / textWidth;
         context.font = `600 ${fontSize}px system-ui, sans-serif`;
       }
-
       const rotation = from.x === to.x ? -Math.PI / 2 : 0;
-      if (draw) {
-        context.save();
-        context.translate(point.x, point.y);
-        if (rotation !== 0) context.rotate(rotation);
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        drawTextWithHalo(context, text, 0, 0);
-        context.restore();
-      }
-
-      const box = getTextBox(context, text, point.x, point.y, 'center', fontSize, rotation);
-      labelBoxes.push(box);
-      if (draw) targets?.push({ text, box, fontSize });
+      entries.push({
+        text,
+        point,
+        fontSize,
+        rotation,
+        box: getTextBox(context, text, point.x, point.y, 'center', fontSize, rotation),
+      });
     }
   }
-  return labelBoxes;
+  return entries;
+}
+
+function paintStreetLabel(context, { text, point, fontSize, rotation }) {
+  context.save();
+  context.translate(point.x, point.y);
+  if (rotation !== 0) context.rotate(rotation);
+  context.font = `600 ${fontSize}px system-ui, sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  drawTextWithHalo(context, text, 0, 0);
+  context.restore();
 }
 
 function distanceToRiver(point, river, project) {
@@ -466,6 +507,20 @@ function distanceToRiver(point, river, project) {
     return Math.hypot(point.x - from.x - position * dx, point.y - from.y - position * dy);
   }));
 }
+
+// Try the largest illustration first, then shrink until one fits between roads and labels.
+const ILLUSTRATION_SIZES = Object.freeze([112, 96, 80, 64, 54, 42, 32, 22]);
+// Placement distances from the marker, nearest first. The harbor hugs the river.
+const PLACEMENT_DISTANCES = Object.freeze({
+  harbor: Object.freeze([24, 36, 48, 54, 60, 72, 96, 120, 144, 168, 192]),
+  default: Object.freeze([72, 96, 120, 144, 168, 192, 240, 288, 336, 384, 480]),
+});
+// Clockwise from north; sorted per landmark so the illustration leans away from its street.
+const PLACEMENT_DIRECTIONS = Object.freeze([
+  Object.freeze([0, -1]), Object.freeze([1, -1]), Object.freeze([1, 0]), Object.freeze([1, 1]),
+  Object.freeze([0, 1]), Object.freeze([-1, 1]), Object.freeze([-1, 0]), Object.freeze([-1, -1]),
+]);
+const LABEL_FONT_SIZE = 12;
 
 function drawLandmarkIllustrations(context, town, labels, junctionsById, project, scale, positions, labelBoxes, width, height) {
   const riverPoints = getRiverPoints(town, project, width, height);
@@ -485,25 +540,21 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
       };
     }),
   ];
-  const directions = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
   const targets = [];
 
   for (const { landmark, marker, normal } of positions) {
     const text = landmark.name
       ? `${labels.landmarks[landmark.kind]} ${landmark.name}`
       : labels.landmarks[landmark.kind];
-    const fontSize = 12;
+    const fontSize = LABEL_FONT_SIZE;
     context.font = `600 ${fontSize}px system-ui, sans-serif`;
-    const ordered = [...directions].sort((a, b) => normal
+    const ordered = [...PLACEMENT_DIRECTIONS].sort((a, b) => normal
       ? (b[0] * normal.x + b[1] * normal.y) - (a[0] * normal.x + a[1] * normal.y)
       : 0);
     let selected = null;
     let bestHarborDistance = Infinity;
-    const sizes = [112, 96, 80, 64, 54, 42, 32, 22];
-    for (const size of sizes) {
-      const distances = landmark.kind === 'harbor'
-        ? [24, 36, 48, 54, 60, 72, 96, 120, 144, 168, 192]
-        : [72, 96, 120, 144, 168, 192, 240, 288, 336, 384, 480];
+    for (const size of ILLUSTRATION_SIZES) {
+      const distances = PLACEMENT_DISTANCES[landmark.kind] ?? PLACEMENT_DISTANCES.default;
       for (const distance of distances) {
         for (const [dx, dy] of ordered) {
           const center = { x: marker.x + dx * distance, y: marker.y + dy * distance };
@@ -535,7 +586,7 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
       x: Math.max(selected.box.left, Math.min(marker.x, selected.box.right)),
       y: Math.max(selected.box.top, Math.min(marker.y, selected.box.bottom)),
     };
-    strokeLine(context, marker, edge, '#85968B', 1);
+    strokeLine(context, marker, edge, PALETTE.leader, 1);
     drawLandmarkArt(context, landmark.kind, selected.box.left, selected.box.top, selected.size, labels.signs);
     context.font = `600 ${fontSize}px system-ui, sans-serif`;
     context.textAlign = 'center';
@@ -560,9 +611,9 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
     const y = entrance.y + dy;
     const box = { left: x - signWidth / 2, right: x + signWidth / 2, top: y - 32, bottom: y + 48 };
     if (!isInsideViewport(box, width, height) || occupied.some((other) => overlaps(box, other, 8))) continue;
-    strokeLine(context, { x: x - 60, y: y + 10 }, { x: x - 60, y: y + 46 }, '#7d4f2d', 8);
-    strokeLine(context, { x: x + 60, y: y + 10 }, { x: x + 60, y: y + 46 }, '#7d4f2d', 8);
-    context.fillStyle = '#fff8e6';
+    strokeLine(context, { x: x - 60, y: y + 10 }, { x: x - 60, y: y + 46 }, PALETTE.signPost, 8);
+    strokeLine(context, { x: x + 60, y: y + 10 }, { x: x + 60, y: y + 46 }, PALETTE.signPost, 8);
+    context.fillStyle = PALETTE.signBoard;
     context.fillRect(box.left, y - 32, signWidth, 50);
     context.font = 'bold 28px system-ui, sans-serif';
     context.textAlign = 'center';
@@ -580,25 +631,25 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
       if (occupied.some((other) => overlaps(box, other, 8))) continue;
       const kind = (row + column) % 4;
       if (kind === 0) {
-        strokeLine(context, { x, y: y + 1 }, { x, y: y + 12 }, '#8A745B', 2);
-        context.fillStyle = '#83B98B';
+        strokeLine(context, { x, y: y + 1 }, { x, y: y + 12 }, PALETTE.treeTrunk, 2);
+        context.fillStyle = PALETTE.treeCanopy;
         context.beginPath();
         context.arc(x, y, 8, 0, Math.PI * 2);
         context.fill();
       } else if (kind === 1) {
-        context.fillStyle = '#83B98B';
+        context.fillStyle = PALETTE.treeCanopy;
         for (const offset of [-7, 0, 7]) {
           context.beginPath();
           context.arc(x + offset, y + 5, 6, 0, Math.PI * 2);
           context.fill();
         }
       } else if (kind === 2) {
-        strokeLine(context, { x: x - 11, y: y + 3 }, { x: x + 11, y: y + 3 }, '#a86e44', 4);
+        strokeLine(context, { x: x - 11, y: y + 3 }, { x: x + 11, y: y + 3 }, PALETTE.bench, 4);
         for (const offset of [-8, 8]) {
-          strokeLine(context, { x: x + offset, y: y + 5 }, { x: x + offset, y: y + 12 }, '#7d4f2d', 2);
+          strokeLine(context, { x: x + offset, y: y + 5 }, { x: x + offset, y: y + 12 }, PALETTE.signPost, 2);
         }
       } else {
-        context.fillStyle = palette.flag;
+        context.fillStyle = PALETTE.flag;
         for (const [dx, dy] of [[-8, 4], [0, 0], [8, 5]]) {
           context.beginPath();
           context.arc(x + dx, y + dy, 3, 0, Math.PI * 2);
@@ -715,7 +766,7 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   const layoutHeight = layout?.height ?? height * layoutScale;
   const zoom = width / layoutWidth;
   context.setTransform(pixelRatio * zoom, 0, 0, pixelRatio * zoom, 0, 0);
-  context.fillStyle = palette.paper;
+  context.fillStyle = PALETTE.paper;
   context.fillRect(0, 0, layoutWidth, layoutHeight);
 
   const { project, scale } = getMapProjection(town, layoutWidth, layoutHeight);
@@ -727,10 +778,24 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
   drawBridges(context, town, junctionsById, project, scale);
   drawJunctions(context, town, project);
   const landmarkLabels = drawLandmarks(context, town, junctionsById, project);
-  const streetLabelBoxes = drawStreetLabels(context, town, labels, junctionsById, project, scale, false);
-  const landmarkTargets = drawLandmarkIllustrations(context, town, labels, junctionsById, project, scale, landmarkLabels, streetLabelBoxes, layoutWidth, layoutHeight);
+  const streetLabels = layoutStreetLabels(context, town, labels, junctionsById, project, scale);
+  const landmarkTargets = drawLandmarkIllustrations(
+    context,
+    town,
+    labels,
+    junctionsById,
+    project,
+    scale,
+    landmarkLabels,
+    streetLabels.map(({ box }) => box),
+    layoutWidth,
+    layoutHeight,
+  );
   const targets = [];
-  drawStreetLabels(context, town, labels, junctionsById, project, scale, true, targets);
+  for (const label of streetLabels) {
+    paintStreetLabel(context, label);
+    targets.push({ text: label.text, box: label.box, fontSize: label.fontSize });
+  }
   targets.push(...landmarkTargets);
   if (overlay) drawTaskOverlay(context, town, junctionsById, project, overlay, zoom, drawMarkers);
   return {

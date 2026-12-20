@@ -109,7 +109,7 @@ function detailRoundedRect(context, x, y, width, height, radius) {
 
 function detailEllipsePath(context, x, y, radiusX, radiusY, start = 0, end = Math.PI * 2) {
   const steps = Math.max(12, Math.ceil(Math.abs(end - start) * 8));
-  for (let step = 0; step <= steps; step++) {
+  for (let step = 0; step <= steps; step += 1) {
     const angle = start + (end - start) * step / steps;
     const pointX = x + Math.cos(angle) * radiusX;
     const pointY = y + Math.sin(angle) * radiusY;
@@ -178,8 +178,8 @@ function detailWindow(context, x, y, width, height, fill = DETAIL_COLORS.sky, ar
 }
 
 function detailWindowGrid(context, x, y, columns, rows, width, height, gapX, gapY, fill = DETAIL_COLORS.sky, arched = false) {
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
       detailWindow(context, x + column * (width + gapX), y + row * (height + gapY), width, height, fill, arched);
     }
   }
@@ -243,7 +243,7 @@ function detailBrickLines(context, x, y, width, height, rows = 4) {
   context.save();
   context.strokeStyle = 'rgba(38, 41, 46, 0.22)';
   context.lineWidth = 1.2;
-  for (let row = 1; row < rows; row++) {
+  for (let row = 1; row < rows; row += 1) {
     const lineY = y + (height / rows) * row;
     context.beginPath();
     context.moveTo(x + 4, lineY);
@@ -299,14 +299,14 @@ function drawDetailedLandmark(context, kind, signs) {
       context.fillStyle = p.skyLight;
       context.beginPath(); context.arc(80, 64, 34, Math.PI, 0); context.closePath(); context.fill(); context.stroke();
       context.save(); context.strokeStyle = p.navy; context.lineWidth = 1.5;
-      for (let i = -2; i <= 2; i++) {
+      for (let i = -2; i <= 2; i += 1) {
         context.beginPath(); context.moveTo(80, 64); context.lineTo(80 + i * 12, 34 + Math.abs(i) * 4); context.stroke();
       }
       context.restore();
       detailBox(context, 64, 42, 32, 24, p.sand, 2); detailClock(context, 80, 54, 9);
-      for (let i = 0; i < 4; i++) detailWindow(context, 28 + i * 28, 76, 20, 32, p.sandDark, true, false);
+      for (let i = 0; i < 4; i += 1) detailWindow(context, 28 + i * 28, 76, 20, 32, p.sandDark, true, false);
       detailBox(context, 22, 112, 114, 18, p.white, 6); detailBox(context, 22, 121, 114, 5, p.blue);
-      for (let i = 0; i < 5; i++) detailBox(context, 30 + i * 20, 115, 14, 6, p.sky, 1.5);
+      for (let i = 0; i < 5; i += 1) detailBox(context, 30 + i * 20, 115, 14, 6, p.sky, 1.5);
       detailPoly(context, [[132, 112], [144, 122], [144, 130], [132, 130]], p.blue); detailGround(context, p.slate);
       break;
     case 'harbor':
@@ -326,7 +326,7 @@ function drawDetailedLandmark(context, kind, signs) {
       detailWindowGrid(context, 46, 50, 3, 1, 16, 22, 10, 0, p.sky, true);
       detailWindowGrid(context, 26, 66, 1, 2, 7, 18, 0, 10, p.sky); detailWindowGrid(context, 127, 66, 1, 2, 7, 18, 0, 10, p.sky);
       detailSign(context, signs, 'theater', 42, 78, 76, 14, p.gold, p.ink, 7.5);
-      for (let i = 0; i < 3; i++) { detailBox(context, 48 + i * 22, 98, 18, 36, p.redDark, 2); detailBox(context, 51 + i * 22, 101, 12, 33, p.red, 1); }
+      for (let i = 0; i < 3; i += 1) { detailBox(context, 48 + i * 22, 98, 18, 36, p.redDark, 2); detailBox(context, 51 + i * 22, 101, 12, 33, p.red, 1); }
       detailGround(context, p.slate);
       break;
     case 'town_hall':
@@ -335,7 +335,7 @@ function drawDetailedLandmark(context, kind, signs) {
       context.fillStyle = p.blue; context.beginPath(); context.arc(80, 22, 16, Math.PI, 0); context.closePath(); context.fill(); context.stroke();
       detailFlag(context, 80, 6, p.red, 12); detailFlag(context, 36, 58, p.blue, 14); detailFlag(context, 124, 58, p.blue, 14); detailClock(context, 80, 48, 8);
       detailPoly(context, [[52, 62], [80, 48], [108, 62]], p.terracotta);
-      for (let i = 0; i < 4; i++) detailBox(context, 58 + i * 12, 62, 5, 72, p.white);
+      for (let i = 0; i < 4; i += 1) detailBox(context, 58 + i * 12, 62, 5, 72, p.white);
       detailBox(context, 72, 102, 16, 32, p.wood, 6); detailWindowGrid(context, 26, 70, 2, 2, 10, 16, 6, 10, p.sky, true);
       detailWindowGrid(context, 114, 70, 2, 2, 10, 16, 6, 10, p.sky, true); detailGround(context);
       break;
@@ -345,7 +345,7 @@ function drawDetailedLandmark(context, kind, signs) {
       context.save(); context.strokeStyle = p.slate; context.lineWidth = 1.6; context.beginPath();
       context.moveTo(62, 17); context.quadraticCurveTo(60, 13, 63, 10); context.moveTo(70, 17); context.quadraticCurveTo(68, 13, 71, 10); context.stroke(); context.restore();
       detailWindowGrid(context, 34, 50, 2, 1, 22, 20, 20, 0, p.sky, true); detailBox(context, 32, 70, 26, 5, p.terracotta, 1); detailBox(context, 76, 70, 26, 5, p.terracotta, 1);
-      for (let i = 0; i < 7; i++) detailBox(context, 20 + i * (94 / 7), 80, 94 / 7, 14, i % 2 === 0 ? p.terracotta : p.white, 2);
+      for (let i = 0; i < 7; i += 1) detailBox(context, 20 + i * (94 / 7), 80, 94 / 7, 14, i % 2 === 0 ? p.terracotta : p.white, 2);
       detailBox(context, 32, 98, 42, 26, p.skyLight, 2); detailBox(context, 82, 98, 20, 36, p.wood, 2);
       context.beginPath(); context.moveTo(128, 134); context.lineTo(128, 86); context.stroke(); detailPoly(context, [[108, 92], [128, 78], [148, 92]], p.red);
       detailBox(context, 118, 114, 20, 4, p.white, 1); context.beginPath(); context.moveTo(128, 118); context.lineTo(128, 134); context.stroke(); detailGround(context, p.slate);
@@ -371,7 +371,12 @@ function drawDetailedLandmark(context, kind, signs) {
       detailWindowGrid(context, 34, 66, 3, 1, 18, 18, 11, 0, p.skyLight, true); detailBox(context, 62, 96, 20, 38, p.wood, 3);
       detailBox(context, 18, 106, 12, 28, p.red, 5); detailBox(context, 20, 112, 8, 3, p.ink);
       detailBox(context, 98, 110, 36, 20, p.white, 4); detailPoly(context, [[134, 114], [144, 120], [144, 130], [134, 130]], p.white);
-      detailBox(context, 100, 121, 44, 4, p.gold); context.fillStyle = p.ink; context.beginPath(); detailEllipsePath(context, 108, 131, 4.5, 4.5); detailEllipsePath(context, 134, 131, 4.5, 4.5); context.fill();
+      detailBox(context, 100, 121, 44, 4, p.gold);
+      context.fillStyle = p.ink;
+      context.beginPath();
+      detailEllipsePath(context, 108, 131, 4.5, 4.5);
+      detailEllipsePath(context, 134, 131, 4.5, 4.5);
+      context.fill();
       detailGround(context, p.slate);
       break;
     case 'police_station':
@@ -382,7 +387,12 @@ function drawDetailedLandmark(context, kind, signs) {
       detailWindowGrid(context, 32, 54, 1, 2, 16, 18, 0, 10, p.sky); detailWindowGrid(context, 112, 54, 1, 2, 16, 18, 0, 10, p.sky);
       detailBox(context, 68, 94, 24, 40, p.slate, 3); detailBox(context, 88, 118, 48, 12, p.white, 5);
       detailPoly(context, [[96, 118], [102, 110], [122, 110], [128, 118]], p.navy); detailBox(context, 109, 106, 6, 4, p.red, 1);
-      context.fillStyle = p.ink; context.beginPath(); detailEllipsePath(context, 98, 131, 4.5, 4.5); detailEllipsePath(context, 126, 131, 4.5, 4.5); context.fill(); detailGround(context, p.slate);
+      context.fillStyle = p.ink;
+      context.beginPath();
+      detailEllipsePath(context, 98, 131, 4.5, 4.5);
+      detailEllipsePath(context, 126, 131, 4.5, 4.5);
+      context.fill();
+      detailGround(context, p.slate);
       break;
     case 'hospital':
       detailBox(context, 26, 26, 64, 108, p.white, 3); detailBox(context, 90, 56, 46, 78, p.cream, 3);
@@ -391,7 +401,12 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 42, 104, 32, 30, p.skyLight, 2); detailBox(context, 38, 100, 40, 5, p.red, 2);
       detailBox(context, 92, 112, 42, 18, p.white, 4); detailPoly(context, [[134, 116], [144, 122], [144, 130], [134, 130]], p.white);
       context.fillStyle = p.red; context.fillRect(108, 116, 4, 10); context.fillRect(105, 119, 10, 4);
-      context.fillStyle = p.ink; context.beginPath(); detailEllipsePath(context, 102, 131, 4.5, 4.5); detailEllipsePath(context, 134, 131, 4.5, 4.5); context.fill(); detailGround(context);
+      context.fillStyle = p.ink;
+      context.beginPath();
+      detailEllipsePath(context, 102, 131, 4.5, 4.5);
+      detailEllipsePath(context, 134, 131, 4.5, 4.5);
+      context.fill();
+      detailGround(context);
       break;
     case 'fire_station':
       detailBox(context, 20, 46, 94, 88, p.terracotta, 3); detailBrickLines(context, 20, 46, 94, 40, 4);
@@ -399,21 +414,32 @@ function drawDetailedLandmark(context, kind, signs) {
       detailWindowGrid(context, 121, 32, 1, 3, 12, 14, 0, 10, p.sky); detailWindowGrid(context, 30, 56, 3, 1, 18, 18, 10, 0, p.sky, true);
       detailBox(context, 28, 86, 34, 48, p.cream, 3); detailBox(context, 70, 86, 34, 48, p.cream, 3);
       detailBox(context, 76, 110, 56, 20, p.red, 4); detailBox(context, 82, 105, 42, 4, p.stone, 1); detailBox(context, 118, 113, 10, 8, p.sky, 1);
-      context.fillStyle = p.ink; context.beginPath(); context.arc(88, 131, 5, 0, Math.PI * 2); context.arc(122, 131, 5, 0, Math.PI * 2); context.fill(); detailGround(context, p.slate);
+      context.fillStyle = p.ink;
+      context.beginPath();
+      context.arc(88, 131, 5, 0, Math.PI * 2);
+      context.arc(122, 131, 5, 0, Math.PI * 2);
+      context.fill();
+      detailGround(context, p.slate);
       break;
     case 'school':
       detailBox(context, 22, 56, 116, 78, p.terracotta, 3); detailBrickLines(context, 22, 56, 116, 78, 6);
       detailPoly(context, [[18, 56], [80, 30], [142, 56]], p.sandDark); detailBox(context, 68, 16, 24, 20, p.cream, 2);
       detailPoly(context, [[65, 16], [80, 6], [95, 16]], p.red); detailFlag(context, 80, 6, p.gold, 10); detailClock(context, 80, 44, 8);
       detailWindowGrid(context, 30, 66, 4, 2, 16, 16, 11, 10, p.sky);
-      detailBox(context, 84, 112, 54, 18, p.gold, 5); for (let i = 0; i < 4; i++) detailBox(context, 90 + i * 11, 115, 8, 6, p.sky, 1);
-      context.fillStyle = p.ink; context.beginPath(); detailEllipsePath(context, 96, 131, 4.5, 4.5); detailEllipsePath(context, 126, 131, 4.5, 4.5); context.fill(); detailGround(context);
+      detailBox(context, 84, 112, 54, 18, p.gold, 5);
+      for (let i = 0; i < 4; i += 1) detailBox(context, 90 + i * 11, 115, 8, 6, p.sky, 1);
+      context.fillStyle = p.ink;
+      context.beginPath();
+      detailEllipsePath(context, 96, 131, 4.5, 4.5);
+      detailEllipsePath(context, 126, 131, 4.5, 4.5);
+      context.fill();
+      detailGround(context);
       break;
     case 'university':
       detailBox(context, 18, 58, 124, 76, p.sand, 3); detailBox(context, 56, 36, 48, 22, p.cream);
       context.fillStyle = p.greenDark; context.beginPath(); context.arc(80, 36, 22, Math.PI, 0); context.closePath(); context.fill(); context.stroke();
       detailBox(context, 76, 10, 8, 6, p.gold, 1); detailPoly(context, [[48, 58], [80, 42], [112, 58]], p.cream);
-      for (let i = 0; i < 4; i++) detailBox(context, 56 + i * 14, 58, 6, 70, p.white);
+      for (let i = 0; i < 4; i += 1) detailBox(context, 56 + i * 14, 58, 6, 70, p.white);
       detailBox(context, 48, 128, 64, 6, p.stone); detailWindowGrid(context, 24, 68, 2, 2, 9, 16, 5, 10, p.sky, true);
       detailWindowGrid(context, 116, 68, 2, 2, 9, 16, 5, 10, p.sky, true); detailGround(context);
       break;
@@ -436,7 +462,7 @@ function drawDetailedLandmark(context, kind, signs) {
     case 'bank':
       detailBox(context, 22, 54, 116, 80, p.cream, 3); detailPoly(context, [[18, 54], [80, 24], [142, 54]], p.sand);
       detailPoly(context, [[34, 54], [80, 32], [126, 54]], p.creamDark); detailSign(context, signs, 'bank', 62, 42, 36, 11, p.gold, p.ink, 7.5);
-      for (let i = 0; i < 4; i++) detailBox(context, 34 + i * 28, 58, 9, 70, p.white);
+      for (let i = 0; i < 4; i += 1) detailBox(context, 34 + i * 28, 58, 9, 70, p.white);
       detailBox(context, 68, 96, 24, 32, p.navy, 2); detailBox(context, 26, 128, 108, 6, p.stone); detailGround(context, p.slate);
       break;
     case 'museum':
@@ -450,7 +476,12 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 22, 52, 116, 82, p.terracotta, 3); detailBrickLines(context, 22, 52, 116, 82, 6);
       detailPoly(context, [[18, 52], [80, 24], [142, 52]], p.woodDark);
       context.fillStyle = p.white; context.beginPath(); context.moveTo(80, 34); context.quadraticCurveTo(72, 31, 66, 34); context.lineTo(66, 44);
-      context.quadraticCurveTo(72, 41, 80, 44); context.quadraticCurveTo(88, 41, 94, 44); context.lineTo(94, 34); context.quadraticCurveTo(88, 31, 80, 34); context.fill(); context.stroke();
+      context.quadraticCurveTo(72, 41, 80, 44);
+      context.quadraticCurveTo(88, 41, 94, 44);
+      context.lineTo(94, 34);
+      context.quadraticCurveTo(88, 31, 80, 34);
+      context.fill();
+      context.stroke();
       detailSign(context, signs, 'library', 56, 48, 48, 11, p.cream, p.ink, 7);
       detailWindowGrid(context, 30, 66, 2, 2, 14, 18, 8, 10, p.skyLight, true); detailWindowGrid(context, 94, 66, 2, 2, 14, 18, 8, 10, p.skyLight, true);
       detailBox(context, 70, 96, 20, 38, p.wood, 6); detailGround(context);
@@ -475,14 +506,20 @@ function drawDetailedLandmark(context, kind, signs) {
     case 'restaurant': {
       detailBox(context, 22, 46, 116, 88, p.cream, 3); detailSign(context, signs, 'restaurant', 44, 28, 72, 15, p.wood, p.gold, 7.5);
       detailWindowGrid(context, 32, 54, 3, 1, 22, 16, 15, 0, p.sky); const stripeWidth = 124 / 8;
-      for (let i = 0; i < 8; i++) detailBox(context, 18 + i * stripeWidth, 78, stripeWidth, 14, i % 2 === 0 ? p.red : p.white, 2);
+      for (let i = 0; i < 8; i += 1) detailBox(context, 18 + i * stripeWidth, 78, stripeWidth, 14, i % 2 === 0 ? p.red : p.white, 2);
       detailBox(context, 30, 98, 56, 24, p.skyLight, 2); detailBox(context, 96, 98, 26, 36, p.wood, 2);
       detailBush(context, 24, 134, 14, 8, p.green); detailBush(context, 136, 134, 14, 8, p.green); detailGround(context, p.slate);
       break;
     }
     case 'factory':
       detailPoly(context, [[32, 66], [36, 24], [46, 24], [50, 66]], p.terracotta); detailPoly(context, [[56, 66], [60, 30], [70, 30], [74, 66]], p.terracotta);
-      context.fillStyle = p.smoke; context.beginPath(); context.arc(44, 16, 6, 0, Math.PI * 2); context.arc(52, 13, 7, 0, Math.PI * 2); context.arc(68, 21, 5.5, 0, Math.PI * 2); context.fill(); context.stroke();
+      context.fillStyle = p.smoke;
+      context.beginPath();
+      context.arc(44, 16, 6, 0, Math.PI * 2);
+      context.arc(52, 13, 7, 0, Math.PI * 2);
+      context.arc(68, 21, 5.5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
       detailPoly(context, [[20, 66], [46, 52], [46, 66], [72, 52], [72, 66], [98, 52], [98, 66], [98, 134], [20, 134]], p.slate);
       detailBox(context, 106, 56, 32, 78, p.stone, 12); detailBox(context, 106, 76, 32, 5, p.slateDark); detailBox(context, 106, 102, 32, 5, p.slateDark);
       detailWindowGrid(context, 28, 78, 3, 2, 16, 14, 8, 8, p.gold); detailGround(context, p.slateDark);
@@ -498,7 +535,13 @@ function drawDetailedLandmark(context, kind, signs) {
       detailPoly(context, [[24, 134], [28, 52], [40, 52], [44, 134]], p.stone);
       detailPoly(context, [[18, 52], [22, 36], [46, 36], [50, 52]], p.sky); detailBox(context, 22, 32, 24, 4, p.slateDark, 1);
       context.beginPath(); context.moveTo(34, 32); context.lineTo(34, 20); context.stroke();
-      detailBox(context, 44, 80, 96, 54, p.white, 4); context.fillStyle = p.blue; context.beginPath(); context.arc(92, 80, 48, Math.PI, 0); context.closePath(); context.fill(); context.stroke();
+      detailBox(context, 44, 80, 96, 54, p.white, 4);
+      context.fillStyle = p.blue;
+      context.beginPath();
+      context.arc(92, 80, 48, Math.PI, 0);
+      context.closePath();
+      context.fill();
+      context.stroke();
       detailWindowGrid(context, 52, 90, 4, 1, 16, 20, 6, 0, p.skyLight);
       context.save(); context.translate(106, 34); context.rotate(-0.32); detailBox(context, -26, -5, 52, 10, p.white, 5);
       detailPoly(context, [[-26, -5], [-32, -16], [-18, -5]], p.red); detailPoly(context, [[-4, 2], [8, 16], [14, 2]], p.blue);
@@ -508,11 +551,22 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 18, 54, 124, 12, p.blue, 4); detailBox(context, 28, 66, 7, 68, p.slateDark); detailBox(context, 125, 66, 7, 68, p.slateDark);
       detailClock(context, 80, 42, 10); detailBox(context, 38, 76, 26, 24, p.cream, 2); detailBox(context, 40, 114, 24, 5, p.wood);
       detailBox(context, 56, 88, 76, 38, p.gold, 6); detailBox(context, 56, 110, 76, 6, p.terracotta);
-      for (let i = 0; i < 4; i++) detailBox(context, 64 + i * 16, 94, 12, 12, p.skyLight, 2);
-      context.fillStyle = p.ink; context.beginPath(); context.arc(74, 128, 6, 0, Math.PI * 2); context.arc(114, 128, 6, 0, Math.PI * 2); context.fill(); detailGround(context, p.slate);
+      for (let i = 0; i < 4; i += 1) detailBox(context, 64 + i * 16, 94, 12, 12, p.skyLight, 2);
+      context.fillStyle = p.ink;
+      context.beginPath();
+      context.arc(74, 128, 6, 0, Math.PI * 2);
+      context.arc(114, 128, 6, 0, Math.PI * 2);
+      context.fill();
+      detailGround(context, p.slate);
       break;
     case 'stadium':
-      for (const [x, y] of [[34, 58], [126, 58]]) { context.beginPath(); context.moveTo(x, y); context.lineTo(x, y - 24); context.stroke(); detailBox(context, x - 8, y - 32, 16, 9, p.white, 1.5); }
+      for (const [x, y] of [[34, 58], [126, 58]]) {
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x, y - 24);
+        context.stroke();
+        detailBox(context, x - 8, y - 32, 16, 9, p.white, 1.5);
+      }
       context.fillStyle = p.stone; context.beginPath(); detailEllipsePath(context, 80, 96, 62, 34); context.fill(); context.stroke();
       context.fillStyle = p.terracotta; context.beginPath(); detailEllipsePath(context, 80, 88, 56, 26); context.fill(); context.stroke();
       context.fillStyle = p.green; context.beginPath(); detailEllipsePath(context, 80, 88, 40, 16); context.fill(); context.stroke();
@@ -523,7 +577,12 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 24, 56, 18, 78, p.stone, 3); detailBox(context, 118, 56, 18, 78, p.stone, 3); detailBox(context, 22, 42, 116, 16, p.wood, 6);
       detailSign(context, signs, 'zoo', 56, 34, 48, 18, p.gold, p.ink, 10);
       detailPoly(context, [[64, 134], [68, 76], [76, 76], [80, 134]], p.gold); detailBox(context, 64, 68, 16, 10, p.gold, 4);
-      context.fillStyle = p.terracottaDark; context.beginPath(); context.arc(72, 88, 2.5, 0, Math.PI * 2); context.arc(71, 102, 3, 0, Math.PI * 2); context.arc(73, 116, 2.5, 0, Math.PI * 2); context.fill();
+      context.fillStyle = p.terracottaDark;
+      context.beginPath();
+      context.arc(72, 88, 2.5, 0, Math.PI * 2);
+      context.arc(71, 102, 3, 0, Math.PI * 2);
+      context.arc(73, 116, 2.5, 0, Math.PI * 2);
+      context.fill();
       detailBox(context, 42, 112, 76, 4, p.woodDark); detailBox(context, 42, 122, 76, 4, p.woodDark);
       detailTree(context, 18, 134, 0.9, p.green); detailTree(context, 142, 134, 0.9, p.greenDark); detailGround(context);
       break;
@@ -543,9 +602,19 @@ function drawDetailedLandmark(context, kind, signs) {
       break;
     case 'bakery':
       detailBox(context, 22, 48, 116, 86, p.cream, 3); detailBox(context, 18, 42, 124, 7, p.wood, 2); detailBox(context, 56, 20, 48, 22, p.sand, 5);
-      context.save(); context.fillStyle = p.goldDark; context.beginPath(); detailEllipsePath(context, 80, 31, 14, 6, Math.PI, 0); context.quadraticCurveTo(80, 36, 66, 31); context.fill(); context.stroke(); context.restore();
-      for (let i = 0; i < 8; i++) detailBox(context, 18 + i * (124 / 8), 52, 124 / 8, 14, i % 2 === 0 ? p.gold : p.white, 2);
-      detailBox(context, 30, 76, 62, 34, p.skyLight, 2); detailBox(context, 36, 98, 50, 8, p.sandDark); detailBox(context, 102, 76, 24, 58, p.wood, 2); detailGround(context, p.slate);
+      context.save();
+      context.fillStyle = p.goldDark;
+      context.beginPath();
+      detailEllipsePath(context, 80, 31, 14, 6, Math.PI, 0);
+      context.quadraticCurveTo(80, 36, 66, 31);
+      context.fill();
+      context.stroke();
+      context.restore();
+      for (let i = 0; i < 8; i += 1) detailBox(context, 18 + i * (124 / 8), 52, 124 / 8, 14, i % 2 === 0 ? p.gold : p.white, 2);
+      detailBox(context, 30, 76, 62, 34, p.skyLight, 2);
+      detailBox(context, 36, 98, 50, 8, p.sandDark);
+      detailBox(context, 102, 76, 24, 58, p.wood, 2);
+      detailGround(context, p.slate);
       break;
     case 'clock_tower':
       detailBox(context, 50, 84, 60, 50, p.sand, 2); detailBox(context, 54, 46, 52, 38, p.cream, 2); detailBox(context, 58, 32, 44, 14, p.sandDark, 2);
@@ -558,7 +627,7 @@ function drawDetailedLandmark(context, kind, signs) {
       detailBox(context, 20, 46, 22, 88, p.stone, 2); detailBox(context, 118, 46, 22, 88, p.stone, 2);
       detailPoly(context, [[17, 46], [31, 22], [45, 46]], p.red); detailPoly(context, [[115, 46], [129, 22], [143, 46]], p.red);
       detailPoly(context, [[52, 40], [80, 18], [108, 40]], p.blueDark); detailFlag(context, 80, 18, p.gold, 12);
-      for (let i = 0; i < 5; i++) detailBox(context, 44 + i * 16, 58, 9, 6, p.stone);
+      for (let i = 0; i < 5; i += 1) detailBox(context, 44 + i * 16, 58, 9, 6, p.stone);
       detailBox(context, 66, 94, 28, 40, p.woodDark, 12); detailGround(context);
       break;
   }
