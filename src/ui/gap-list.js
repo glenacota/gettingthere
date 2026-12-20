@@ -1,4 +1,4 @@
-const EVENTS = Object.freeze({ CLICK: 'click', KEYDOWN: 'keydown' });
+import { DOM_EVENTS } from './dom-events.js';
 
 function choiceText(task, index, choiceIndex) {
   const text = task.gaps[index].choices[choiceIndex].text;
@@ -49,7 +49,7 @@ export function mountGapList(form, task, onChange) {
       option.setAttribute('role', 'option');
       option.setAttribute('aria-selected', String(picks[index] === choiceIndex));
       option.textContent = choiceText(task, index, choiceIndex);
-      option.addEventListener(EVENTS.CLICK, () => {
+      option.addEventListener(DOM_EVENTS.CLICK, () => {
         pick(index, choiceIndex);
         refresh(index);
         if (index + 1 < task.templates.length) refresh(index + 1);
@@ -109,7 +109,7 @@ export function mountGapList(form, task, onChange) {
     slot(index).focus();
   }
 
-  form.addEventListener(EVENTS.KEYDOWN, onKeydown);
+  form.addEventListener(DOM_EVENTS.KEYDOWN, onKeydown);
 
   for (const [index, template] of task.templates.entries()) {
     const currentRow = document.createElement('div');
@@ -127,7 +127,7 @@ export function mountGapList(form, task, onChange) {
         currentSlot.type = 'button';
         currentSlot.className = 'gap-slot';
         currentSlot.setAttribute('aria-haspopup', 'listbox');
-        currentSlot.addEventListener(EVENTS.CLICK, () => toggle(index));
+        currentSlot.addEventListener(DOM_EVENTS.CLICK, () => toggle(index));
         bubble.append(currentSlot);
       } else {
         bubble.append(part.renderValue(part.value));
@@ -144,7 +144,7 @@ export function mountGapList(form, task, onChange) {
       return [...picks];
     },
     destroy() {
-      form.removeEventListener(EVENTS.KEYDOWN, onKeydown);
+      form.removeEventListener(DOM_EVENTS.KEYDOWN, onKeydown);
       container.replaceChildren();
       hint.textContent = '';
     },

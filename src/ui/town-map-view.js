@@ -1,11 +1,8 @@
+import { isRecord } from '../core/value-guards.js';
 import { renderTownMap } from '../render/town-canvas.js';
 
 const MAX_CANVAS_PIXELS = 16000000;
 const MAX_PIXEL_RATIO = 2.5;
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function getDisplayLabel(labels, collection, key) {
   const label = labels?.[collection]?.[key];

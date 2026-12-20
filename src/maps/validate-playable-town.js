@@ -1,10 +1,8 @@
+import { isSide } from '../core/sides.js';
+import { isRecord } from '../core/value-guards.js';
 import { validateTown } from './validate.js';
 
 const MIN_LANDMARKS = 20;
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function addIssue(errors, code, path, message) {
   errors.push({ code, path, message });
@@ -172,7 +170,7 @@ function validateLandmarkAnchors(landmarks, errors) {
       anchor.type === 'segment' &&
       typeof anchor.segmentId === 'string' &&
       Number.isFinite(anchor.position) &&
-      (anchor.side === 'left' || anchor.side === 'right')
+      isSide(anchor.side)
     ) {
       anchorsByType.add('segment');
       anchorKey = `segment:${anchor.segmentId}:${anchor.position}:${anchor.side}`;

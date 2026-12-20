@@ -1,15 +1,6 @@
-import { getSegmentDirection } from '../core/directions.js';
-
-const oppositeDirection = Object.freeze({
-  north: 'south',
-  east: 'west',
-  south: 'north',
-  west: 'east',
-});
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+import { getSegmentDirection, oppositeDirection } from '../core/directions.js';
+import { isSide } from '../core/sides.js';
+import { isRecord } from '../core/value-guards.js';
 
 function hasOwn(value, key) {
   return Object.prototype.hasOwnProperty.call(value, key);
@@ -326,7 +317,7 @@ export function validateTown(town) {
           'Segment landmark position must be strictly between 0 and 1.',
         );
       }
-      if (anchor.side !== 'left' && anchor.side !== 'right') {
+      if (!isSide(anchor.side)) {
         addIssue(errors, 'INVALID_LANDMARK_SIDE', `${path}.anchor.side`, 'Expected "left" or "right".');
       }
     } else {

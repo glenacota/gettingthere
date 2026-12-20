@@ -1,13 +1,8 @@
 import { drawLandmarkArt } from '../render/landmark-art.js';
+import { DOM_EVENTS } from './dom-events.js';
 
 export const MAP_LAYOUT = Object.freeze({ width: 2400, height: 2400 });
 
-const EVENTS = Object.freeze({
-  CLICK: 'click', WHEEL: 'wheel', SCROLL: 'scroll', POINTER_DOWN: 'pointerdown',
-  POINTER_MOVE: 'pointermove', POINTER_UP: 'pointerup', POINTER_CANCEL: 'pointercancel',
-  POINTER_ENTER: 'pointerenter', POINTER_LEAVE: 'pointerleave', FOCUS: 'focus',
-  BLUR: 'blur', DOUBLE_CLICK: 'dblclick', KEY_DOWN: 'keydown',
-});
 const HEADING_ROTATION = Object.freeze({ north: 0, east: 90, south: 180, west: 270 });
 const TASK_PADDING = 50;
 const TASK_PADDING_RATIO = 0.12;
@@ -182,7 +177,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
         markerHighlight.setAttribute('aria-hidden', 'true');
         target.append(markerHighlight);
       }
-      target.addEventListener(EVENTS.POINTER_ENTER, (event) => {
+      target.addEventListener(DOM_EVENTS.POINTER_ENTER, (event) => {
         if (event.pointerType !== 'mouse') return;
         if (landmark) {
           hoveredTarget = target;
@@ -190,7 +185,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
         }
         showCaption(target);
       });
-      target.addEventListener(EVENTS.POINTER_LEAVE, (event) => {
+      target.addEventListener(DOM_EVENTS.POINTER_LEAVE, (event) => {
         if (event.pointerType !== 'mouse') return;
         if (hoveredTarget === target) {
           hoveredTarget = null;
@@ -199,7 +194,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
         if (event.relatedTarget !== caption &&
             (landmark ? focusedTarget !== target : document.activeElement !== target)) hideCaption();
       });
-      target.addEventListener(EVENTS.FOCUS, () => {
+      target.addEventListener(DOM_EVENTS.FOCUS, () => {
         if (landmark) {
           if (!target.matches(':focus-visible')) return;
           focusedTarget = target;
@@ -207,14 +202,14 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
         }
         showCaption(target);
       });
-      target.addEventListener(EVENTS.BLUR, () => {
+      target.addEventListener(DOM_EVENTS.BLUR, () => {
         if (focusedTarget === target) {
           focusedTarget = null;
           updateHighlights();
         }
         hideCaption();
       });
-      if (!landmark) target.addEventListener(EVENTS.CLICK, () => showCaption(target));
+      if (!landmark) target.addEventListener(DOM_EVENTS.CLICK, () => showCaption(target));
       labelLayer.append(target);
       return target;
     });
@@ -516,7 +511,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   const onPointerEnd = (event) => {
     if (!pointers.has(event.pointerId)) return;
     const point = pointers.get(event.pointerId);
-    if (event.type === EVENTS.POINTER_UP && event.pointerType === 'touch' &&
+    if (event.type === DOM_EVENTS.POINTER_UP && event.pointerType === 'touch' &&
         pointers.size === 1 && !gesture.moved) {
       const target = landmarkTargetAt(point) ?? event.target.closest('.map-landmark-target');
       if (target) {
@@ -556,20 +551,20 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     }
   };
 
-  zoomIn.addEventListener(EVENTS.CLICK, onZoomIn);
-  zoomOut.addEventListener(EVENTS.CLICK, onZoomOut);
-  reset.addEventListener(EVENTS.CLICK, fitTask);
-  region.addEventListener(EVENTS.WHEEL, onWheel, { passive: false });
-  region.addEventListener(EVENTS.DOUBLE_CLICK, onDoubleClick);
-  region.addEventListener(EVENTS.POINTER_DOWN, onPointerDown);
-  region.addEventListener(EVENTS.POINTER_MOVE, onPointerMove);
-  region.addEventListener(EVENTS.POINTER_UP, onPointerEnd);
-  region.addEventListener(EVENTS.POINTER_CANCEL, onPointerEnd);
-  region.addEventListener(EVENTS.SCROLL, updateEdges);
-  region.addEventListener(EVENTS.KEY_DOWN, onKeyDown);
-  startEdge?.addEventListener(EVENTS.CLICK, onStartEdge);
-  destinationEdge?.addEventListener(EVENTS.CLICK, onDestinationEdge);
-  caption?.addEventListener(EVENTS.POINTER_LEAVE, onCaptionLeave);
+  zoomIn.addEventListener(DOM_EVENTS.CLICK, onZoomIn);
+  zoomOut.addEventListener(DOM_EVENTS.CLICK, onZoomOut);
+  reset.addEventListener(DOM_EVENTS.CLICK, fitTask);
+  region.addEventListener(DOM_EVENTS.WHEEL, onWheel, { passive: false });
+  region.addEventListener(DOM_EVENTS.DOUBLE_CLICK, onDoubleClick);
+  region.addEventListener(DOM_EVENTS.POINTER_DOWN, onPointerDown);
+  region.addEventListener(DOM_EVENTS.POINTER_MOVE, onPointerMove);
+  region.addEventListener(DOM_EVENTS.POINTER_UP, onPointerEnd);
+  region.addEventListener(DOM_EVENTS.POINTER_CANCEL, onPointerEnd);
+  region.addEventListener(DOM_EVENTS.SCROLL, updateEdges);
+  region.addEventListener(DOM_EVENTS.KEYDOWN, onKeyDown);
+  startEdge?.addEventListener(DOM_EVENTS.CLICK, onStartEdge);
+  destinationEdge?.addEventListener(DOM_EVENTS.CLICK, onDestinationEdge);
+  caption?.addEventListener(DOM_EVENTS.POINTER_LEAVE, onCaptionLeave);
   setZoom(1);
   const observer = ResizeObserverImplementation
     ? new ResizeObserverImplementation(() => setZoom(zoom))
@@ -614,20 +609,20 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       return () => zoomSettleListeners.delete(listener);
     },
     destroy() {
-      zoomIn.removeEventListener(EVENTS.CLICK, onZoomIn);
-      zoomOut.removeEventListener(EVENTS.CLICK, onZoomOut);
-      reset.removeEventListener(EVENTS.CLICK, fitTask);
-      region.removeEventListener(EVENTS.WHEEL, onWheel);
-      region.removeEventListener(EVENTS.DOUBLE_CLICK, onDoubleClick);
-      region.removeEventListener(EVENTS.POINTER_DOWN, onPointerDown);
-      region.removeEventListener(EVENTS.POINTER_MOVE, onPointerMove);
-      region.removeEventListener(EVENTS.POINTER_UP, onPointerEnd);
-      region.removeEventListener(EVENTS.POINTER_CANCEL, onPointerEnd);
-      region.removeEventListener(EVENTS.SCROLL, updateEdges);
-      region.removeEventListener(EVENTS.KEY_DOWN, onKeyDown);
-      startEdge?.removeEventListener(EVENTS.CLICK, onStartEdge);
-      destinationEdge?.removeEventListener(EVENTS.CLICK, onDestinationEdge);
-      caption?.removeEventListener(EVENTS.POINTER_LEAVE, onCaptionLeave);
+      zoomIn.removeEventListener(DOM_EVENTS.CLICK, onZoomIn);
+      zoomOut.removeEventListener(DOM_EVENTS.CLICK, onZoomOut);
+      reset.removeEventListener(DOM_EVENTS.CLICK, fitTask);
+      region.removeEventListener(DOM_EVENTS.WHEEL, onWheel);
+      region.removeEventListener(DOM_EVENTS.DOUBLE_CLICK, onDoubleClick);
+      region.removeEventListener(DOM_EVENTS.POINTER_DOWN, onPointerDown);
+      region.removeEventListener(DOM_EVENTS.POINTER_MOVE, onPointerMove);
+      region.removeEventListener(DOM_EVENTS.POINTER_UP, onPointerEnd);
+      region.removeEventListener(DOM_EVENTS.POINTER_CANCEL, onPointerEnd);
+      region.removeEventListener(DOM_EVENTS.SCROLL, updateEdges);
+      region.removeEventListener(DOM_EVENTS.KEYDOWN, onKeyDown);
+      startEdge?.removeEventListener(DOM_EVENTS.CLICK, onStartEdge);
+      destinationEdge?.removeEventListener(DOM_EVENTS.CLICK, onDestinationEdge);
+      caption?.removeEventListener(DOM_EVENTS.POINTER_LEAVE, onCaptionLeave);
       observer?.disconnect();
       clearTimeout(touchTimer);
       clearTimeout(zoomSettleTimer);

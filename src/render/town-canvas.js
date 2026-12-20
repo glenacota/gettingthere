@@ -1,3 +1,5 @@
+import { SIDES } from '../core/sides.js';
+import { isRecord } from '../core/value-guards.js';
 import { validatePlayableTown } from '../maps/validate-playable-town.js';
 import { drawLandmarkArt } from './landmark-art.js';
 
@@ -19,10 +21,6 @@ const ROUTE = Object.freeze({
   onRoute: '#1f7a77',
   offRoute: '#b8432c',
 });
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function makeError(message, code, issues = []) {
   const error = new TypeError(message);
@@ -269,7 +267,7 @@ function getLandmarkPoint(landmark, town, junctionsById, project) {
     y: from.y + (to.y - from.y) * anchor.position,
   };
   const length = Math.hypot(to.x - from.x, to.y - from.y);
-  const side = anchor.side === 'left' ? 1 : -1;
+  const side = anchor.side === SIDES.LEFT ? 1 : -1;
   const normal = {
     x: ((to.y - from.y) / length) * side,
     y: (-(to.x - from.x) / length) * side,

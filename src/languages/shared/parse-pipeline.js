@@ -1,3 +1,4 @@
+import { INSTRUCTION_TYPES } from '../../core/instruction-types.js';
 import { DIAGNOSTIC_CODES, makeDiagnostic, parseFailure } from './diagnostics.js';
 import { isValidTownContext } from './guards.js';
 
@@ -82,7 +83,7 @@ export function createParse({
       );
     }
 
-    const arriveIndex = parsedInstructions.findIndex(({ type }) => type === 'ARRIVE');
+    const arriveIndex = parsedInstructions.findIndex(({ type }) => type === INSTRUCTION_TYPES.ARRIVE);
     if (arriveIndex !== -1 && arriveIndex !== parsedInstructions.length - 1) {
       failed = true;
       diagnostics.push(

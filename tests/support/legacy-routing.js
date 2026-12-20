@@ -1,16 +1,6 @@
-import { CARDINAL_DIRECTIONS, getSegmentDirection } from '../../src/core/directions.js';
+import { CARDINAL_DIRECTIONS, getSegmentDirection, oppositeDirection } from '../../src/core/directions.js';
+import { isRecord } from '../../src/core/value-guards.js';
 import { validateTown } from '../../src/maps/validate.js';
-
-const oppositeDirection = Object.freeze({
-  north: 'south',
-  east: 'west',
-  south: 'north',
-  west: 'east',
-});
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function getLocationKey(location) {
   if (location.type === 'junction') {

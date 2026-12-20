@@ -1,13 +1,13 @@
 import { CARDINAL_DIRECTIONS, oppositeDirection, turnHeading } from './directions.js';
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+import { INSTRUCTION_TYPES } from './instruction-types.js';
+import { FAILURE_REASONS } from './failure-reasons.js';
+import { isSide, otherSide } from './sides.js';
+import { isRecord } from './value-guards.js';
 
 export function sideWhenWalking(anchorSide, traversal) {
   const walkingForward = traversal.toPosition > traversal.fromPosition;
   if (walkingForward) return anchorSide;
-  return anchorSide === 'left' ? 'right' : 'left';
+  return otherSide(anchorSide);
 }
 
 function makeResult(status, state, path, traversedSegments, failedAt, reason) {
@@ -41,13 +41,13 @@ export function simulateInstructions(townIndex, start, destination, startHeading
   const fail = (reason, failedAt = null) =>
     makeResult('blocked', initialState, path, traversedSegments, failedAt, reason);
 
-  if (!townIndex.validation.valid) return fail('invalid_town');
-  if (!CARDINAL_DIRECTIONS.includes(startHeading)) return fail('invalid_heading');
+  if (!townIndex.validation.valid) return fail(FAILURE_REASONS.INVALID_TOWN);
+  if (!CARDINAL_DIRECTIONS.includes(startHeading)) return fail(FAILURE_REASONS.INVALID_HEADING);
   let location;
   try {
     location = townIndex.resolveLocation(start);
   } catch {
-    return fail('invalid_start');
+    return fail(FAILURE_REASONS.INVALID_START);
   }
 
   let destinationLocation;
@@ -58,13 +58,13 @@ export function simulateInstructions(townIndex, start, destination, startHeading
   } catch {
     destinationLocation = null;
   }
-  if (!destinationLocation) return fail('invalid_destination');
-  if (!Array.isArray(instructions)) return fail('invalid_instructions');
+  if (!destinationLocation) return fail(FAILURE_REASONS.INVALID_DESTINATION);
+  if (!Array.isArray(instructions)) return fail(FAILURE_REASONS.INVALID_INSTRUCTIONS);
 
   if (location.type === 'segment') {
     const segmentHeading = townIndex.directionsBySegment.get(location.segmentId);
     if (startHeading !== segmentHeading && startHeading !== oppositeDirection[segmentHeading]) {
-      return fail('invalid_start_heading');
+      return fail(FAILURE_REASONS.INVALID_START_HEADING);
     }
   }
 
@@ -91,17 +91,17 @@ export function simulateInstructions(townIndex, start, destination, startHeading
 
   function moveToNextJunction() {
     const traversal = nextTraversal();
-    if (!traversal) return 'no_exit';
+    if (!traversal) return FAILURE_REASONS.NO_EXIT;
     appendTraversal(traversal);
     return null;
   }
 
   function moveUntilLandmark(landmarkId, passLandmark, side = null) {
     const target = townIndex.landmarkLocationsById.get(landmarkId) ?? null;
-    if (!target) return 'landmark_not_found';
+    if (!target) return FAILURE_REASONS.LANDMARK_NOT_FOUND;
     if (side !== null) {
-      if (side !== 'left' && side !== 'right') return 'invalid_side';
-      if (target.type !== 'segment') return 'side_not_applicable';
+      if (!isSide(side)) return FAILURE_REASONS.INVALID_SIDE;
+      if (target.type !== 'segment') return FAILURE_REASONS.SIDE_NOT_APPLICABLE;
     }
 
     let reached = townIndex.sameLocation(state.location, target);
@@ -124,13 +124,13 @@ export function simulateInstructions(townIndex, start, destination, startHeading
       }
 
       const traversal = nextTraversal();
-      if (!traversal) return reached ? 'no_exit' : 'landmark_not_ahead';
+      if (!traversal) return reached ? FAILURE_REASONS.NO_EXIT : FAILURE_REASONS.LANDMARK_NOT_AHEAD;
       const sameSegment = target.type === 'segment' && traversal.segmentId === target.segmentId;
       const targetAhead = sameSegment && isAhead(target.position, traversal.fromPosition, traversal.toPosition);
 
       if (targetAhead) {
         if (side !== null && sideWhenWalking(target.side, traversal) !== side) {
-          return 'wrong_side';
+          return FAILURE_REASONS.WRONG_SIDE;
         }
         const segment = townIndex.segmentsById.get(traversal.segmentId);
         const partial = {
@@ -160,8 +160,8 @@ export function simulateInstructions(townIndex, start, destination, startHeading
 
   function turnAtCurrentJunction(turn) {
     const heading = turnHeading(state.heading, turn);
-    if (state.location.type !== 'junction') return 'no_turn';
-    if (!townIndex.traversalFrom(state.location, heading)) return 'no_turn';
+    if (state.location.type !== 'junction') return FAILURE_REASONS.NO_TURN;
+    if (!townIndex.traversalFrom(state.location, heading)) return FAILURE_REASONS.NO_TURN;
     state.heading = heading;
     return null;
   }
@@ -170,7 +170,7 @@ export function simulateInstructions(townIndex, start, destination, startHeading
     let count = 0;
     while (true) {
       const traversal = nextTraversal();
-      if (!traversal) return 'no_such_intersection';
+      if (!traversal) return FAILURE_REASONS.NO_SUCH_INTERSECTION;
       // Every junction counts as a Kreuzung, including ones with no side street.
       appendTraversal(traversal);
       count += 1;
@@ -208,7 +208,7 @@ export function simulateInstructions(townIndex, start, destination, startHeading
       }
 
       const straight = townIndex.traversalFrom(current, heading);
-      if (!straight) return { failure: 'no_such_street' };
+      if (!straight) return { failure: FAILURE_REASONS.NO_SUCH_STREET };
 
       traversals.push(straight);
       current = { type: 'junction', junctionId: straight.nextJunctionId };
@@ -217,66 +217,66 @@ export function simulateInstructions(townIndex, start, destination, startHeading
   }
 
   function describeDestinationAhead(relation) {
-    if (relation !== 'ahead' && relation !== 'left' && relation !== 'right') {
-      return 'invalid_relation';
+    if (relation !== 'ahead' && !isSide(relation)) {
+      return FAILURE_REASONS.INVALID_RELATION;
     }
     const traversal = nextTraversal();
-    if (!traversal) return 'destination_not_described';
+    if (!traversal) return FAILURE_REASONS.DESTINATION_NOT_DESCRIBED;
 
     const onAhead =
       destinationLocation.type === 'junction'
         ? traversal.nextJunctionId === destinationLocation.junctionId
         : traversal.segmentId === destinationLocation.segmentId &&
           isAhead(destinationLocation.position, traversal.fromPosition, traversal.toPosition);
-    if (!onAhead) return 'destination_not_described';
+    if (!onAhead) return FAILURE_REASONS.DESTINATION_NOT_DESCRIBED;
     if (relation === 'ahead') return null;
 
     const destinationSide =
       typeof destination === 'string' ? townIndex.landmarkLocationsById.get(destination)?.side : undefined;
     if (destinationLocation.type !== 'segment' || !destinationSide) {
-      return 'destination_not_described';
+      return FAILURE_REASONS.DESTINATION_NOT_DESCRIBED;
     }
     return sideWhenWalking(destinationSide, traversal) === relation
       ? null
-      : 'destination_not_described';
+      : FAILURE_REASONS.DESTINATION_NOT_DESCRIBED;
   }
 
   let turnedSinceMove = false;
   for (let index = 0; index < instructions.length; index += 1) {
     const instruction = instructions[index];
     if (!isRecord(instruction) || typeof instruction.type !== 'string') {
-      return makeResult('blocked', state, path, traversedSegments, index, 'invalid_instruction');
+      return makeResult('blocked', state, path, traversedSegments, index, FAILURE_REASONS.INVALID_INSTRUCTION);
     }
 
     const movedBefore = traversedSegments.length;
     let failure = null;
     switch (instruction.type) {
-      case 'TURN': {
+      case INSTRUCTION_TYPES.TURN: {
         const heading = turnHeading(state.heading, instruction.turn);
-        if (!heading) failure = 'invalid_turn';
-        else if (state.location.type !== 'junction') failure = 'turn_not_at_junction';
+        if (!heading) failure = FAILURE_REASONS.INVALID_TURN;
+        else if (state.location.type !== 'junction') failure = FAILURE_REASONS.TURN_NOT_AT_JUNCTION;
         // Two heading changes without movement compose into one, so a menu could pair a turn
         // with its opposite and still reach the destination.
-        else if (turnedSinceMove) failure = 'consecutive_turns';
+        else if (turnedSinceMove) failure = FAILURE_REASONS.CONSECUTIVE_TURNS;
         else state.heading = heading;
         break;
       }
-      case 'STRAIGHT': {
+      case INSTRUCTION_TYPES.STRAIGHT: {
         const count = instruction.n ?? 1;
         if (!Number.isSafeInteger(count) || count < 1) {
-          failure = 'invalid_instruction';
+          failure = FAILURE_REASONS.INVALID_INSTRUCTION;
           break;
         }
         for (let step = 0; step < count && !failure; step += 1) failure = moveToNextJunction();
         break;
       }
-      case 'TAKE_NTH': {
+      case INSTRUCTION_TYPES.TAKE_NTH: {
         if (!Number.isInteger(instruction.n) || instruction.n < 1) {
-          failure = 'invalid_street_number';
+          failure = FAILURE_REASONS.INVALID_STREET_NUMBER;
           break;
         }
-        if (instruction.side !== 'left' && instruction.side !== 'right') {
-          failure = 'invalid_side';
+        if (!isSide(instruction.side)) {
+          failure = FAILURE_REASONS.INVALID_SIDE;
           break;
         }
         const taken = takeNthBranch(state.location, state.heading, instruction.n, instruction.side);
@@ -288,102 +288,102 @@ export function simulateInstructions(townIndex, start, destination, startHeading
         state.heading = taken.heading;
         break;
       }
-      case 'TURN_AT': {
+      case INSTRUCTION_TYPES.TURN_AT: {
         const target = townIndex.landmarkLocationsById.get(instruction.landmark) ?? null;
         if (!target) {
-          failure = 'landmark_not_found';
+          failure = FAILURE_REASONS.LANDMARK_NOT_FOUND;
           break;
         }
         if (target.type !== 'junction') {
-          failure = 'landmark_not_at_junction';
+          failure = FAILURE_REASONS.LANDMARK_NOT_AT_JUNCTION;
           break;
         }
         if (
           state.location.type !== 'junction' ||
           state.location.junctionId !== target.junctionId
         ) {
-          failure = 'not_at_landmark';
+          failure = FAILURE_REASONS.NOT_AT_LANDMARK;
           break;
         }
-        if (instruction.side !== 'left' && instruction.side !== 'right') {
-          failure = 'invalid_side';
+        if (!isSide(instruction.side)) {
+          failure = FAILURE_REASONS.INVALID_SIDE;
           break;
         }
         const heading = turnHeading(state.heading, instruction.side);
         if (!townIndex.traversalFrom(state.location, heading)) {
-          failure = 'no_turn';
+          failure = FAILURE_REASONS.NO_TURN;
           break;
         }
         if (turnedSinceMove) {
-          failure = 'consecutive_turns';
+          failure = FAILURE_REASONS.CONSECUTIVE_TURNS;
           break;
         }
         state.heading = heading;
         break;
       }
-      case 'UNTIL':
+      case INSTRUCTION_TYPES.UNTIL:
         if (instruction.target === 'junction') {
           failure = moveToNextJunction();
         } else if (typeof instruction.landmark === 'string') {
           failure = moveUntilLandmark(instruction.landmark, false, instruction.side ?? null);
         } else {
-          failure = 'invalid_instruction';
+          failure = FAILURE_REASONS.INVALID_INSTRUCTION;
         }
         break;
-      case 'PASS':
+      case INSTRUCTION_TYPES.PASS:
         failure =
           typeof instruction.landmark === 'string'
             ? moveUntilLandmark(instruction.landmark, true, instruction.side ?? null)
-            : 'invalid_instruction';
+            : FAILURE_REASONS.INVALID_INSTRUCTION;
         break;
-      case 'TURN_AT_JUNCTION': {
+      case INSTRUCTION_TYPES.TURN_AT_JUNCTION: {
         if (!Number.isInteger(instruction.n) || instruction.n < 1) {
-          failure = 'invalid_street_number';
+          failure = FAILURE_REASONS.INVALID_STREET_NUMBER;
           break;
         }
         if (instruction.turn !== 'left' && instruction.turn !== 'right') {
-          failure = 'invalid_turn';
+          failure = FAILURE_REASONS.INVALID_TURN;
           break;
         }
         failure = walkToNthIntersection(instruction.n, instruction.turn);
         break;
       }
-      case 'TURN_AT_END': {
+      case INSTRUCTION_TYPES.TURN_AT_END: {
         if (instruction.turn !== 'left' && instruction.turn !== 'right') {
-          failure = 'invalid_turn';
+          failure = FAILURE_REASONS.INVALID_TURN;
           break;
         }
         failure = walkToEndAndTurn(instruction.turn);
         break;
       }
-      case 'DESTINATION_IS':
-        if (index !== instructions.length - 1) failure = 'destination_is_not_final';
+      case INSTRUCTION_TYPES.DESTINATION_IS:
+        if (index !== instructions.length - 1) failure = FAILURE_REASONS.DESTINATION_IS_NOT_FINAL;
         else failure = describeDestinationAhead(instruction.relation);
         break;
-      case 'CROSS': {
+      case INSTRUCTION_TYPES.CROSS: {
         if (state.location.type !== 'junction') {
-          failure = 'cross_not_at_junction';
+          failure = FAILURE_REASONS.CROSS_NOT_AT_JUNCTION;
           break;
         }
         if (instruction.kind !== 'bridge' && instruction.kind !== 'street') {
-          failure = 'invalid_crossing_kind';
+          failure = FAILURE_REASONS.INVALID_CROSSING_KIND;
           break;
         }
         const traversal = nextTraversal();
         if (!traversal) {
-          failure = 'no_crossing';
+          failure = FAILURE_REASONS.NO_CROSSING;
           break;
         }
         if (traversal.kind !== instruction.kind) {
-          failure = 'wrong_crossing_kind';
+          failure = FAILURE_REASONS.WRONG_CROSSING_KIND;
           break;
         }
         appendTraversal(traversal);
         break;
       }
-      case 'ALONG': {
+      case INSTRUCTION_TYPES.ALONG: {
         if (instruction.feature !== 'river') {
-          failure = 'invalid_feature';
+          failure = FAILURE_REASONS.INVALID_FEATURE;
           break;
         }
         // Walking along the river with no river ahead would change nothing, so the learner is told instead.
@@ -394,17 +394,17 @@ export function simulateInstructions(townIndex, start, destination, startHeading
           appendTraversal(traversal);
           moved = true;
         }
-        if (!moved) failure = 'no_river_ahead';
+        if (!moved) failure = FAILURE_REASONS.NO_RIVER_AHEAD;
         break;
       }
-      case 'ARRIVE':
-        if (index !== instructions.length - 1) failure = 'arrive_not_final';
+      case INSTRUCTION_TYPES.ARRIVE:
+        if (index !== instructions.length - 1) failure = FAILURE_REASONS.ARRIVE_NOT_FINAL;
         else if (!townIndex.sameLocation(state.location, destinationLocation)) {
-          failure = 'arrive_not_at_destination';
+          failure = FAILURE_REASONS.ARRIVE_NOT_AT_DESTINATION;
         }
         break;
       default:
-        failure = 'unknown_instruction';
+        failure = FAILURE_REASONS.UNKNOWN_INSTRUCTION;
     }
 
     if (failure) {
@@ -412,7 +412,7 @@ export function simulateInstructions(townIndex, start, destination, startHeading
     }
 
     if (traversedSegments.length > movedBefore) turnedSinceMove = false;
-    else if (instruction.type === 'TURN' || instruction.type === 'TURN_AT') turnedSinceMove = true;
+    else if (instruction.type === INSTRUCTION_TYPES.TURN || instruction.type === INSTRUCTION_TYPES.TURN_AT) turnedSinceMove = true;
   }
 
   const arrived = townIndex.sameLocation(state.location, destinationLocation);
@@ -422,6 +422,6 @@ export function simulateInstructions(townIndex, start, destination, startHeading
     path,
     traversedSegments,
     null,
-    arrived ? null : 'destination_not_reached',
+    arrived ? null : FAILURE_REASONS.DESTINATION_NOT_REACHED,
   );
 }

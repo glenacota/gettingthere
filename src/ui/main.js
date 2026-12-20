@@ -7,13 +7,13 @@ import { focusTaskStart } from './focus.js';
 import { mountGapList } from './gap-list.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
+import { DOM_EVENTS } from './dom-events.js';
 import { failureMessage } from './failure-messages.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { taskSummary, modelAnswer } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
 
-const EVENTS = Object.freeze({ CLICK: 'click', SUBMIT: 'submit' });
 const elements = Object.fromEntries([
   'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
   'map-label-caption', 'map-start-edge', 'map-destination-edge', 'map-start-marker', 'map-destination-marker', 'map-description',
@@ -143,7 +143,7 @@ function feedbackFor(result) {
   return `Instruction ${simulation.failedAt + 1}: ${message} The walker is at ${location}. Try again.`;
 }
 
-elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
+elements['gap-form'].addEventListener(DOM_EVENTS.SUBMIT, (event) => {
   event.preventDefault();
   if (stage !== 'gaps') return;
   const picks = gapList.values();
@@ -175,10 +175,10 @@ elements['gap-form'].addEventListener(EVENTS.SUBMIT, (event) => {
   elements.next.focus();
 });
 
-elements.skip.addEventListener(EVENTS.CLICK, () => {
+elements.skip.addEventListener(DOM_EVENTS.CLICK, () => {
   if (stage === 'gaps') beginTask({ moveFocus: true });
 });
-elements.next.addEventListener(EVENTS.CLICK, () => {
+elements.next.addEventListener(DOM_EVENTS.CLICK, () => {
   if (stage === 'complete') beginTask({ moveFocus: true });
 });
 

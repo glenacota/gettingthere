@@ -1,7 +1,7 @@
-/** True for plain objects, false for arrays and null. */
-export function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+import { INSTRUCTION_TYPES } from '../../core/instruction-types.js';
+import { isRecord } from '../../core/value-guards.js';
+
+export { isRecord };
 
 /** The minimum a Town must be for a pack to read its landmarks. */
 export function isValidTownContext(town) {
@@ -20,7 +20,7 @@ export function requireSegmentLandmark(landmark) {
 export function validateArrivePosition(instructions) {
   if (
     instructions.some(
-      (instruction, index) => instruction?.type === 'ARRIVE' && index !== instructions.length - 1,
+      (instruction, index) => instruction?.type === INSTRUCTION_TYPES.ARRIVE && index !== instructions.length - 1,
     )
   ) {
     throw new RangeError('ARRIVE must be the final instruction.');

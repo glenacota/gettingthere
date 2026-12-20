@@ -1,6 +1,6 @@
 import { getLanguage } from '../languages/index.js';
+import { DOM_EVENTS } from './dom-events.js';
 
-const EVENTS = Object.freeze({ CLICK: 'click', KEY_DOWN: 'keydown', POINTER_DOWN: 'pointerdown' });
 const OPTION_SELECTOR = '[role="option"]';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -47,7 +47,7 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
     if (menu.hidden) return;
     menu.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
-    document.removeEventListener(EVENTS.POINTER_DOWN, onOutside, true);
+    document.removeEventListener(DOM_EVENTS.POINTER_DOWN, onOutside, true);
     if (focusTrigger) trigger.focus();
   }
 
@@ -59,7 +59,7 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
     if (!menu.hidden) return;
     menu.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
-    document.addEventListener(EVENTS.POINTER_DOWN, onOutside, true);
+    document.addEventListener(DOM_EVENTS.POINTER_DOWN, onOutside, true);
     focusOption(active);
   }
 
@@ -106,19 +106,19 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
     text.append(nativeName, englishName);
 
     option.append(badge, text, checkIcon());
-    option.addEventListener(EVENTS.CLICK, () => choose(code));
+    option.addEventListener(DOM_EVENTS.CLICK, () => choose(code));
     menu.append(option);
     options.set(code, option);
   }
 
   setLanguage(selected);
 
-  trigger.addEventListener(EVENTS.CLICK, () => {
+  trigger.addEventListener(DOM_EVENTS.CLICK, () => {
     if (menu.hidden) open();
     else close();
   });
 
-  trigger.addEventListener(EVENTS.KEY_DOWN, (event) => {
+  trigger.addEventListener(DOM_EVENTS.KEYDOWN, (event) => {
     if (event.key === 'Escape') {
       close();
       return;
@@ -132,7 +132,7 @@ export function mountLanguageSwitcher({ trigger, menu, label, codes, selected, o
     if (next !== null) focusOption(codes[next]);
   });
 
-  menu.addEventListener(EVENTS.KEY_DOWN, (event) => {
+  menu.addEventListener(DOM_EVENTS.KEYDOWN, (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       close({ focusTrigger: true });

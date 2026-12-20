@@ -1,4 +1,6 @@
 import { CARDINAL_DIRECTIONS, turnHeading } from './directions.js';
+import { INSTRUCTION_TYPES } from './instruction-types.js';
+import { SIDES } from './sides.js';
 import { createRoutePlanner, shortestWalkDistance } from './routing.js';
 import { createTownIndex } from './town-index.js';
 import { sideWhenWalking, simulateInstructions } from './simulation.js';
@@ -14,10 +16,10 @@ const MAX_ROUTE_DETOUR = 1.25;
 const LANDMARK_CANDIDATE_LIMIT = 8;
 // A U-turn is never a model step, so offering one only marks the row as a turn.
 const TURN_CHOICES = Object.freeze([
-  Object.freeze({ type: 'TURN', turn: 'left' }),
-  Object.freeze({ type: 'TURN', turn: 'right' }),
+  Object.freeze({ type: INSTRUCTION_TYPES.TURN, turn: 'left' }),
+  Object.freeze({ type: INSTRUCTION_TYPES.TURN, turn: 'right' }),
 ]);
-const STRAIGHT_CHOICE = Object.freeze({ type: 'STRAIGHT' });
+const STRAIGHT_CHOICE = Object.freeze({ type: INSTRUCTION_TYPES.STRAIGHT });
 // Half the tasks take one phrasing enrichment, rotating so every reachable form gets coverage.
 // CROSS and ALONG are absent: no simplest Riverside route crosses a bridge or follows the river.
 // ARRIVE is paused: its only menu contrast is "go straight", so the row is answerable without the
@@ -80,8 +82,8 @@ function capPassingRows(instructions) {
   const passIndexes = [];
   const turnIndexes = [];
   instructions.forEach((instruction, index) => {
-    if (instruction.type === 'PASS') passIndexes.push(index);
-    if (instruction.type === 'TURN' || instruction.type === 'TURN_AT') turnIndexes.push(index);
+    if (instruction.type === INSTRUCTION_TYPES.PASS) passIndexes.push(index);
+    if (instruction.type === INSTRUCTION_TYPES.TURN || instruction.type === INSTRUCTION_TYPES.TURN_AT) turnIndexes.push(index);
   });
   if (passIndexes.length < 2) return;
   // With no turn to approach, the last pass is the one nearest the destination.
@@ -93,7 +95,7 @@ function capPassingRows(instructions) {
     if (distanceToTurn(index) < distanceToTurn(keep)) keep = index;
   }
   for (const index of passIndexes) {
-    if (index !== keep) instructions[index] = { type: 'STRAIGHT' };
+    if (index !== keep) instructions[index] = { type: INSTRUCTION_TYPES.STRAIGHT };
   }
 }
 
@@ -103,8 +105,8 @@ function foldStraightTurns(instructions) {
   for (let index = 1; index < instructions.length; index += 1) {
     const previous = instructions[index - 1];
     const current = instructions[index];
-    if (previous.type !== 'STRAIGHT' || current.type !== 'TURN') continue;
-    instructions[index - 1] = { type: 'TURN_AT_JUNCTION', n: 1, turn: current.turn };
+    if (previous.type !== INSTRUCTION_TYPES.STRAIGHT || current.type !== INSTRUCTION_TYPES.TURN) continue;
+    instructions[index - 1] = { type: INSTRUCTION_TYPES.TURN_AT_JUNCTION, n: 1, turn: current.turn };
     instructions.splice(index, 1);
     index -= 1;
   }
@@ -115,9 +117,9 @@ function mergeStraights(instructions) {
   const merged = [];
   for (const instruction of instructions) {
     const last = merged[merged.length - 1];
-    if (instruction.type === 'STRAIGHT' && last?.type === 'STRAIGHT') {
+    if (instruction.type === INSTRUCTION_TYPES.STRAIGHT && last?.type === INSTRUCTION_TYPES.STRAIGHT) {
       merged[merged.length - 1] = {
-        type: 'STRAIGHT',
+        type: INSTRUCTION_TYPES.STRAIGHT,
         n: (last.n ?? 1) + (instruction.n ?? 1),
       };
     } else {
@@ -144,16 +146,16 @@ function modelInstructions(index, route, destination, style = 'base') {
         ? landmarkAtJunction(index, junctionId)
         : null;
       if (landmark) {
-        instructions.push({ type: 'TURN_AT', landmark: landmark.id, side: turn });
+        instructions.push({ type: INSTRUCTION_TYPES.TURN_AT, landmark: landmark.id, side: turn });
         styleUsed = true;
       } else {
-        instructions.push({ type: 'TURN', turn });
+        instructions.push({ type: INSTRUCTION_TYPES.TURN, turn });
       }
     }
     heading = direction;
 
     if (!endsAtJunction(traversal)) {
-      instructions.push({ type: 'UNTIL', landmark: destination.id });
+      instructions.push({ type: INSTRUCTION_TYPES.UNTIL, landmark: destination.id });
       junctionId = null;
       continue;
     }
@@ -163,23 +165,23 @@ function modelInstructions(index, route, destination, style = 'base') {
     const arrivesAtDestination = position === traversals.length - 1
       && destination.anchor.type === 'junction';
     if (passed) {
-      instructions.push({ type: 'PASS', landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) });
+      instructions.push({ type: INSTRUCTION_TYPES.PASS, landmark: passed.id, side: sideWhenWalking(passed.anchor.side, traversal) });
       if (arrivesAtDestination) {
         // Passing a landmark on the last segment must not swallow the destination.
         // At the row cap, the destination replaces the pass instead of adding a row.
         if (instructions.length < MAX_INSTRUCTIONS) {
-          instructions.push({ type: 'UNTIL', landmark: destination.id });
+          instructions.push({ type: INSTRUCTION_TYPES.UNTIL, landmark: destination.id });
         } else {
-          instructions[instructions.length - 1] = { type: 'UNTIL', landmark: destination.id };
+          instructions[instructions.length - 1] = { type: INSTRUCTION_TYPES.UNTIL, landmark: destination.id };
         }
       }
     } else if (style === 'until-junction' && !styleUsed && !arrivesAtDestination) {
-      instructions.push({ type: 'UNTIL', target: 'junction' });
+      instructions.push({ type: INSTRUCTION_TYPES.UNTIL, target: 'junction' });
       styleUsed = true;
     } else {
       instructions.push(arrivesAtDestination
-        ? { type: 'UNTIL', landmark: destination.id }
-        : { type: 'STRAIGHT' });
+        ? { type: INSTRUCTION_TYPES.UNTIL, landmark: destination.id }
+        : { type: INSTRUCTION_TYPES.STRAIGHT });
     }
     junctionId = traversal.nextJunctionId;
   }
@@ -188,7 +190,7 @@ function modelInstructions(index, route, destination, style = 'base') {
   foldStraightTurns(instructions);
   const merged = mergeStraights(instructions);
   if (style === 'arrive' && merged.length < MAX_INSTRUCTIONS) {
-    merged.push({ type: 'ARRIVE' });
+    merged.push({ type: INSTRUCTION_TYPES.ARRIVE });
   }
   return merged;
 }
@@ -198,13 +200,13 @@ function modelInstructions(index, route, destination, style = 'base') {
 function landmarkCandidates(index, instruction, { startId, destinationId }) {
   // Only PASS and UNTIL put a side on a street landmark; TURN_AT names a junction landmark.
   const needsStreet = instruction.side !== undefined
-    && (instruction.type === 'PASS' || instruction.type === 'UNTIL');
+    && (instruction.type === INSTRUCTION_TYPES.PASS || instruction.type === INSTRUCTION_TYPES.UNTIL);
   // The closing step may name the destination; earlier steps must not send the walker to the goal
   // or back to where it started. TURN_AT may name the junction the walker already stands on.
-  const closesAtDestination = instruction.type === 'UNTIL' && instruction.landmark === destinationId;
+  const closesAtDestination = instruction.type === INSTRUCTION_TYPES.UNTIL && instruction.landmark === destinationId;
   const allowed = index.landmarks.filter(({ id, anchor }) =>
     id === instruction.landmark
-    || ((id !== startId || instruction.type === 'TURN_AT')
+    || ((id !== startId || instruction.type === INSTRUCTION_TYPES.TURN_AT)
       && (id !== destinationId || closesAtDestination)
       && (!needsStreet || anchor.type === 'segment')));
   const correct = allowed.find(({ id }) => id === instruction.landmark);
@@ -251,14 +253,14 @@ function nearbyLandmarks(index, correct, pool) {
 // contrasts the instruction with turns instead of offering a command that may mean the same thing.
 function commandChoices(instruction) {
   // A turn at the goal keeps the walker there, so ARRIVE is only distinguished from moving away.
-  if (instruction.type === 'ARRIVE') return [STRAIGHT_CHOICE];
-  return TURN_CHOICES.filter(({ turn }) => instruction.type !== 'TURN' || instruction.turn !== turn);
+  if (instruction.type === INSTRUCTION_TYPES.ARRIVE) return [STRAIGHT_CHOICE];
+  return TURN_CHOICES.filter(({ turn }) => instruction.type !== INSTRUCTION_TYPES.TURN || instruction.turn !== turn);
 }
 
 function candidatesForSlot(slot, index, instruction, task) {
   switch (slot.slotType) {
     case 'turn': return ['left', 'right'];
-    case 'side': return ['left', 'right'];
+    case 'side': return [SIDES.LEFT, SIDES.RIGHT];
     case 'crossing': return ['bridge', 'street'];
     case 'ordinal': return [slot.value, 1, 2, 3];
     case 'landmark': return landmarkCandidates(index, instruction, task);
