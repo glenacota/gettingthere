@@ -88,7 +88,8 @@ test('river extensions reach viewport edges and stay aligned through zoom and re
   });
   while (!zoomOut.disabled) zoomOut.click();
   const coordinates = () => path.getAttribute('d').match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number);
-  let [startX, startY, topX, topY, endX, endY, bottomX, bottomY] = coordinates();
+  const [startX, startY, topX, topY, endX, endY, bottomX, bottomY] = coordinates();
+
   assert.equal(Number(riverExtension.getAttribute('width')), 300);
   assert.equal(Number(riverExtension.getAttribute('height')), 800);
   // The map is 300 px tall inside an 800 px region, so it is centred 250 px down.
@@ -102,8 +103,8 @@ test('river extensions reach viewport edges and stay aligned through zoom and re
   assert.ok(Math.abs(Number(path.getAttribute('stroke-width')) - 50 / 12) < 1e-10);
   region.clientHeight = 900;
   resize();
-  [, , , , , , , bottomY] = coordinates();
-  assert.equal(bottomY, 900);
+  const [, , , , , , , resizedBottomY] = coordinates();
+  assert.equal(resizedBottomY, 900);
   navigation.destroy();
   assert.equal(path.getAttribute('d'), null);
 });

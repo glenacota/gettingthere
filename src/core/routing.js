@@ -127,15 +127,15 @@ function buildTransitionGraph(index, extraLocations) {
     const forwardDirection = index.directionsBySegment.get(segment.id);
     const reverse = oppositeDirection[forwardDirection];
 
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const fromPosition = points[index].position;
-      const toPosition = points[index + 1].position;
+    for (let pointIndex = 0; pointIndex < points.length - 1; pointIndex += 1) {
+      const fromPosition = points[pointIndex].position;
+      const toPosition = points[pointIndex + 1].position;
       if (fromPosition === toPosition) continue;
 
       addTransition(
         outgoing,
-        pointKeys[index],
-        pointKeys[index + 1],
+        pointKeys[pointIndex],
+        pointKeys[pointIndex + 1],
         segment,
         fromPosition,
         toPosition,
@@ -143,8 +143,8 @@ function buildTransitionGraph(index, extraLocations) {
       );
       addTransition(
         outgoing,
-        pointKeys[index + 1],
-        pointKeys[index],
+        pointKeys[pointIndex + 1],
+        pointKeys[pointIndex],
         segment,
         toPosition,
         fromPosition,

@@ -353,8 +353,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
       const dy = edge.y - inner.y;
       const xDistance = dx > 0 ? (width - edge.x) / dx : dx < 0 ? -edge.x / dx : Infinity;
       const yDistance = dy > 0 ? (height - edge.y) / dy : dy < 0 ? -edge.y / dy : Infinity;
-      const distance = Math.min(xDistance, yDistance);
-      return { edge, outer: { x: edge.x + dx * distance, y: edge.y + dy * distance } };
+      const reach = Math.min(xDistance, yDistance);
+      return { edge, outer: { x: edge.x + dx * reach, y: edge.y + dy * reach } };
     };
     const start = extend(river.start);
     const end = extend(river.end);

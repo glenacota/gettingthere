@@ -25,9 +25,9 @@ function landmarkLocation(landmark) {
 // still have to match exactly; distances are compared to a micrometre.
 const DISTANCE_SCALE = 1e6;
 
-function comparable(outcome) {
-  if (!outcome.route) return outcome;
-  const { route } = outcome;
+function comparable(result) {
+  if (!result.route) return result;
+  const { route } = result;
   return {
     route: {
       ...route,

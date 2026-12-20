@@ -23,11 +23,11 @@ export function mountGapList(form, task, onChange) {
 
   function enabled(index) {
     return index >= 0 && index < picks.length
-      && picks.slice(0, index).every((pick) => pick !== null);
+      && picks.slice(0, index).every((choice) => choice !== null);
   }
 
   function remaining() {
-    return picks.filter((pick) => pick === null).length;
+    return picks.filter((choice) => choice === null).length;
   }
 
   function notify() {

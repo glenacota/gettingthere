@@ -189,10 +189,10 @@ export function simulateInstructions(townIndex, start, destination, startHeading
 
   // Walk straight along `heading`, counting side-street branches on `side`.
   // Stops at the nth branch: the traversals that reach it and take it.
-  function takeNthBranch(location, heading, n, side) {
+  function takeNthBranch(startLocation, heading, n, side) {
     const sideHeading = turnHeading(heading, side);
     const traversals = [];
-    let current = location;
+    let current = startLocation;
     let skipCurrentJunction = current.type === 'junction';
 
     while (true) {

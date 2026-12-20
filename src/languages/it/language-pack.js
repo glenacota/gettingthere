@@ -813,7 +813,7 @@ export const italianLanguagePack = createLanguagePack({
     },
     continueSentence,
     composePassAndTurn,
-    formatTypoSuggestion: (instruction, town, { renderInstruction }) => renderInstruction(instruction, town),
+    formatTypoSuggestion: (instruction, town, { renderInstruction: renderOne }) => renderOne(instruction, town),
     taskQuestion,
   },
   gapFill: { templateFor: gapFillTemplateFor },
