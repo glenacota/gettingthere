@@ -76,3 +76,7 @@ test('saveLanguage ignores invalid codes', () => {
 test('saveLanguage survives blocked storage', () => {
   assert.equal(saveLanguage(blockedStorage, 'it'), false);
 });
+
+test('saveLanguage reports failure without storage', () => {
+  assert.equal(saveLanguage(null, 'it'), false);
+});

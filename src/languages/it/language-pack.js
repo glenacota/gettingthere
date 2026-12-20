@@ -4,6 +4,7 @@ import { SIDES, assertSide, isSide } from '../../core/sides.js';
 import {
   DIAGNOSTIC_CODES,
   SLOT_TYPES,
+  clauseInstructions,
   createLandmarkLookup,
   createLanguagePack,
   isRecord,
@@ -91,6 +92,7 @@ const CARDINAL_WORDS = Object.freeze([
 
 // Same spoken/digit split as the ordinals. One is never written as a count.
 function cardinalText(n) {
+  if (!Number.isSafeInteger(n) || n < 2) throw new RangeError('Cardinal count must be at least two.');
   return n <= CARDINAL_WORDS.length + 1 ? CARDINAL_WORDS[n - 2] : String(n);
 }
 
@@ -794,7 +796,7 @@ export const italianLanguagePack = createLanguagePack({
     parseClause,
     parseFlexibleClause,
     typoVocabulary,
-    typoCandidate: (clause, town) => parseClause(clause, town)?.instruction ?? null,
+    typoCandidate: (clause, town) => clauseInstructions(parseClause(clause, town)),
   },
   rendering: {
     renderInstruction,
@@ -806,7 +808,7 @@ export const italianLanguagePack = createLanguagePack({
     },
     continueSentence,
     composePassAndTurn,
-    formatTypoSuggestion: (instruction, town, { renderInstruction: renderOne }) => renderOne(instruction, town),
+    formatTypoSuggestion: (instructions, town, { render }) => render(instructions, town),
     taskQuestion,
   },
   gapFill: { templateFor: gapFillTemplateFor },

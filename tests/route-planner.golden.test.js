@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoutePlanner } from '../src/core/routing.js';
 import { createTownIndex } from '../src/core/town-index.js';
-import { findSimplestRoute as findLegacyRoute } from './support/legacy-routing.js';
+import { findSimplestRoute as findLegacyRoute } from './support/routing-oracle.legacy.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 
 const HEADINGS = ['north', 'east', 'south', 'west'];

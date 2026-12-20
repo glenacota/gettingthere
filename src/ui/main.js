@@ -127,7 +127,7 @@ function beginTask({ moveFocus = false } = {}) {
   elements.next.hidden = true;
   elements.feedback.textContent = '';
   mountGaps();
-  showMap([], { fit: true });
+  showMap({}, { fit: true });
   if (moveFocus) focusTaskStart(elements);
 }
 

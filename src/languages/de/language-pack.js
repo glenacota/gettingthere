@@ -83,6 +83,7 @@ const CARDINAL_WORDS = Object.freeze([
 
 // Same spoken/digit split as the ordinals. One is never written as a count.
 function cardinalText(n) {
+  if (!Number.isSafeInteger(n) || n < 2) throw new RangeError('Cardinal count must be at least two.');
   return n <= CARDINAL_WORDS.length + 1 ? CARDINAL_WORDS[n - 2] : String(n);
 }
 

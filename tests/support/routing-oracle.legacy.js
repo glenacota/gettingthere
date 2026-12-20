@@ -1,3 +1,12 @@
+/**
+ * Frozen routing oracle for the golden test.
+ *
+ * This is a pre-refactor copy of the simplest-route search, kept only so
+ * `route-planner.golden.test.js` can compare the production planner with the
+ * behaviour it replaced. Do not extend it, do not "fix" it, and never import it
+ * from production code. If the planner's contract changes on purpose, update the
+ * golden test and this oracle together.
+ */
 import { CARDINAL_DIRECTIONS, getSegmentDirection, oppositeDirection } from '../../src/core/directions.js';
 import { isRecord } from '../../src/core/value-guards.js';
 import { validateTown } from '../../src/maps/validate.js';

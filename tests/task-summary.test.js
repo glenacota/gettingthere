@@ -12,9 +12,9 @@ test('task summary lists start, heading and destination chips', () => {
   assert.deepEqual(
     taskSummary({ start, destination, heading: 'north' }, pack.labels),
     [
-      { kind: 'start', label: 'Start', value: landmarkName(pack.labels, start), lang: 'de' },
-      { kind: 'heading', label: 'Facing', value: 'north', lang: 'en' },
-      { kind: 'destination', label: 'Destination', value: landmarkName(pack.labels, destination), lang: 'de' },
+      { kind: 'start', label: 'Start', value: landmarkName(pack.labels, start) },
+      { kind: 'heading', label: 'Facing', value: 'north' },
+      { kind: 'destination', label: 'Destination', value: landmarkName(pack.labels, destination) },
     ],
   );
 });

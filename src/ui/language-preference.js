@@ -23,7 +23,7 @@ export function resolveLanguage({ search = '', storage = null } = {}) {
 }
 
 export function saveLanguage(storage, code) {
-  if (!validCode(code)) return false;
+  if (!storage || !validCode(code)) return false;
   try {
     storage.setItem(LANGUAGE_STORAGE_KEY, code);
     return true;

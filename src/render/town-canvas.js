@@ -604,10 +604,10 @@ function drawLandmarkIllustrations(context, town, labels, junctionsById, project
           context.arc(x + dx, y + dy, 3, 0, Math.PI * 2);
           context.fill();
         }
-        return targets;
       }
     }
   }
+  return targets;
 }
 
 function pointAtLocation(location, town, junctionsById, project) {
