@@ -809,6 +809,7 @@ export function renderTownMap(canvas, town, labels, { width, height, pixelRatio 
     river,
     start: overlay ? pointAtLocation(overlay.start, town, junctionsById, project) : null,
     destination: overlay ? pointAtLocation(overlay.destination, town, junctionsById, project) : null,
+    stop: overlay?.stop ? pointAtLocation(overlay.stop, town, junctionsById, project) : null,
     heading: overlay?.heading ?? null,
   };
 }

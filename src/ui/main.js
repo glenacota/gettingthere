@@ -8,11 +8,12 @@ import { mountGapList } from './gap-list.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
 import { DOM_EVENTS } from './dom-events.js';
-import { failureMessage } from './failure-messages.js';
 import { describeLocation, landmarkName } from './location-label.js';
 import { MAP_LAYOUT, mountMapZoom } from './map-zoom.js';
 import { taskSummary, modelAnswer } from './task-summary.js';
 import { pickTravelerPortrait } from './traveler-portraits.js';
+import { renderTravelerReply } from './result-card.js';
+import { loseOutcome, resultView, unparsedMessages } from './result-view.js';
 
 const elements = Object.fromEntries([
   'language-trigger', 'language-menu', 'language-name', 'score', 'task', 'task-summary', 'traveler-portrait', 'town-map', 'map-region', 'map-content', 'map-shell', 'map-labels', 'map-river-extension',
@@ -28,6 +29,8 @@ const seed = suppliedSeed === null
   : suppliedSeed;
 const random = seededRandom(seed);
 const portraitRandom = seededRandom(`${seed}:portrait`);
+// The question's portrait; the reply copies its face and adds its own expression.
+let questionPortrait = null;
 const storage = (() => {
   try {
     return globalThis.localStorage;
@@ -73,14 +76,26 @@ function renderTaskSummary() {
   return list;
 }
 
-function showMap({ routes = [], stop = null } = {}, { fit = false } = {}) {
+// Set when a failed check should bring the stop point into view. Consumed by the next render only,
+// so a later resize does not keep moving the map away from where the learner is looking.
+let pendingStopPan = false;
+
+function showMap({ routes = [], stop = null } = {}, { fit = false, panToStop = false } = {}) {
   if (unmountMap) unmountMap();
+  pendingStopPan = panToStop;
   unmountMap = mountTownMap(elements['town-map'], elements['map-description'], town, pack.labels, {
     overlay: { start: task.start.anchor, destination: task.destination.anchor, heading: task.heading, routes, stop },
     layout: MAP_LAYOUT,
     drawMarkers: false,
     zoomActivity: mapNavigation,
-    onRender: (geometry) => mapNavigation.setGeometry(geometry),
+    onRender: (geometry) => {
+      mapNavigation.setGeometry(geometry);
+      // Consume the flag on the first render even without a stop, so a later resize cannot pan.
+      if (pendingStopPan) {
+        pendingStopPan = false;
+        if (geometry.stop) mapNavigation.centerOn(geometry.stop);
+      }
+    },
   });
   elements['map-description'].textContent += ` Start: ${landmarkName(pack.labels, task.start)}, facing ${task.heading}. Destination: ${landmarkName(pack.labels, task.destination)}.`;
   if (fit) mapNavigation.fitTask();
@@ -109,8 +124,8 @@ function mountGaps() {
 function beginTask({ moveFocus = false } = {}) {
   task = chooseTask(pool, random, previousTaskPair);
   previousTaskPair = { startId: task.start.id, destinationId: task.destination.id };
-  const portrait = pickTravelerPortrait(portraitRandom);
-  elements['traveler-portrait'].innerHTML = portrait.markup;
+  questionPortrait = pickTravelerPortrait(portraitRandom);
+  elements['traveler-portrait'].innerHTML = questionPortrait.markup;
   elements.task.classList.add('task-loaded');
   stage = 'gaps';
   elements.task.replaceChildren();
@@ -125,22 +140,30 @@ function beginTask({ moveFocus = false } = {}) {
   elements.check.setAttribute('form', 'gap-form');
   elements.skip.hidden = false;
   elements.next.hidden = true;
-  elements.feedback.textContent = '';
+  elements.feedback.replaceChildren();
+  elements.gaps.classList.remove('is-sent');
   mountGaps();
   showMap({}, { fit: true });
   if (moveFocus) focusTaskStart(elements);
 }
 
-function feedbackFor(result) {
-  if (!result.parsed.success) {
-    return result.parsed.diagnostics.map(({ clause, message }) =>
-      `${clause ? `“${clause}”: ` : ''}${message}`).join(' ');
-  }
-  const simulation = result.simulation;
-  const location = describeLocation(town, pack.labels, simulation.state.location);
-  if (simulation.status === 'stopped_short') return `The route stops at ${location}, not the destination. Try again.`;
-  const message = failureMessage(simulation.reason);
-  return `Instruction ${simulation.failedAt + 1}: ${message} The walker is at ${location}. Try again.`;
+function showResult(view, extras = []) {
+  elements.feedback.replaceChildren(renderTravelerReply(view, {
+    lang: getLanguage(language).htmlLang,
+    portrait: elements['traveler-portrait'],
+    markup: questionPortrait.markup,
+    extras,
+  }));
+}
+
+// A correct answer hands over to Next: the task is done and the rows are frozen.
+function finishAnswer() {
+  stage = 'complete';
+  gapList.lock();
+  elements.check.hidden = true;
+  elements.skip.hidden = true;
+  elements.next.hidden = false;
+  elements.next.focus();
 }
 
 elements['gap-form'].addEventListener(DOM_EVENTS.SUBMIT, (event) => {
@@ -151,28 +174,48 @@ elements['gap-form'].addEventListener(DOM_EVENTS.SUBMIT, (event) => {
   const text = renderGapDirections(task, picks);
   const result = evaluateDirections(town, pack, task, text);
   if (!result.simulation?.success) {
-    if (result.simulation) showMap(overlayForResult(result));
-    elements.feedback.textContent = feedbackFor(result);
+    // Keep the rows editable and Send in place: a failed check invites a retry.
+    if (result.simulation) {
+      showMap(overlayForResult(result), { panToStop: true });
+      showResult(resultView(loseOutcome(result, {
+        renderInstruction: (instruction) => pack.render([instruction], town),
+        stopLocation: describeLocation(town, pack.labels, result.simulation.state.location),
+      }), getLanguage(language).travelerLines));
+    } else {
+      showResult(resultView(
+        { kind: 'unparsed', messages: unparsedMessages(result.parsed) },
+        getLanguage(language).travelerLines,
+      ));
+    }
     return;
   }
-  stage = 'complete';
+  // The submitted answer reads as one paragraph; its rows are frozen below.
+  elements.gaps.classList.add('is-sent');
+  gapList.markSent();
   score += result.points;
   elements.score.textContent = String(score);
-  const notes = result.parsed.diagnostics.map(({ message }) => message).join(' ');
-  elements.feedback.textContent = result.points === 2
-    ? `Destination reached. Simplest route: +2 points. ${notes}`
-    : `Destination reached: +1 point. A simpler route exists. Your route is solid; the model route is dashed. ${notes}`;
   // The rows the learner assembled are not the composed sentence; show the natural phrasing.
   const answer = modelAnswer(task);
   const modelLine = document.createElement('div');
   modelLine.className = 'model-answer';
   modelLine.append(`${answer.label}: `, inTargetLanguage(answer.text));
-  elements.feedback.append(modelLine);
+  const notes = result.parsed.diagnostics.map(({ message }) => message).filter(Boolean);
+  const extras = [modelLine];
+  if (notes.length > 0) {
+    const note = document.createElement('p');
+    note.className = 'result-note';
+    note.textContent = notes.join(' ');
+    extras.push(note);
+  }
+  showResult(resultView({
+    kind: 'win',
+    points: result.points,
+    turns: result.turns,
+    distance: result.distance,
+    simplest: { turns: task.route.turns, distance: task.route.distance },
+  }, getLanguage(language).travelerLines), extras);
   showMap(overlayForResult(result, { showModel: result.points === 1 }));
-  elements.check.hidden = true;
-  elements.skip.hidden = true;
-  elements.next.hidden = false;
-  elements.next.focus();
+  finishAnswer();
 });
 
 elements.skip.addEventListener(DOM_EVENTS.CLICK, () => {

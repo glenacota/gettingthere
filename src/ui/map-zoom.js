@@ -629,6 +629,7 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
   }
 
   return {
+    centerOn,
     setGeometry(next) {
       geometry = next;
       if (labelLayer && (targets.length !== next.labels.length ||

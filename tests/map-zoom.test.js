@@ -588,3 +588,11 @@ test('setSigns redraws landmark highlights with the new signs', () => {
     globalThis.document = previousDocument;
   }
 });
+
+test('can centre the view on a layout point, which the map uses to show a failed route', () => {
+  const { region, navigation } = setup();
+  navigation.centerOn({ x: 1000, y: 500 });
+  // Region is 700x375 at zoom 1 with no padding: the point lands in the middle.
+  assert.equal(region.scrollLeft, 1000 - 700 / 2);
+  assert.equal(region.scrollTop, 500 - 375 / 2);
+});

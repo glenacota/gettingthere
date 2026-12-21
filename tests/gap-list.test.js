@@ -195,3 +195,33 @@ test('destroy clears the form and stops listening', () => {
   assert.equal(hint.textContent, '');
   assert.equal((form.listeners.get('keydown') ?? []).length, 0);
 });
+
+test('markSent shows Sent in the hint and keeps it there after a later edit', () => {
+  const { form, hint } = makeForm();
+  const task = firstTask();
+  const list = mountGapList(form, task, () => {});
+  assert.equal(hint.textContent, `${task.templates.length} ${task.templates.length === 1 ? 'gap' : 'gaps'} left to fill`);
+
+  list.markSent();
+  assert.equal(hint.textContent, 'Sent');
+
+  const firstRow = form.querySelector('#gaps').children[0];
+  firstRow.querySelector('.gap-slot').dispatch('click');
+  firstRow.querySelector('.gap-menu').children[0].dispatch('click');
+  assert.equal(hint.textContent, 'Sent');
+});
+
+test('lock freezes every slot and closes an open menu', () => {
+  const { form } = makeForm();
+  const list = mountGapList(form, firstTask(), () => {});
+  const rows = form.querySelector('#gaps').children;
+  const firstSlot = rows[0].querySelector('.gap-slot');
+  firstSlot.dispatch('click');
+  assert.ok(rows[0].querySelector('.gap-menu'));
+
+  list.lock();
+
+  for (const row of rows) assert.equal(row.querySelector('.gap-slot').disabled, true);
+  assert.equal(rows[0].querySelector('.gap-menu'), null);
+  assert.equal(firstSlot.getAttribute('aria-expanded'), 'false');
+});

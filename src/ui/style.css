@@ -116,7 +116,7 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .answer .composer { display: block; background: transparent; }
 .answer .composer-log { overflow: visible; }
 #feedback { flex: 0 0 auto; }
-#feedback .model-answer { margin-top: .35rem; }
+
 .traveler { display: flex; align-items: flex-end; gap: .5rem; min-width: 0; margin-bottom: 2rem; }
 .traveler-turn { display: flex; flex: 1 1 auto; flex-direction: column; gap: .3rem; min-width: 0; }
 .turn-label { margin: 0 0 0 .2rem; color: var(--muted); font-size: .68rem; font-weight: 700; }
@@ -146,24 +146,34 @@ main { flex: 1 0 auto; width: 100%; max-width: 1540px; margin: 0 auto; padding: 
 .composer-log { padding: 0; }
 .composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 0; }
 .dock-actions { display: flex; align-items: center; gap: .4rem; margin-left: auto; }
+/* Pinned to the bottom of the thread so Next task is always where the learner looks after a reply. */
+.next-footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: .5rem 0; background: var(--bg); }
+.next-footer:has(#next[hidden]) { display: none; }
 .composer-footer button { margin: 0; }
 .composer-footer .link { padding: .4rem; border: 0; background: none; color: var(--teal-d); font-size: .8rem; font-weight: 400; text-decoration: underline; }
 .composer-footer .link:hover { color: var(--ink); }
 .composer-footer #check { padding: .6rem 1.1rem; border-radius: 2rem; }
 .composer-footer #check::after { content: "→"; margin-left: .4rem; }
 .composer-footer #check:disabled { background: var(--field); cursor: not-allowed; }
-#gaps { display: flex; flex-direction: column; gap: .55rem; padding: .6rem 0 .2rem; }
-.gap-row { display: flex; flex-direction: column; align-items: flex-end; animation: gap-rise .28s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
-.gap-row.is-locked .gap-bubble,
+#gaps { display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; padding: .6rem 0 .2rem; }
+/* Block, not flex: a flex row would push each select onto its own line. */
+.gap-row { position: relative; display: block; animation: gap-rise .28s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+/* An open menu must paint over the rows after it. */
+.gap-row:has(.gap-menu) { z-index: 3; }
+/* Sent answer: one paragraph on the answer's background, no bubble edges or teal fill. */
+#gaps.is-sent { display: block; padding: 0; }
+#gaps.is-sent .gap-row { display: inline; animation: none; max-width: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+#gaps.is-sent .gap-row + .gap-row { margin-left: .3em; }
 .gap-row.is-locked .gap-slot { opacity: .5; }
-.gap-bubble { max-width: 94%; padding: .55rem .85rem; border: 2px dashed var(--line-teal); border-radius: 1rem 1rem .25rem 1rem; background: var(--card); font-size: 1rem; line-height: 1.8; transition: background .2s, border-color .2s, opacity .2s; }
+.gap-row.is-locked { color: var(--muted); }
+.gap-bubble { max-width: 94%; margin-left: auto; padding: .55rem .85rem; border: 2px dashed var(--line-teal); border-radius: 1rem 1rem .25rem 1rem; background: var(--card); font-size: 1rem; line-height: 1.8; transition: background .2s, border-color .2s, opacity .2s; }
 .gap-bubble.is-complete { border: 2px solid var(--teal); background: var(--teal); color: #fff; }
 .gap-slot { display: inline-flex; align-items: center; gap: .3rem; margin: 0 .1rem; padding: .05rem .6rem; border: 2px dotted var(--field); border-radius: 1rem; background: var(--card); color: var(--teal-d); font: inherit; font-weight: 700; line-height: 1.5; text-align: left; transition: opacity .2s; }
 .gap-slot::after { content: "▾"; font-size: .65rem; opacity: .7; }
 .gap-slot:hover:not(:disabled) { background: var(--teal-l); }
 .gap-slot.is-filled { border-style: solid; border-color: var(--card); color: var(--ink); }
 .gap-slot[aria-expanded="true"] { border-style: solid; border-color: var(--teal-d); box-shadow: 0 0 0 4px var(--line-teal); }
-.gap-menu { display: flex; flex-direction: column; gap: .2rem; align-self: flex-end; width: min(100%, 22rem); margin-top: .4rem; padding: .4rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card); box-shadow: 0 6px 18px var(--shadow); color: var(--ink); animation: gap-rise .18s ease-out both; }
+.gap-menu { display: flex; flex-direction: column; gap: .2rem; position: absolute; top: 100%; right: 0; z-index: 3; width: max-content; min-width: 12rem; max-width: min(22rem, 80vw); margin-top: .3rem; padding: .4rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card); box-shadow: 0 6px 18px var(--shadow); color: var(--ink); animation: gap-rise .18s ease-out both; }
 .gap-menu button { margin: 0; padding: .45rem .6rem; border: 0; border-radius: .5rem; background: none; color: var(--ink); font-size: .9rem; font-weight: 400; text-align: left; }
 .gap-menu button:hover, .gap-menu button[aria-selected="true"] { background: var(--teal-l); }
 .gap-hint { margin: .2rem 0 .6rem; color: var(--muted); font-size: .74rem; text-align: right; }
@@ -177,7 +187,38 @@ button.secondary { border: 1px solid var(--field); background: var(--card); colo
 button:focus-visible, summary:focus-visible, .map-scroll-region:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 details { margin: 1rem 0; }
 summary { cursor: pointer; }
-#feedback:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line-teal); border-radius: 1rem 1rem 1rem .25rem; background: var(--card); font-size: .85rem; line-height: 1.45; }
+#feedback { font-size: .85rem; line-height: 1.45; }
+/* The card carries its own border; these tones only change the edge and badge colour. */
+.result-card { margin: 0; border: 1px solid var(--line-teal); border-radius: .8rem; background: var(--card); }
+.result-lose { border-color: var(--line-orange); }
+.result-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .5rem .65rem; cursor: pointer; list-style: none; }
+.result-head::-webkit-details-marker { display: none; }
+.result-head::after { content: "▾"; margin-left: .25rem; color: var(--muted); }
+.result-card[open] > .result-head::after { content: "▴"; }
+.result-icon { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-weight: 700; color: #fff; background: var(--teal); }
+.result-lose .result-icon { background: var(--error); }
+.result-title { margin: 0; font-weight: 700; color: var(--ink); }
+.result-badge { margin-left: auto; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.result-badge-full { background: var(--teal); color: #fff; }
+.result-badge-half { background: var(--blue); color: #fff; }
+.result-badge-none { background: var(--orange-l); color: var(--orange-d); border: 1px solid var(--line-orange); }
+.result-body { display: grid; gap: .5rem; padding: 0 .65rem .65rem; color: var(--ink); }
+.result-text { margin: 0; }
+.result-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.result-chip { padding: .15rem .5rem; border-radius: .6rem; background: var(--teal-l); color: var(--teal-d); }
+.result-chip-label { margin-right: .3rem; font-weight: 700; }
+.result-steps { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.result-step { display: grid; grid-template-columns: 1.2rem 1fr; gap: .4rem; align-items: start; padding: .3rem .45rem; border-radius: .5rem; background: var(--bg); }
+.step-mark { font-weight: 700; text-align: center; }
+.step-ok .step-mark { color: var(--teal-d); }
+.step-bad { background: var(--orange-l); }
+.step-bad .step-mark { color: var(--error); }
+.step-skipped { color: var(--muted); }
+.step-text { display: block; }
+.step-note { display: block; color: var(--orange-d); }
+.result-note { margin: 0; color: var(--muted); font-size: .8rem; }
+.model-answer { margin: 0; color: var(--ink); }
+.traveler-line { margin: 0 0 .4rem; font-style: italic; color: var(--ink); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 [hidden] { display: none !important; }
 .game-footer { flex: 0 0 auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; background: var(--shadow); }

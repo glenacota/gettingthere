@@ -463,3 +463,27 @@ test('Italian labels render at 2400x2400 and draw Italian sign text', () => {
     }
   }
 });
+
+test('reports the stop point in layout coordinates so the map can pan to a failed route', () => {
+  const layout = { width: 2800, height: 1500 };
+  const { canvas } = makeMockCanvas();
+  const withStop = renderTownMap(canvas, riversideGridTown, germanMapLabels, {
+    width: 700, height: 375, layout,
+    overlay: {
+      start: { type: 'junction', junctionId: 'nw0' },
+      destination: { type: 'junction', junctionId: 'mw0' },
+      heading: 'south',
+      stop: { type: 'junction', junctionId: 'mw0' },
+    },
+  });
+  assert.ok(withStop.stop, 'a stop location gives a point');
+  assert.equal(typeof withStop.stop.x, 'number');
+  assert.equal(typeof withStop.stop.y, 'number');
+
+  const { canvas: plain } = makeMockCanvas();
+  const withoutStop = renderTownMap(plain, riversideGridTown, germanMapLabels, {
+    width: 700, height: 375, layout,
+    overlay: { start: { type: 'junction', junctionId: 'nw0' }, destination: { type: 'junction', junctionId: 'mw0' }, heading: 'south' },
+  });
+  assert.equal(withoutStop.stop, null);
+});

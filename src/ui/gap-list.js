@@ -5,14 +5,17 @@ import { DOM_EVENTS } from './dom-events.js';
  * Mount the gap-fill rows for one task inside its form.
  *
  * Owns rows, menus, row locking, focus within the list, ARIA and the
- * "gaps left" hint. `onChange({ picks, complete })` fires once on mount and
- * after every change. Returns the picks and the teardown.
+ * "gaps left" hint, which reads "Sent" once `markSent()` is called.
+ * `onChange({ picks, complete })` fires once on mount and after every change.
+ * Returns the picks, `markSent`, `lock` and the teardown.
  */
 export function mountGapList(form, task, onChange) {
   const container = form.querySelector('#gaps');
   const hint = form.querySelector('#gap-hint');
   const picks = Array.from({ length: task.templates.length }, () => null);
   let openMenuIndex = -1;
+  let sent = false;
+  let locked = false;
 
   const row = (index) => container.children[index];
   const slot = (index) => row(index).querySelector('.gap-slot');
@@ -26,11 +29,15 @@ export function mountGapList(form, task, onChange) {
     return picks.filter((choice) => choice === null).length;
   }
 
+  function hintText(left) {
+    if (sent) return 'Sent';
+    if (left > 0) return `${left} ${left === 1 ? 'gap' : 'gaps'} left to fill`;
+    return 'Ready to send';
+  }
+
   function notify() {
     const left = remaining();
-    hint.textContent = left > 0
-      ? `${left} ${left === 1 ? 'gap' : 'gaps'} left to fill`
-      : 'Ready to send';
+    hint.textContent = hintText(left);
     onChange({ picks: [...picks], complete: left === 0 });
   }
 
@@ -65,11 +72,11 @@ export function mountGapList(form, task, onChange) {
     const label = picked === null ? 'Choose…' : choiceText(task, index, picked);
     currentSlot.textContent = label;
     currentSlot.classList.toggle('is-filled', picked !== null);
-    currentSlot.disabled = !unlocked;
+    currentSlot.disabled = locked || !unlocked;
     currentRow.classList.toggle('is-locked', !unlocked);
     currentSlot.setAttribute('aria-expanded', String(openMenuIndex === index));
     currentSlot.setAttribute('aria-label', `Instruction ${index + 1}: ${picked === null ? 'choose a phrase' : label}`);
-    currentRow.querySelector('.gap-bubble').classList.toggle('is-complete', picked !== null);
+    currentRow.classList.toggle('is-complete', picked !== null);
     currentRow.querySelector('.gap-menu')?.remove();
     if (openMenuIndex === index) {
       const menu = makeMenu(index);
@@ -107,30 +114,31 @@ export function mountGapList(form, task, onChange) {
 
   form.addEventListener(DOM_EVENTS.KEYDOWN, onKeydown);
 
-  for (const [index, template] of task.templates.entries()) {
+  function buildRow(index, template) {
     const currentRow = document.createElement('div');
-    currentRow.className = 'gap-row';
+    // The row is the bubble: one node carries the sentence, its edges and its animation.
+    currentRow.className = 'gap-row gap-bubble';
     currentRow.style.setProperty('--i', String(index));
-    const bubble = document.createElement('div');
-    bubble.className = 'gap-bubble';
-    bubble.append(template.prefix);
+    currentRow.append(template.prefix);
     for (const [partIndex, part] of template.parts.entries()) {
       if (part.type === 'text') {
-        const text = partIndex === 0 ? template.formatFirstPart(part.text) : part.text;
-        bubble.append(text);
+        currentRow.append(partIndex === 0 ? template.formatFirstPart(part.text) : part.text);
       } else if (partIndex === task.gaps[index].index) {
         const currentSlot = document.createElement('button');
         currentSlot.type = 'button';
         currentSlot.className = 'gap-slot';
         currentSlot.setAttribute('aria-haspopup', 'listbox');
         currentSlot.addEventListener(DOM_EVENTS.CLICK, () => toggle(index));
-        bubble.append(currentSlot);
+        currentRow.append(currentSlot);
       } else {
-        bubble.append(part.renderValue(part.value));
+        currentRow.append(part.renderValue(part.value));
       }
     }
-    currentRow.append(bubble);
-    container.append(currentRow);
+    return currentRow;
+  }
+
+  for (const [index, template] of task.templates.entries()) {
+    container.append(buildRow(index, template));
     refresh(index);
   }
   notify();
@@ -138,6 +146,15 @@ export function mountGapList(form, task, onChange) {
   return {
     values() {
       return [...picks];
+    },
+    markSent() {
+      sent = true;
+      hint.textContent = hintText(remaining());
+    },
+    lock() {
+      locked = true;
+      openMenuIndex = -1;
+      for (let index = 0; index < picks.length; index += 1) refresh(index);
     },
     destroy() {
       form.removeEventListener(DOM_EVENTS.KEYDOWN, onKeydown);

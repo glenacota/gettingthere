@@ -1,5 +1,7 @@
 import { germanLanguagePack } from './de/index.js';
+import { germanTravelerLines } from './de/traveler-lines.js';
 import { italianLanguagePack } from './it/index.js';
+import { italianTravelerLines } from './it/traveler-lines.js';
 
 /**
  * Language metadata and pack, keyed by code.
@@ -13,6 +15,7 @@ export const LANGUAGES = Object.freeze({
     htmlLang: 'de',
     composerHeading: 'auf Deutsch',
     pack: germanLanguagePack,
+    travelerLines: germanTravelerLines,
   }),
   it: Object.freeze({
     code: 'it',
@@ -21,6 +24,7 @@ export const LANGUAGES = Object.freeze({
     htmlLang: 'it',
     composerHeading: 'in italiano',
     pack: italianLanguagePack,
+    travelerLines: italianTravelerLines,
   }),
 });
 

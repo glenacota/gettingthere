@@ -356,3 +356,49 @@ export const TRAVELER_PORTRAITS = Object.freeze(PORTRAITS);
 export function pickTravelerPortrait(random) {
   return TRAVELER_PORTRAITS[Math.floor(random() * TRAVELER_PORTRAITS.length)];
 }
+
+// Used when a portrait's face has no readable skin tone.
+const FALLBACK_SKIN = '#eebc98';
+// Every portrait's face is an ellipse centred on x=27, filled with its skin tone.
+const FACE_FILL = /<ellipse cx="27" cy="[\d.]+" rx="[\d.]+" ry="[\d.]+" fill="(#[0-9a-fA-F]{3,6})"/;
+const MOUTH_INK = '#4a2b22';
+const BROW_INK = '#3b2d26';
+
+/** Skin tone of a portrait, read from its face so patches blend in. */
+export function skinToneOf(markup) {
+  return markup.match(FACE_FILL)?.[1] ?? FALLBACK_SKIN;
+}
+
+// Portraits differ in mouth and brow placement, so each expression first paints a patch
+// in the skin tone over the portrait's own mouth and brows, then draws its own. The brow
+// patch also trims the top of large eyes and glasses: that reads as a half-lidded look,
+// which is why it is one shared band rather than per-portrait anchors.
+const EXPRESSION_LAYERS = Object.freeze({
+  smile: (skin) => [
+    `<ellipse cx="27" cy="31" rx="6.5" ry="4" fill="${skin}"/>`,
+    `<path d="M22.5 30q4.5 4.5 9 0" fill="none" stroke="${MOUTH_INK}" stroke-width="1.5" stroke-linecap="round"/>`,
+  ],
+  skeptical: (skin) => [
+    `<ellipse cx="27" cy="31" rx="6.5" ry="4" fill="${skin}"/>`,
+    `<path d="M23.5 32.5h7" fill="none" stroke="${MOUTH_INK}" stroke-width="1.5" stroke-linecap="round"/>`,
+    `<ellipse cx="27" cy="20.4" rx="9" ry="2.4" fill="${skin}"/>`,
+    `<path d="M18.5 18.6q3-2.4 6-.9" fill="none" stroke="${BROW_INK}" stroke-width="1.3" stroke-linecap="round"/>`,
+    `<path d="M29.5 21.4q2.5-.9 5 .1" fill="none" stroke="${BROW_INK}" stroke-width="1.3" stroke-linecap="round"/>`,
+  ],
+});
+
+/** Expressions the traveler can show after an answer, derived from the drawn layers. */
+export const EXPRESSIONS = Object.freeze(Object.keys(EXPRESSION_LAYERS));
+
+/**
+ * Markup for an expression, drawn over a portrait's base markup.
+ * @param {string} expression one of EXPRESSIONS
+ * @param {string} baseMarkup the portrait's own markup, used for its skin tone
+ */
+export function expressionMarkup(expression, baseMarkup) {
+  if (!Object.hasOwn(EXPRESSION_LAYERS, expression)) {
+    throw new RangeError(`Unknown traveler expression: ${expression}`);
+  }
+  const layers = EXPRESSION_LAYERS[expression](skinToneOf(baseMarkup));
+  return `<g class="expression" data-expression="${expression}">${layers.join('')}</g>`;
+}
