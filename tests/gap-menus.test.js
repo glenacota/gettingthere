@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { createTaskPool, renderGapDirections } from '../src/core/gameplay.js';
 import { germanLanguagePack } from '../src/languages/de/index.js';
 import { italianLanguagePack } from '../src/languages/it/index.js';
+import { englishLanguagePack } from '../src/languages/en/index.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import { createTownIndex } from '../src/core/town-index.js';
 import { simulateInstructions } from '../src/core/simulation.js';
 
 const townIndex = createTownIndex(riversideGridTown);
-const packs = [['de', germanLanguagePack], ['it', italianLanguagePack]];
+const packs = [['de', germanLanguagePack], ['it', italianLanguagePack], ['en', englishLanguagePack]];
 
 function fullMenuTask(task) {
   return { ...task, gaps: task.slots.map(({ index, options }) => ({ index, choices: options })) };

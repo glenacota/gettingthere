@@ -4,7 +4,7 @@
 [![Coded with GitHub Copilot](https://vibecoded.fyi/badges/flat/agents/github-copilot.svg)](https://vibecoded.fyi/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A cartoon town is drawn on a map. A stranger asks how to get from one landmark to another. You answer in the language you are learning, starting with German.
+A cartoon town is drawn on a map. A stranger asks how to get from one landmark to another. You answer in the language you are learning: German, Italian or English.
 
 [[**Getting There**]](https://lab.glenacota.me/gettingthere) is a small web game for practicing how to give directions.
 
@@ -86,7 +86,7 @@ Pure logic is tested in Node with a mock canvas and DOM, so no browser is needed
 - the town graph, validation, routing, side-street counting and simulation
 - the playable-town contract and the Riverside Grid data
 - the canvas renderer, landmark artwork and map navigation
-- the language-pack contract, German parsing and rendering, and gap-fill templates
+- the language-pack contract, German, Italian and English parsing and rendering, and gap-fill templates
 - task generation, seeded selection and scoring
 
 Rendering and accessibility changes should also be checked in a browser at desktop and narrow widths.

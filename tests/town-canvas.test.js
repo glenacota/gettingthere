@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { germanMapLabels } from '../src/languages/de/map-labels.js';
 import { italianMapLabels } from '../src/languages/it/map-labels.js';
+import { englishMapLabels } from '../src/languages/en/map-labels.js';
 import { riversideGridTown } from '../src/maps/riverside-grid.js';
 import { renderTownMap } from '../src/render/town-canvas.js';
 
@@ -457,6 +458,22 @@ test('Italian labels render at 2400x2400 and draw Italian sign text', () => {
   for (const [key, value] of Object.entries(italianMapLabels.signs)) {
     if (key === 'cinema') {
       // The cinema sign is drawn vertically, one character at a time.
+      for (const character of value) assert.ok(texts.includes(character), `cinema character ${character}`);
+    } else {
+      assert.ok(texts.includes(value), `sign ${key} “${value}”`);
+    }
+  }
+});
+
+test('English labels render at 2400x2400 without overflow and draw English sign text', () => {
+  const { canvas, operations } = makeMockCanvas();
+  assert.doesNotThrow(() => renderTownMap(canvas, riversideGridTown, englishMapLabels, {
+    width: 2400,
+    height: 2400,
+  }));
+  const texts = operations.filter(({ type }) => type === 'fillText').map(({ text }) => text);
+  for (const [key, value] of Object.entries(englishMapLabels.signs)) {
+    if (key === 'cinema') {
       for (const character of value) assert.ok(texts.includes(character), `cinema character ${character}`);
     } else {
       assert.ok(texts.includes(value), `sign ${key} “${value}”`);

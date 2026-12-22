@@ -21,7 +21,7 @@ test('a known code returns its metadata and pack', () => {
   assert.equal(language.htmlLang, 'de');
   assert.equal(language.composerHeading, 'auf Deutsch');
   assert.equal(language.pack, germanLanguagePack);
-  assert.deepEqual(LANGUAGE_CODES, ['de', 'it']);
+  assert.deepEqual(LANGUAGE_CODES, ['de', 'it', 'en']);
 });
 
 test('an unknown code returns null', () => {

@@ -1,18 +1,19 @@
 # Direction phrasing style guide
 
-How the model directions are worded in the `de` and `it` packs, and what is still open.
+How the model directions are worded in the `de`, `it` and `en` packs, and what is still open.
 It covers the model route (`render` with `compose: true`) and the gap-fill rows that mirror it.
 
 ## Rules the code follows
 
 1. **One instruction, one form.** Each instruction has a canonical rendering per pack (table below).
    The parser accepts more variants than the renderer produces; the renderer stays narrow.
-2. **Register.** German renders `Sie`, Italian renders `Lei`. Informal `du`/`tu` forms are parsed
+2. **Register.** German renders `Sie`, Italian renders `Lei`, English has no register. Informal `du`/`tu` forms are parsed
    with an `INFORMAL_REGISTER` note but are never rendered.
 3. **Connectors.** German uses `Danach` after a turn, `Dort` after a row that named a place
    (`PASS` or `UNTIL`) whether or not the next row turns, and `Dann` otherwise. Italian uses
    `Poi`. A sentence that follows a connector is lower-cased; a sentence with no connector
-   keeps its capital.
+   keeps its capital. English uses `Then` before every row except the closing `You have arrived.`,
+   and it never merges a sided PASS with a turn (the model route keeps separate sentences).
 4. **No connector before a composed sentence.** `Gehen Sie weiter geradeaus, ... und biegen Sie
    dann rechts ab` already carries `dann`; `Poi` would double the Italian `poi`.
 5. **Repeated straight.** The second and later STRAIGHT in a row render as
@@ -40,23 +41,23 @@ It covers the model route (`render` with `compose: true`) and the gap-fill rows 
 
 ## Canonical forms
 
-| Instruction | German | Italian |
-|---|---|---|
-| `TURN left/right/around` | `Biegen Sie links ab.` / `... rechts ...` / `Kehren Sie um.` | `Giri a sinistra.` / `... destra ...` / `Torni indietro.` |
-| `STRAIGHT` | `Gehen Sie geradeaus.` (then `Weiter geradeaus.`; counted `Gehen Sie zwei Kreuzungen geradeaus.`) | `Vada dritto.` (then `Prosegua dritto.`; counted `Vada dritto per due incroci.`) |
-| `TAKE_NTH` | `Nehmen Sie die zweite Straße links.` | `Prenda la seconda strada a sinistra.` |
-| `TURN_AT` | `Biegen Sie am Schloss rechts ab.` | `Giri a destra al castello.` |
-| `UNTIL landmark` | `Gehen Sie bis zum Rathaus.` | `Vada fino al municipio.` |
-| `UNTIL landmark + side` | `Gehen Sie bis zum Rathaus auf der linken Seite.` | `Vada fino al municipio sulla sinistra.` |
-| `UNTIL junction` | `Gehen Sie bis zur nächsten Kreuzung.` | `Vada fino al prossimo incrocio.` |
-| `PASS landmark` | `Gehen Sie am Rathaus vorbei.` | `Passi davanti al municipio.` |
-| `PASS landmark + side` | `Gehen Sie links am Rathaus vorbei.` | `Passi davanti al municipio sulla destra.` |
-| `TURN_AT_JUNCTION` | `Biegen Sie an der zweiten Kreuzung links ab.` | `Giri a sinistra al secondo incrocio.` |
-| `TURN_AT_END` | `Biegen Sie am Ende der Straße rechts ab.` | `Giri a destra alla fine della strada.` |
-| `DESTINATION_IS` | `Ihr Ziel liegt auf der linken Seite.` | `La destinazione è sulla sinistra.` |
-| `CROSS bridge/street` | `Gehen Sie über die Brücke.` / `... Straße.` | `Attraversi il ponte.` / `... strada.` |
-| `ALONG river` | `Gehen Sie am Fluss entlang.` | `Vada lungo il fiume.` |
-| `ARRIVE` | `Sie sind da.` | `È arrivato.` |
+| Instruction | German | Italian | English |
+|---|---|---|---|
+| `TURN left/right/around` | `Biegen Sie links ab.` / `... rechts ...` / `Kehren Sie um.` | `Giri a sinistra.` / `... destra ...` / `Torni indietro.` | `Turn left.` / `... right.` / `Turn around.` |
+| `STRAIGHT` | `Gehen Sie geradeaus.` (then `Weiter geradeaus.`; counted `Gehen Sie zwei Kreuzungen geradeaus.`) | `Vada dritto.` (then `Prosegua dritto.`; counted `Vada dritto per due incroci.`) | `Go straight.` (then `Keep going straight.`; counted `Go straight for two intersections.`) |
+| `TAKE_NTH` | `Nehmen Sie die zweite Straße links.` | `Prenda la seconda strada a sinistra.` | `Take the second street on the left.` |
+| `TURN_AT` | `Biegen Sie am Schloss rechts ab.` | `Giri a destra al castello.` | `Turn right at the castle.` |
+| `UNTIL landmark` | `Gehen Sie bis zum Rathaus.` | `Vada fino al municipio.` | `Walk until you reach the town hall.` |
+| `UNTIL landmark + side` | `Gehen Sie bis zum Rathaus auf der linken Seite.` | `Vada fino al municipio sulla sinistra.` | `Walk until you reach the town hall on the left.` |
+| `UNTIL junction` | `Gehen Sie bis zur nächsten Kreuzung.` | `Vada fino al prossimo incrocio.` | `Walk until you reach the next junction.` |
+| `PASS landmark` | `Gehen Sie am Rathaus vorbei.` | `Passi davanti al municipio.` | `Walk past the town hall.` |
+| `PASS landmark + side` | `Gehen Sie links am Rathaus vorbei.` | `Passi davanti al municipio sulla destra.` | `Walk past the town hall on the right.` |
+| `TURN_AT_JUNCTION` | `Biegen Sie an der zweiten Kreuzung links ab.` | `Giri a sinistra al secondo incrocio.` | `Turn left at the second junction.` |
+| `TURN_AT_END` | `Biegen Sie am Ende der Straße rechts ab.` | `Giri a destra alla fine della strada.` | `Turn right at the end of the street.` |
+| `DESTINATION_IS` | `Ihr Ziel liegt auf der linken Seite.` | `La destinazione è sulla sinistra.` | `The destination is on the left.` |
+| `CROSS bridge/street` | `Gehen Sie über die Brücke.` / `... Straße.` | `Attraversi il ponte.` / `... strada.` | `Cross the bridge.` / `Cross the street.` |
+| `ALONG river` | `Gehen Sie am Fluss entlang.` | `Vada lungo il fiume.` | `Walk along the river.` |
+| `ARRIVE` | `Sie sind da.` | `È arrivato.` | `You have arrived.` |
 
 ## Task generation coverage
 
@@ -85,6 +86,7 @@ These need a native ear; the code deliberately does not change them yet.
 - Italian map vocabulary: `benzinaio` (attendant) for a petrol station, `caserma` for a fire station.
 - German `links am X vorbei` (now rendered) vs the longer `am X auf der linken Seite vorbei`.
 - Counted straight: German `zwei Kreuzungen geradeaus` and Italian `per due incroci`.
+- English `Then` before every row: correct, or should some rows open without a connector?
 - German connector mix (`Dann` / `Dort` / `Danach`, roughly 70% of sentences) and Italian `Poi`.
 - Whether `ARRIVE` after `UNTIL` feels like closure or repetition (`Gehen Sie bis zum Bahnhof. Sie sind da.`).
 - Connector before two same-verb sentences: currently kept (`Dann gehen Sie am X vorbei. Dann gehen Sie am Y vorbei.`).
