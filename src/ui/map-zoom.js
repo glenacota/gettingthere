@@ -23,6 +23,14 @@ const TOUCH_ZOOM_GUARD_MS = 500;
 const DRAG_DISTANCE = 5;
 const EDGE_MARGIN = 30;
 const EDGE_GAP = 4;
+// The zoom buttons sit in the map's top-right corner, about 54 px tall. Keeping indicators and
+// fitted endpoints below this band stops them from hiding behind the buttons.
+const TOOLS_BAND = 58;
+
+// A short map cannot spare the full band, so it gives up at most a quarter of its height.
+function toolsBand(regionHeight) {
+  return Math.min(TOOLS_BAND, regionHeight / 4);
+}
 
 function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -326,7 +334,8 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     if (Math.abs(dx) > Math.abs(dy)) direction = dx < 0 ? '◀' : '▶';
     button.textContent = `${direction} ${button.dataset.label}`;
     button.style.left = `${Math.max(0, Math.min(width - button.offsetWidth, width / 2 + dx * factor - button.offsetWidth / 2))}px`;
-    button.style.top = `${Math.max(0, Math.min(height - button.offsetHeight, height / 2 + dy * factor - button.offsetHeight / 2))}px`;
+    const top = height / 2 + dy * factor - button.offsetHeight / 2;
+    button.style.top = `${Math.max(toolsBand(height), Math.min(height - button.offsetHeight, top))}px`;
   }
 
   function updateEdges() {
@@ -454,7 +463,9 @@ export function mountMapZoom(canvas, region, { zoomIn, zoomOut, reset }, {
     const { start, destination } = geometry;
     const padding = Math.min(TASK_PADDING, TASK_PADDING_RATIO * Math.min(region.clientWidth, region.clientHeight));
     const width = Math.max(1, region.clientWidth - padding * 2);
-    const height = Math.max(1, region.clientHeight - padding * 2);
+    // The band is mirrored at the bottom so the task stays centred between the two edges.
+    const band = toolsBand(region.clientHeight);
+    const height = Math.max(1, region.clientHeight - padding * 2 - band * 2);
     const fitted = Math.min(
       MAX_ZOOM,
       width / Math.max(1, Math.abs(start.x - destination.x)),

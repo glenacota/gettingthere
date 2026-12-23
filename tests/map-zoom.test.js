@@ -314,6 +314,32 @@ test('fit-task padding scales down in a short map region', () => {
   navigation.destroy();
 });
 
+test('fit-task keeps both endpoints below the zoom buttons', () => {
+  const content = element();
+  const startMarker = element();
+  const destinationMarker = element();
+  const { region, navigation } = setup({ content, startMarker, destinationMarker });
+  navigation.setGeometry({ labels: [], start: { x: 1200, y: 0 }, destination: { x: 1200, y: 600 }, heading: 'north' });
+  navigation.fitTask();
+  // The zoom buttons occupy about the top 54 px of the map, so the top endpoint must sit below 58 px.
+  const startOnScreen = parseFloat(startMarker.style.top) - region.scrollTop;
+  assert.ok(startOnScreen >= 58, `start marker sits at ${startOnScreen}px, under the zoom buttons`);
+  navigation.destroy();
+});
+
+test('edge indicators never rise into the zoom button band', () => {
+  const startEdge = element();
+  const destinationEdge = element();
+  startEdge.dataset.label = 'Start';
+  destinationEdge.dataset.label = 'Destination';
+  const { navigation } = setup({ shell: element(), startEdge, destinationEdge });
+  // Far above the top edge and slightly right of centre, so the indicator would otherwise land near y 18.
+  navigation.setGeometry({ labels: [], start: { x: 300, y: -1000 }, destination: { x: 600, y: 200 }, heading: 'north' });
+  assert.equal(startEdge.hidden, false);
+  assert.ok(parseFloat(startEdge.style.top) >= 58, `indicator sits at ${startEdge.style.top}, under the zoom buttons`);
+  navigation.destroy();
+});
+
 test('fit-task zoom never drops below the landmark legibility floor', () => {
   const content = element();
   const { canvas, region, navigation } = setup({ content });

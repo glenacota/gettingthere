@@ -30,7 +30,17 @@ test('portrait layout sizes the map and lets the page scroll', () => {
   assert.match(block, /\.workspace\s*\{[^}]*min-height:\s*0/);
   assert.doesNotMatch(block, /\.exchange-column\s*\{[^}]*max-height/);
   assert.match(block, /\.map-column\s*\{[^}]*position:\s*sticky/);
-  assert.match(block, /\.map-shell\s*\{[^}]*height:\s*clamp\(260px,\s*42dvh,\s*460px\)/);
+  assert.match(block, /\.map-shell\s*\{[^}]*height:\s*clamp\(200px,\s*36dvh,\s*460px\)/);
+});
+
+test('portrait map stays above the conversation so open gap menus do not hide it', () => {
+  const block = mediaBlock('(max-width: 1024px) and (orientation: portrait)');
+  assert.match(block, /\.map-column\s*\{[^}]*z-index:\s*5/);
+});
+
+test('short landscape hides the footer so the map gets the height', () => {
+  const block = mediaBlock('(orientation: landscape) and (max-height: 520px)');
+  assert.match(block, /\.game-footer\s*\{[^}]*display:\s*none/);
 });
 
 test('phone header stays on one row', () => {
@@ -68,6 +78,8 @@ test('coarse pointers get 44 px touch targets', () => {
   const targets = [
     '.language-trigger',
     '.gap-slot',
+    '.gap-menu button',
+    '.map-edge',
     '.composer-footer button',
     '.map-tools .map-zoom',
     '.map-help summary',

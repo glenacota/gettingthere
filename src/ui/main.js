@@ -3,7 +3,7 @@ import { routeOverlay } from '../core/route-feedback.js';
 import { getLanguage, LANGUAGE_CODES } from '../languages/index.js';
 import { riversideGridTown as town } from '../maps/riverside-grid.js';
 import { mountTownMap } from './town-map-view.js';
-import { focusTaskStart } from './focus.js';
+import { focusTaskStart, stickyHeight } from './focus.js';
 import { mountGapList } from './gap-list.js';
 import { resolveLanguage, saveLanguage } from './language-preference.js';
 import { mountLanguageSwitcher } from './language-switcher.js';
@@ -144,7 +144,7 @@ function beginTask({ moveFocus = false } = {}) {
   elements.gaps.classList.remove('is-sent');
   mountGaps();
   showMap({}, { fit: true });
-  if (moveFocus) focusTaskStart(elements);
+  if (moveFocus) focusTaskStart(elements, { stickyTop: stickyHeight(document.querySelector('.map-column')) });
 }
 
 function showResult(view, extras = []) {
